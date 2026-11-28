@@ -96,6 +96,18 @@ pub enum Failure {
     NoData,
 }
 
+impl Failure {
+    /// The text that tells a person what failed.
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::NoV3 => "Netdata answered without the v3 API: update Netdata to use this item.",
+            Self::NoAnswer => "Netdata did not answer",
+            Self::Refused => "Netdata refused the token",
+            Self::NoData => "Netdata has no data",
+        }
+    }
+}
+
 /// One request for the data API: what to read, and how to combine what matches.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {

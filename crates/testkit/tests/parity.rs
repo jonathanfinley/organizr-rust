@@ -689,6 +689,28 @@ const PHP_ONLY_CONFIG: [&str; 8] = [
     "organizrHash",
 ];
 
+/// The token and the settings of each chart of the Netdata item on its v3 API, which this
+/// application has and PHP does not (D-201).
+fn netdata_settings(replay: Replay, case: &str, data: &str) -> Replay {
+    let mut keys = vec!["netdataToken".to_owned()];
+    for number in 1..=7 {
+        for name in [
+            "ColorMode",
+            "Context",
+            "Critical",
+            "Dimensions",
+            "Instance",
+            "Max",
+            "Warning",
+        ] {
+            keys.push(format!("netdata{number}{name}"));
+        }
+    }
+    keys.iter().fold(replay, |replay, key| {
+        replay.deviation_adds_in_order("D-201", case, data, key, json!(""))
+    })
+}
+
 #[tokio::test]
 async fn config_routes_answer_like_php() {
     on_each_engine(async |database| {
@@ -755,6 +777,7 @@ async fn config_routes_answer_like_php() {
         ] {
             replay = replay.deviation_adds_in_order("D-128", all, data, key, value);
         }
+        replay = netdata_settings(replay, all, data);
         // Each custom HTML item has a switch that PHP does not have.
         for number in 1..=8 {
             replay = replay.deviation_adds_in_order(

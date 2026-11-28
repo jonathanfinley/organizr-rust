@@ -53,7 +53,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Healthcheck(args) => healthcheck::run(&args).await,
         Command::Import(args) => import::run(args).await,
         Command::MoveToPostgres(args) => move_to_postgres::run(args).await,
-        Command::Check(args) => check::run(args).await,
+        Command::Check(args) => Box::pin(check::run(args)).await,
         Command::Restore(args) => restore::run(&args),
         Command::ResetSecondFactor(args) => reset_second_factor::run(args).await,
     }

@@ -214,37 +214,63 @@ fn chart(number: usize, source: &str) -> Settings {
     ]
 }
 
+/// Puts a setting in the list, in place of the one that is there.
+fn put(settings: &mut Settings, key: &'static str, value: Value) {
+    settings.retain(|(name, _)| *name != key);
+    settings.push((key, value));
+}
+
+/// The settings of the Netdata item with the charts of the sources, in the order of
+/// their numbers from 1.
+fn netdata_item(url: &str, sources: &[&str]) -> Settings {
+    let mut settings: Settings = vec![
+        ("homepageNetdataEnabled", json!(true)),
+        ("netdataURL", json!(url)),
+    ];
+    for (index, source) in sources.iter().enumerate() {
+        settings.extend(chart(index + 1, source));
+    }
+    settings
+}
+
+/// Whether a number of an answer is the expected one, up to rounding.
+fn is_close(value: &Value, expected: f64) -> bool {
+    value
+        .as_f64()
+        .is_some_and(|value| (value - expected).abs() < 0.001)
+}
+
+/// The charts of the Netdata item for settings.
+async fn netdata_charts(database: &Database, settings: &Settings) -> Vec<Value> {
+    let app = installed_app_with(database, settings);
+    let answer = get(&app, "/homepage/netdata/data").await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+    answer.data()["data"]
+        .as_array()
+        .expect("the charts are a list")
+        .clone()
+}
+
+const NO_V3: &str = "Netdata answered without the v3 API: update Netdata to use this item.";
+
 #[tokio::test]
-async fn netdata_gives_one_number_for_each_chart_that_is_on() {
+async fn netdata_answers_each_preset_from_v3() {
     on_each_engine(async |database| {
         seed::installed(database).await;
         let service = homepage_services::netdata().await;
-        let mut settings: Settings = vec![
-            ("homepageNetdataEnabled", json!(true)),
-            ("netdataURL", json!(service.url())),
-            ("netdata3Colour", json!("46e302")),
-            ("netdata3Size", json!("lg")),
-            ("netdata3sm", json!(false)),
-            (
-                "netdataCustom",
-                json!(r#"{"5": {"url": "/api/v1/data?chart=system.swap&format=array", "value": "result,0", "units": "GB", "max": 6, "mutator": "*2"}}"#),
-            ),
-        ];
-        for (number, source) in [
-            (1, "disk-read"),
-            (2, "disk-write"),
-            (3, "cpu"),
-            (4, "disk-avail"),
-            (5, "custom"),
-            (6, "custom"),
-            (7, "cpu-temp-c"),
-        ] {
-            settings.extend(chart(number, source));
-        }
-        // A chart that is off is left out.
-        settings.retain(|(key, _)| *key != "netdata4Enabled");
+        let settings = netdata_item(
+            &service.url(),
+            &[
+                "cpu",
+                "ram-used",
+                "disk-read",
+                "net-in",
+                "net-out",
+                "disk-used",
+                "disk-avail",
+            ],
+        );
         let app = installed_app_with(database, &settings);
-
         let answer = get(&app, "/homepage/netdata/data").await;
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
         let data = answer.data();
@@ -252,43 +278,212 @@ async fn netdata_gives_one_number_for_each_chart_that_is_on() {
         assert_eq!(data["url"], json!(""));
         assert!(!answer.body.contains(&service.url()), "{}", answer.body);
         let charts = data["data"].as_array().expect("the charts are a list");
-        assert_eq!(charts.len(), 6);
-        assert_eq!(
-            charts[0],
-            json!({
-                "value": 1.5, "percent": 25, "units": "MiB/s", "max": 6000,
-                "title": "Chart 1", "colour": "", "chart": "gauge", "size": "",
-                "lg": true, "md": true, "sm": true,
-            })
-        );
-        // What the disks write is counted below 0, and shows above 0.
-        assert_eq!(charts[1]["value"], json!(3));
-        assert_eq!(charts[1]["percent"], json!(50));
-        assert_eq!(charts[2]["value"], json!(12.5));
-        assert_eq!(charts[2]["percent"], json!(12.5));
-        assert_eq!(charts[2]["units"], json!("%"));
-        assert_eq!(charts[2]["colour"], json!("46e302"));
-        assert_eq!(charts[2]["size"], json!("lg"));
-        assert_eq!(charts[2]["sm"], json!(false));
-        // The custom chart: 1.5 times 2, of 6 at most.
-        assert_eq!(charts[3]["title"], json!("Chart 5"));
-        assert_eq!(charts[3]["value"], json!(3));
-        assert_eq!(charts[3]["percent"], json!(50));
-        assert_eq!(charts[3]["units"], json!("GB"));
-        assert_eq!(charts[3]["max"], json!(6));
-        assert_eq!(charts[4]["error"], json!("custom definition not found"));
-        // A source that PHP names and has no code for.
-        assert_eq!(charts[5]["value"], json!(0));
-        assert_eq!(charts[5]["units"], json!("N/A"));
+        assert_eq!(charts.len(), 7);
+        assert_eq!(charts[0]["title"], json!("Chart 1"));
+        assert_eq!(charts[0]["display"], json!("gauge"));
+        assert!(is_close(&charts[0]["value"], 12.5), "{}", charts[0]);
+        assert_eq!(charts[0]["units"], json!("%"));
+        assert!(is_close(&charts[0]["percent"], 12.5), "{}", charts[0]);
+        assert_eq!(charts[0]["color"], json!("#2ecc71"));
+        assert_eq!(charts[0].get("error"), None);
+        // 1500 KiB/s of 6000 KiB/s.
+        assert!(is_close(&charts[2]["value"], 1.4648), "{}", charts[2]);
+        assert_eq!(charts[2]["units"], json!("MiB/s"));
+        assert!(is_close(&charts[2]["max"], 5.859), "{}", charts[2]);
+        assert!(is_close(&charts[2]["percent"], 25.0), "{}", charts[2]);
+        // The network has no `system.net` here, so the totals of the IP traffic answer.
+        assert!(is_close(&charts[3]["value"], 108.5), "{}", charts[3]);
+        assert_eq!(charts[3]["units"], json!("kilobits/s"));
+        assert!(is_close(&charts[3]["percent"], 12.0556), "{}", charts[3]);
+        assert!(is_close(&charts[4]["value"], 100.0), "{}", charts[4]);
+        assert!(is_close(&charts[5]["percent"], 38.5), "{}", charts[5]);
+        // Free space is the good value when it is high.
+        assert!(is_close(&charts[6]["value"], 61.5), "{}", charts[6]);
+        assert_eq!(charts[6]["color"], json!("#2ecc71"));
+        assert_eq!(charts[0]["size"], json!(""));
+        assert_eq!(charts[0]["lg"], json!(true));
+    })
+    .await;
+}
 
-        let paths: Vec<String> = service.seen().into_iter().map(|seen| seen.path).collect();
-        assert_eq!(paths.len(), 4);
-        assert_eq!(
-            paths[0],
-            "/api/v1/data?chart=system.io&dimensions=in&format=array&points=540&group=average&gtime=0&options=absolute|jsonwrap|nonzero&after=-540"
+#[tokio::test]
+async fn netdata_answers_ram_and_swap() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let settings = netdata_item(&service.url(), &["ram-used", "swap-used"]);
+        let charts = netdata_charts(database, &settings).await;
+        assert!(is_close(&charts[0]["value"], 42.5), "{}", charts[0]);
+        assert_eq!(charts[0]["units"], json!("%"));
+        assert!(is_close(&charts[1]["value"], 1.5), "{}", charts[1]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_shows_why_a_chart_has_no_number() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(
+            &service.url(),
+            &["cpu-temp-c", "context", "disk-used", "context", "cpu"],
         );
-        assert_eq!(paths[2], "/api/v1/data?chart=system.cpu&format=array");
-        assert_eq!(paths[3], "/api/v1/data?chart=system.swap&format=array");
+        put(&mut settings, "netdata3Instance", json!("/nope"));
+        put(&mut settings, "netdata4Context", json!("system.nope"));
+        let charts = netdata_charts(database, &settings).await;
+        let error = |index: usize| charts[index]["error"].clone();
+        // A source of PHP that has no code here does not hide the others.
+        assert_eq!(error(0), json!("Unknown data source"));
+        assert_eq!(charts[0]["value"], Value::Null);
+        assert_eq!(charts[0]["percent"], Value::Null);
+        assert_eq!(error(1), json!("Choose a context in the settings"));
+        assert_eq!(error(2), json!("Netdata has no /nope for disk.space"));
+        assert_eq!(error(3), json!("Netdata has no data for system.nope"));
+        assert_eq!(charts[3]["value"], Value::Null);
+        assert_eq!(charts[4].get("error"), None);
+        assert!(is_close(&charts[4]["value"], 12.5), "{}", charts[4]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_without_v3_answers_one_error() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata_v1_only().await;
+        let settings = netdata_item(&service.url(), &["cpu", "ram-used"]);
+        let app = installed_app_with(database, &settings);
+        let answer = get(&app, "/homepage/netdata/data").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        let data = answer.data();
+        assert_eq!(data["data"], json!([]));
+        assert_eq!(data["error"], json!(NO_V3));
+        assert_eq!(data["url"], json!(""));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_sends_the_token_only_to_its_own_address() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata_with_token("s3cret").await;
+        let other = homepage_services::netdata().await;
+        let mut settings = netdata_item(&service.url(), &["cpu", "custom", "custom"]);
+        put(&mut settings, "netdataToken", json!("s3cret"));
+        let chart_url = "api/v1/data?chart=system.ram&format=array";
+        put(
+            &mut settings,
+            "netdataCustom",
+            json!(format!(
+                r#"{{"2": {{"url": "{chart_url}", "value": "result,0"}}, "3": {{"url": "{chart_url}", "value": "result,0", "netdata": "{}"}}}}"#,
+                other.url()
+            )),
+        );
+        let charts = netdata_charts(database, &settings).await;
+        assert!(is_close(&charts[0]["value"], 12.5), "{}", charts[0]);
+        // An entry without a host of its own is asked at the install, with its token.
+        assert!(is_close(&charts[1]["value"], 42.5), "{}", charts[1]);
+        // An entry with a host of its own is asked there, without the token.
+        assert!(is_close(&charts[2]["value"], 42.5), "{}", charts[2]);
+        let seen = other.seen();
+        assert_ne!(seen.len(), 0);
+        assert!(
+            seen.iter()
+                .all(|request| request.header("authorization").is_none()),
+            "{seen:?}"
+        );
+        assert!(
+            service
+                .seen()
+                .iter()
+                .all(|request| request.header("authorization") == Some("Bearer s3cret"))
+        );
+
+        // A token that the install does not accept. The install is another one, as the
+        // answer of the check for v3 is kept for a while.
+        let strict = homepage_services::netdata_with_token("s3cret").await;
+        put(&mut settings, "netdataURL", json!(strict.url()));
+        put(&mut settings, "netdataToken", json!("wrong"));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts.len(), 3);
+        for chart in &charts {
+            assert_eq!(chart["error"], json!("Netdata refused the token"));
+            assert_eq!(chart["value"], Value::Null);
+        }
+        assert!(!Value::Array(charts).to_string().contains("wrong"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_colors_and_displays_follow_the_settings() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(
+            &service.url(),
+            &["cpu", "cpu", "cpu", "cpu", "disk-read", "cpu"],
+        );
+        // What PHP saved: no chart and no color.
+        put(&mut settings, "netdata1Chart", json!(""));
+        put(&mut settings, "netdata1Colour", json!(""));
+        put(&mut settings, "netdata2Colour", json!("46e302"));
+        put(&mut settings, "netdata2Chart", json!("gauge"));
+        put(&mut settings, "netdata3Chart", json!("number"));
+        put(&mut settings, "netdata4Chart", json!("easypiechart"));
+        put(&mut settings, "netdata4Warning", json!("10"));
+        put(&mut settings, "netdata5Max", json!("2000"));
+        put(&mut settings, "netdata6Colour", json!("46e302"));
+        put(&mut settings, "netdata6ColorMode", json!("value"));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts[0]["display"], json!("ring"));
+        assert_eq!(charts[0]["color"], json!("#2ecc71"));
+        // A color and no mode is a fixed color.
+        assert_eq!(charts[1]["display"], json!("gauge"));
+        assert_eq!(charts[1]["color"], json!("#46e302"));
+        assert_eq!(charts[2]["display"], json!("number"));
+        assert_eq!(charts[3]["display"], json!("ring"));
+        // 12.5 passes a warning limit of 10.
+        assert_eq!(charts[3]["color"], json!("#f39c12"));
+        // The maximum is in the unit that Netdata uses: 2000 KiB/s.
+        assert!(is_close(&charts[4]["max"], 1.953), "{}", charts[4]);
+        assert!(is_close(&charts[4]["percent"], 75.0), "{}", charts[4]);
+        assert_eq!(charts[4]["units"], json!("MiB/s"));
+        // The mode value ignores the color.
+        assert_eq!(charts[5]["color"], json!("#2ecc71"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_picks_a_context_with_an_instance() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(&service.url(), &["context"]);
+        put(&mut settings, "netdata1Context", json!("net.net"));
+        put(&mut settings, "netdata1Instance", json!("eth0"));
+        let charts = netdata_charts(database, &settings).await;
+        assert!(is_close(&charts[0]["value"], 50.0), "{}", charts[0]);
+        assert_eq!(charts[0]["units"], json!("kilobits/s"));
+        assert_eq!(charts[0].get("error"), None);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_with_a_window_of_zeros_has_percent_zero() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(&service.url(), &["context"]);
+        put(&mut settings, "netdata1Context", json!("system.zero"));
+        let charts = netdata_charts(database, &settings).await;
+        assert!(is_close(&charts[0]["value"], 0.0), "{}", charts[0]);
+        assert!(is_close(&charts[0]["percent"], 0.0), "{}", charts[0]);
+        assert_eq!(charts[0].get("error"), None);
     })
     .await;
 }
@@ -303,32 +498,16 @@ async fn netdata_is_refused_as_every_item_and_shows_no_value_without_netdata() {
         ];
         is_refused_as_every_item(database, "/homepage/netdata/data", "netdata", &settings).await;
 
-        // Netdata cannot be reached: the charts come without a value, as in PHP.
+        // Netdata cannot be reached: every chart that is on says so, without a number.
         settings.extend(chart(1, "cpu"));
         settings.extend(chart(2, "net-out"));
-        let app = installed_app_with(database, &settings);
-        let answer = get(&app, "/homepage/netdata/data").await;
-        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-        let data = answer.data();
-        assert_eq!(data["data"][0].get("value"), None);
-        assert_eq!(data["data"][0]["title"], json!("Chart 1"));
-        assert_eq!(data["data"][1]["value"], json!(0));
-
-        // A chart that Netdata does not have comes without a value too.
-        let service = homepage_services::netdata().await;
-        let mut settings: Settings = vec![
-            ("homepageNetdataEnabled", json!(true)),
-            ("netdataURL", json!(service.url())),
-            (
-                "netdataCustom",
-                json!(r#"{"1": {"url": "api/v1/data?chart=none", "value": "result,0"}}"#),
-            ),
-        ];
-        settings.extend(chart(1, "custom"));
-        let app = installed_app_with(database, &settings);
-        let answer = get(&app, "/homepage/netdata/data").await;
-        assert_eq!(answer.data()["data"][0].get("value"), None);
-        assert_eq!(answer.data()["data"][0].get("error"), None);
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts.len(), 2);
+        for chart in &charts {
+            assert_eq!(chart["error"], json!("Netdata did not answer"));
+            assert_eq!(chart["value"], Value::Null);
+        }
+        assert_eq!(charts[0]["title"], json!("Chart 1"));
     })
     .await;
 }

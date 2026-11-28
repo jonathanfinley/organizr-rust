@@ -13,7 +13,7 @@ use organizr_integrations::http::Outbound;
 use organizr_integrations::indexers::{Install as IndexerInstall, Kind as Indexer};
 use organizr_integrations::jellystat::Install as JellyStat;
 use organizr_integrations::monitorr::{self, Install as Monitorr};
-use organizr_integrations::netdata::{Install as Netdata, Source};
+use organizr_integrations::netdata::{self, Install as Netdata, Source};
 use organizr_integrations::octoprint::Install as OctoPrint;
 use organizr_integrations::ombi::Install as Ombi;
 use organizr_integrations::sickrage::Install as SickRage;
@@ -403,6 +403,20 @@ async fn ask_indexers(settings: &Settings, http: &Outbound, lines: &mut Vec<Line
     }
 }
 
+/// Whether Netdata has the v3 API and gives the load of the processors.
+async fn netdata_answers(http: &Outbound, install: Netdata<'_>) -> Outcome {
+    if let Err(failure) = install.is_v3(http).await {
+        return failed(failure.text());
+    }
+    let Some(query) = netdata::queries(Source::Cpu, "").pop() else {
+        return failed("no request for the load of the processors");
+    };
+    match install.read_query(http, &query).await {
+        Ok(_) => Outcome::Passed,
+        Err(failure) => failed(failure.text()),
+    }
+}
+
 async fn ask_monitors(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
     let installs: Vec<&str> = settings.adguard_url.split(',').collect();
     let login = adguard::authorization(&settings.adguard_username, &settings.adguard_password);
@@ -436,12 +450,9 @@ async fn ask_monitors(settings: &Settings, http: &Outbound, lines: &mut Vec<Line
                 url,
                 timeout: Some(TIME_LIMIT),
                 never_check_certificate: settings.netdata_disable_cert_check,
+                token: Some(&settings.netdata_token),
             };
-            if install.chart(http, Source::Cpu).await.is_empty() {
-                failed("no answer that the chart can use")
-            } else {
-                Outcome::Passed
-            }
+            netdata_answers(http, install).await
         })
         .await;
     }

@@ -894,6 +894,56 @@ settings! {
     netdata6_enabled: Flag = "netdata6Enabled", false;
     netdata7_enabled: Flag = "netdata7Enabled", false;
     netdata_custom: Text = "netdataCustom", "{}".to_owned();
+    netdata_token: Secret = "netdataToken", String::new();
+    netdata1_context: Text = "netdata1Context", String::new();
+    netdata1_dimensions: Text = "netdata1Dimensions", String::new();
+    netdata1_instance: Text = "netdata1Instance", String::new();
+    netdata1_color_mode: Text = "netdata1ColorMode", String::new();
+    netdata1_warning: Text = "netdata1Warning", String::new();
+    netdata1_critical: Text = "netdata1Critical", String::new();
+    netdata1_max: Text = "netdata1Max", String::new();
+    netdata2_context: Text = "netdata2Context", String::new();
+    netdata2_dimensions: Text = "netdata2Dimensions", String::new();
+    netdata2_instance: Text = "netdata2Instance", String::new();
+    netdata2_color_mode: Text = "netdata2ColorMode", String::new();
+    netdata2_warning: Text = "netdata2Warning", String::new();
+    netdata2_critical: Text = "netdata2Critical", String::new();
+    netdata2_max: Text = "netdata2Max", String::new();
+    netdata3_context: Text = "netdata3Context", String::new();
+    netdata3_dimensions: Text = "netdata3Dimensions", String::new();
+    netdata3_instance: Text = "netdata3Instance", String::new();
+    netdata3_color_mode: Text = "netdata3ColorMode", String::new();
+    netdata3_warning: Text = "netdata3Warning", String::new();
+    netdata3_critical: Text = "netdata3Critical", String::new();
+    netdata3_max: Text = "netdata3Max", String::new();
+    netdata4_context: Text = "netdata4Context", String::new();
+    netdata4_dimensions: Text = "netdata4Dimensions", String::new();
+    netdata4_instance: Text = "netdata4Instance", String::new();
+    netdata4_color_mode: Text = "netdata4ColorMode", String::new();
+    netdata4_warning: Text = "netdata4Warning", String::new();
+    netdata4_critical: Text = "netdata4Critical", String::new();
+    netdata4_max: Text = "netdata4Max", String::new();
+    netdata5_context: Text = "netdata5Context", String::new();
+    netdata5_dimensions: Text = "netdata5Dimensions", String::new();
+    netdata5_instance: Text = "netdata5Instance", String::new();
+    netdata5_color_mode: Text = "netdata5ColorMode", String::new();
+    netdata5_warning: Text = "netdata5Warning", String::new();
+    netdata5_critical: Text = "netdata5Critical", String::new();
+    netdata5_max: Text = "netdata5Max", String::new();
+    netdata6_context: Text = "netdata6Context", String::new();
+    netdata6_dimensions: Text = "netdata6Dimensions", String::new();
+    netdata6_instance: Text = "netdata6Instance", String::new();
+    netdata6_color_mode: Text = "netdata6ColorMode", String::new();
+    netdata6_warning: Text = "netdata6Warning", String::new();
+    netdata6_critical: Text = "netdata6Critical", String::new();
+    netdata6_max: Text = "netdata6Max", String::new();
+    netdata7_context: Text = "netdata7Context", String::new();
+    netdata7_dimensions: Text = "netdata7Dimensions", String::new();
+    netdata7_instance: Text = "netdata7Instance", String::new();
+    netdata7_color_mode: Text = "netdata7ColorMode", String::new();
+    netdata7_warning: Text = "netdata7Warning", String::new();
+    netdata7_critical: Text = "netdata7Critical", String::new();
+    netdata7_max: Text = "netdata7Max", String::new();
     homepage_octoprint_enabled: Flag = "homepageOctoprintEnabled", false;
     homepage_octoprint_auth: TextNumber<u32> = "homepageOctoprintAuth", 1;
     homepage_octoprint_refresh: TextNumber<u64> = "homepageOctoprintRefresh", 10_000;
@@ -1238,9 +1288,10 @@ mod tests {
     /// The settings of this application that PHP Organizr does not have, each with its
     /// default: those of the Plex Libraries plugin (D-121), the look settings of the
     /// Admin (D-125), those of the Netronome item (D-128), the allowed hosts and the
-    /// trusted proxies (D-155), and the notice of an import (D-158).
+    /// trusted proxies (D-155), the notice of an import (D-158), and the token and the
+    /// chart settings of the Netdata item on its v3 API.
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
-        vec![
+        let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
             ("PLEXLIBRARIES-Auth-include", json!("4")),
             ("PLEXLIBRARIES-librariesToInclude", json!("")),
@@ -1260,7 +1311,22 @@ mod tests {
             ("allowedHosts", json!("")),
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),
-        ]
+            ("netdataToken", json!("")),
+        ];
+        for chart in 1..=7 {
+            for name in [
+                "Context",
+                "Dimensions",
+                "Instance",
+                "ColorMode",
+                "Warning",
+                "Critical",
+                "Max",
+            ] {
+                own.push((format!("netdata{chart}{name}").leak(), json!("")));
+            }
+        }
+        own
     }
 
     #[test]
