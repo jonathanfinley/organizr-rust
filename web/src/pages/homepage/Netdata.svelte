@@ -2,7 +2,7 @@
   // The Netdata item: up to seven charts of a Netdata install, drawn like the rings and the
   // gauges of the Netdata dashboard. The server resolves each chart: this only draws it.
   import { itemData } from '../../lib/itemData.svelte';
-  import { fixed, partOf } from '../../lib/monitors';
+  import { partOf } from '../../lib/monitors';
 
   interface Chart {
     title: string;
@@ -84,8 +84,11 @@
     return chart.display === 'gauge' || chart.display === 'number' ? chart.display : 'ring';
   }
 
-  /** A value with at most three significant digits and at most two decimals. */
-  function format(value: number | null): string {
+  /**
+   * A value with at most three significant digits and at most two decimals. `trim` drops
+   * the trailing zeros, for the limits of a gauge (`100`, not `100.0`).
+   */
+  function format(value: number | null, trim = false): string {
     if (value === null || !Number.isFinite(value)) {
       return '–';
     }
@@ -97,7 +100,7 @@
       decimals -= 1;
       text = value.toFixed(decimals);
     }
-    return text;
+    return trim ? String(Number(text)) : text;
   }
 
   /** On which widths of the screen a chart shows. */
@@ -176,7 +179,13 @@
           {:else if kind === 'gauge'}
             <div class="relative">
               <svg viewBox="0 0 100 76" aria-hidden="true">
-                <path d={GAUGE_PATH} fill="none" class="org-netdata-track" stroke-width="10" />
+                <path
+                  d={GAUGE_PATH}
+                  fill="none"
+                  class="org-netdata-track"
+                  stroke-width="10"
+                  stroke-linecap="butt"
+                />
                 {#if part > 0}
                   <path
                     d={GAUGE_PATH}
@@ -184,7 +193,7 @@
                     class="org-netdata-arc"
                     stroke={chart.color}
                     stroke-width="10"
-                    stroke-linecap="round"
+                    stroke-linecap="butt"
                     stroke-dasharray="{(part / 100) * GAUGE} {GAUGE}"
                   />
                 {/if}
@@ -205,7 +214,7 @@
             </div>
             <div class="org-netdata-limits">
               <span>0</span>
-              <span>{fixed(chart.max)}</span>
+              <span>{format(chart.max, true)}</span>
             </div>
           {:else}
             <div class="grid">{@render reading(chart)}</div>

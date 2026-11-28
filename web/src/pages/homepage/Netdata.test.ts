@@ -66,7 +66,10 @@ describe('Netdata', () => {
     expect(gaugeArc?.getAttribute('stroke-dasharray')).toBe(`${0.5 * sweep} ${sweep}`);
     expect(gauge.querySelectorAll('.org-netdata-tick')).toHaveLength(11);
     const limits = gauge.querySelector('.org-netdata-limits');
-    expect([...(limits?.children ?? [])].map((part) => part.textContent)).toEqual(['0', '7.3']);
+    expect([...(limits?.children ?? [])].map((part) => part.textContent)).toEqual(['0', '7.25']);
+    // Flat ends on the track and the arc, so a small value is a sliver and not a dot.
+    expect(gauge.querySelector('.org-netdata-track')?.getAttribute('stroke-linecap')).toBe('butt');
+    expect(gaugeArc?.getAttribute('stroke-linecap')).toBe('butt');
     expect(gauge.querySelector('.org-netdata-value')?.textContent).toBe('3.60');
 
     const number = screen.getByRole('figure', { name: 'Load: 0.04 load' });
@@ -128,6 +131,27 @@ describe('Netdata', () => {
     expect(container.querySelector('.org-netdata-arc')).toBeNull();
     expect(container.querySelector('.org-netdata-value')).toBeNull();
     expect(failed.textContent).not.toMatch(/\d/);
+  });
+
+  it('shows the limits of a gauge without trailing zeros', async () => {
+    answer([
+      chart({ title: 'CPU', display: 'gauge', value: 0.3, percent: 0.3, max: 100 }),
+      chart({ title: 'Disk', display: 'gauge', value: 3, percent: 50, max: 6000 }),
+      chart({ title: 'Read', display: 'gauge', value: 1, percent: 17, max: 5.8571 }),
+    ]);
+    const { container } = render(Netdata);
+
+    const cpu = await screen.findByRole('figure', { name: 'CPU: 0.30 %' });
+    // A small value still draws its arc.
+    expect(cpu.querySelector('.org-netdata-arc')).toBeTruthy();
+    const limits = [...container.querySelectorAll('.org-netdata-limits')].map((row) =>
+      [...row.children].map((part) => part.textContent),
+    );
+    expect(limits).toEqual([
+      ['0', '100'],
+      ['0', '6000'],
+      ['0', '5.86'],
+    ]);
   });
 
   it('shows a dash for a null value', async () => {
