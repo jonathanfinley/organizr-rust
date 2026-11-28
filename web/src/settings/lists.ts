@@ -42,6 +42,7 @@ const PLUGIN_LISTS = {
   'plex-libraries': 'plugins/plexlibraries/libraries',
   'nextcloud-groups': 'plugins/invites/nextcloud/groups',
   'komga-libraries': 'plugins/invites/komga/libraries',
+  'netdata-contexts': 'homepage/netdata/contexts',
 } as const;
 
 /**
@@ -66,7 +67,8 @@ export async function loadList(source: ListSource, level = 999): Promise<Choice[
       return (await loadTabs(level)).frameTabs.map((tab) => tab.choice);
     case 'plex-libraries':
     case 'nextcloud-groups':
-    case 'komga-libraries': {
+    case 'komga-libraries':
+    case 'netdata-contexts': {
       const { data } = await api<Choice[]>('GET', PLUGIN_LISTS[source]);
       return data;
     }

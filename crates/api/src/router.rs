@@ -357,6 +357,10 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         .route("/homepage/pihole/stats", &get(homepage::pihole::stats))?
         .route("/homepage/adguard/stats", &get(homepage::adguard::stats))?
         .route("/homepage/netdata/data", &get(homepage::netdata::data))?
+        .route(
+            "/homepage/netdata/contexts",
+            &get(homepage::netdata::contexts),
+        )?
         .route("/homepage/monitorr/data", &get(homepage::monitorr::data))?
         .route(
             "/homepage/speedtest/data",

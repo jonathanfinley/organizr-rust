@@ -28,6 +28,7 @@ export type ListSource =
   | 'plex-libraries'
   | 'nextcloud-groups'
   | 'komga-libraries'
+  | 'netdata-contexts'
   /** The values of the setting that `sourceArg` names, which hold a list with commas. */
   | 'setting-values';
 

@@ -3,6 +3,7 @@
 
 use axum::Extension;
 use axum::extract::State;
+use organizr_domain::GroupLevel;
 use organizr_integrations::http::{Outbound, time_limit};
 use organizr_integrations::netdata::{self, Failure, Install, Query, Reading, Source};
 use organizr_settings::Settings;
@@ -11,6 +12,7 @@ use serde_json::{Map, Value, json};
 use super::{Permissions, is_empty, no_requests, service_url};
 use crate::caller::Caller;
 use crate::envelope::Envelope;
+use crate::handlers::choice::Choice;
 use crate::handlers::fields::Refusal;
 use crate::state::AppState;
 
@@ -327,4 +329,65 @@ pub async fn data(
         charts.push(asked.chart(chart, source, result));
     }
     Ok(answer(charts, None))
+}
+
+/// The choices of the contexts of an install: the label names the context, its title
+/// and its unit, the value is the id. They are sorted by id.
+fn context_choices(contexts: &Value) -> Vec<Choice> {
+    let mut choices: Vec<Choice> = contexts
+        .get("contexts")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .map(|(id, context)| {
+            let mut label = id.clone();
+            if let Some(title) = context.get("title").and_then(Value::as_str) {
+                label.push_str(" \u{2014} ");
+                label.push_str(title);
+            }
+            if let Some(units) = context.get("units").and_then(Value::as_str) {
+                label.push_str(" (");
+                label.push_str(units);
+                label.push(')');
+            }
+            Choice {
+                label,
+                value: id.clone(),
+            }
+        })
+        .collect();
+    choices.sort_by(|a, b| a.value.cmp(&b.value));
+    choices
+}
+
+/// `GET /homepage/netdata/contexts`: the contexts of the install, for the picker of the
+/// settings. It works while the item is off. The list is empty when Netdata is not set,
+/// cannot be reached or has no v3 API.
+pub async fn contexts(
+    State(state): State<AppState>,
+    Extension(caller): Extension<Caller>,
+) -> Result<Envelope<Vec<Choice>>, Refusal> {
+    caller.require(GroupLevel::ADMIN)?;
+    let settings = state.settings();
+    let url = service_url(&settings.netdata_url);
+    if url.is_empty() {
+        return Ok(Envelope::success(Vec::new()));
+    }
+    let Some(http) = state.outbound_for(settings.netdata_use_custom_certificate) else {
+        return Ok(Envelope::success(Vec::new()));
+    };
+    let install = Install {
+        url: &url,
+        timeout: time_limit(&settings.homepage_netdata_refresh.to_string()),
+        never_check_certificate: settings.netdata_disable_cert_check,
+        token: Some(&settings.netdata_token),
+    };
+    if install.is_v3(&http).await.is_err() {
+        return Ok(Envelope::success(Vec::new()));
+    }
+    let choices = match install.contexts(&http).await {
+        Ok(contexts) => context_choices(&contexts),
+        Err(_) => Vec::new(),
+    };
+    Ok(Envelope::success(choices))
 }

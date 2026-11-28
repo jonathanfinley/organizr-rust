@@ -365,6 +365,51 @@ async fn netdata_without_v3_answers_one_error() {
 }
 
 #[tokio::test]
+async fn netdata_lists_its_contexts_for_admins_only() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        // The list works while the item is off, as the Plex Libraries list does.
+        let settings: Settings = vec![("netdataURL", json!(service.url()))];
+        let app = installed_app_with(database, &settings);
+        let answer = get(&app, "/homepage/netdata/contexts").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        let choices = answer.data();
+        let choices = choices.as_array().expect("the choices are a list");
+        assert!(
+            choices.contains(&json!({
+                "label": "system.load — System Load Average (load)",
+                "value": "system.load",
+            })),
+            "{choices:?}"
+        );
+        let values: Vec<&str> = choices
+            .iter()
+            .map(|choice| choice["value"].as_str().expect("a value"))
+            .collect();
+        let mut sorted = values.clone();
+        sorted.sort_unstable();
+        assert_eq!(values, sorted);
+
+        let user = seed::logged_in(database, &app, "Robin", 4).await;
+        for who in [As::Guest, As::User(&user)] {
+            let refused = call(&app, who, "GET", "/homepage/netdata/contexts", None).await;
+            assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+        }
+
+        let old = homepage_services::netdata_v1_only().await;
+        for url in [old.url(), NOWHERE.to_owned(), String::new()] {
+            let settings: Settings = vec![("netdataURL", json!(url))];
+            let app = installed_app_with(database, &settings);
+            let answer = get(&app, "/homepage/netdata/contexts").await;
+            assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+            assert_eq!(answer.data(), json!([]));
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn netdata_sends_the_token_only_to_its_own_address() {
     on_each_engine(async |database| {
         seed::installed(database).await;

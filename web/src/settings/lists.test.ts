@@ -24,6 +24,14 @@ describe('loadList', () => {
     ]);
   });
 
+  it('asks the route of Netdata for its contexts', async () => {
+    const contexts = [{ label: 'system.load — System Load Average (load)', value: 'system.load' }];
+    const sent = stubApi({ 'GET homepage/netdata/contexts': { data: contexts } });
+
+    expect(await loadList('netdata-contexts')).toEqual(contexts);
+    expect(sent.map((request) => request.path)).toEqual(['homepage/netdata/contexts']);
+  });
+
   it('gives no choices when a plugin list is empty', async () => {
     stubApi({ 'GET plugins/invites/komga/libraries': { data: [] } });
 
