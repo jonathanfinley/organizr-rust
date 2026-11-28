@@ -16,6 +16,7 @@ function chartSection(n: number): Section {
         kind: 'select',
         label: 'Data',
         choices: [
+          { label: 'Choose…', value: '' },
           { label: 'Disk Read', value: 'disk-read' },
           { label: 'Disk Write', value: 'disk-write' },
           { label: 'CPU', value: 'cpu' },
@@ -62,12 +63,20 @@ function chartSection(n: number): Section {
         key: `${p}ColorMode`,
         kind: 'select',
         label: 'Color',
+        help: 'Automatic uses the Fixed color when one is set, and colors by value when none is',
         choices: [
+          { label: 'Automatic', value: '' },
           { label: 'By value', value: 'value' },
           { label: 'Fixed', value: 'fixed' },
         ],
       },
-      { key: `${p}Colour`, kind: 'color', label: 'Fixed color', bareHex: true },
+      {
+        key: `${p}Colour`,
+        kind: 'color',
+        label: 'Fixed color',
+        bareHex: true,
+        placeholder: 'Empty = colors by value',
+      },
       {
         key: `${p}Warning`,
         kind: 'number',

@@ -62,7 +62,10 @@ describe('the Netdata form', () => {
       if (!found) throw new Error(`no field ${suffix}`);
       return found;
     };
+    // An empty source, as the registry and PHP store it, shows as itself.
+    expect(by('Data').choices?.[0]).toEqual({ label: 'Choose…', value: '' });
     expect(by('Data').choices?.map((c) => c.value)).toEqual([
+      '',
       'disk-read',
       'disk-write',
       'cpu',
@@ -90,10 +93,16 @@ describe('the Netdata form', () => {
       { label: 'Gauge', value: 'gauge' },
       { label: 'Number', value: 'number' },
     ]);
+    // An empty mode, as PHP imports it, is the fixed color when one is set.
     expect(by('ColorMode').choices).toEqual([
+      { label: 'Automatic', value: '' },
       { label: 'By value', value: 'value' },
       { label: 'Fixed', value: 'fixed' },
     ]);
+    expect(by('ColorMode').help).toBe(
+      'Automatic uses the Fixed color when one is set, and colors by value when none is',
+    );
+    expect(by('Colour').placeholder).toBe('Empty = colors by value');
     expect(by('Warning').help).toBe('Percent of the ring, default 70');
     expect(by('Critical').help).toBe('Percent of the ring, default 90');
     expect(by('Max').help).toBe(

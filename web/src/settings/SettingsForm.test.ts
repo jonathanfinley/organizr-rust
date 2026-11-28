@@ -368,17 +368,35 @@ describe('SettingsForm', () => {
             },
             { key: 'headerColor', kind: 'color', label: 'Nav Bar Color' },
             { key: 'accentColor', kind: 'color', label: 'Accent Color' },
+            {
+              key: 'netdata1Colour',
+              kind: 'color',
+              label: 'Fixed color',
+              bareHex: true,
+              placeholder: 'Empty = colors by value',
+            },
             { key: 'title', kind: 'text', label: 'Title' },
           ],
         },
       ],
     };
     const { sent } = await show(colors, {
-      'GET config': { data: { headerColor: '#112233', accentColor: '', title: 'Home' } },
+      'GET config': {
+        data: { headerColor: '#112233', accentColor: '', netdata1Colour: '', title: 'Home' },
+      },
       'PUT config': {},
     });
     expect(screen.getByLabelText('Nav Bar Color')).toHaveValue('#112233');
     expect(screen.getByLabelText('Pick Nav Bar Color')).toHaveValue('#112233');
+    // A color field says what an empty value means: the theme's color, unless it says more.
+    expect(screen.getByLabelText('Accent Color')).toHaveAttribute(
+      'placeholder',
+      'The color of the theme',
+    );
+    expect(screen.getByLabelText('Fixed color')).toHaveAttribute(
+      'placeholder',
+      'Empty = colors by value',
+    );
 
     await fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     await save();

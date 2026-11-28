@@ -203,7 +203,7 @@
     <input
       {id}
       class="org-form-control"
-      placeholder="The color of the theme"
+      placeholder={field.placeholder ?? 'The color of the theme'}
       value={text}
       disabled={field.disabled}
       aria-describedby={hint}

@@ -5,6 +5,8 @@
   import { partOf } from '../../lib/monitors';
 
   interface Chart {
+    /** The slot of the chart in the settings, 1 to 7. */
+    number: number;
     title: string;
     /** `ring`, `gauge` or `number`. */
     display: string;
@@ -37,9 +39,7 @@
 
   const item = itemData<Answer>('homepage/netdata/data', 'homepageNetdataRefresh');
 
-  const charts = $derived(
-    (item.data?.data ?? []).map((chart, index) => ({ chart, number: index + 1 })),
-  );
+  const charts = $derived(item.data?.data ?? []);
 
   /** The length of the ring: a circle with the radius 45. */
   const RING = 2 * Math.PI * 45;
@@ -83,6 +83,13 @@
   function kindOf(chart: Chart): 'ring' | 'gauge' | 'number' {
     return chart.display === 'gauge' || chart.display === 'number' ? chart.display : 'ring';
   }
+
+  /** The class of each kind of figure, written out so that a search finds each name. */
+  const KIND_CLASS = {
+    ring: 'org-netdata-ring',
+    gauge: 'org-netdata-gauge',
+    number: 'org-netdata-number',
+  } as const;
 
   /**
    * A value with at most three significant digits and at most two decimals. `trim` drops
@@ -128,8 +135,8 @@
     <p class="text-sm">Netdata has no chart. Switch a chart on in the settings.</p>
   {/if}
   <div class="org-netdata" role="group" aria-label="Netdata">
-    {#each charts as { chart, number } (number)}
-      {@const title = chart.title || `Chart ${number}`}
+    {#each charts as chart (chart.number)}
+      {@const title = chart.title || `Chart ${chart.number}`}
       {#if chart.error}
         <figure
           class="{shownOn(chart)} org-netdata-chart org-netdata-error"
@@ -143,7 +150,7 @@
         {@const kind = kindOf(chart)}
         {@const part = partOf(chart.percent)}
         <figure
-          class="{shownOn(chart)} org-netdata-chart org-netdata-{kind}"
+          class="{shownOn(chart)} org-netdata-chart {KIND_CLASS[kind]}"
           style:width="{widthOf(chart)}px"
           aria-label="{title}: {format(chart.value)} {chart.units}"
         >

@@ -22,8 +22,10 @@ function chart(fields: Record<string, unknown>) {
   };
 }
 
-function answer(data: unknown[], extra: Record<string, unknown> = {}) {
-  stubApi({ 'GET homepage/netdata/data': { data: { url: '', data, ...extra } } });
+/** The answer of the server: each chart gets the number of its slot, from 1 unless given. */
+function answer(data: Record<string, unknown>[], extra: Record<string, unknown> = {}) {
+  const numbered = data.map((fields, index) => ({ number: index + 1, ...fields }));
+  stubApi({ 'GET homepage/netdata/data': { data: { url: '', data: numbered, ...extra } } });
 }
 
 describe('Netdata', () => {
@@ -180,6 +182,17 @@ describe('Netdata', () => {
     const swap = at(container.querySelectorAll('figure'), 1);
     expect(swap.style.width).toBe('140px');
     expect(swap.className).toContain('md:inline-block');
+  });
+
+  it('names a chart without a title after its slot, not its place', async () => {
+    answer([
+      chart({ title: '', number: 2 }),
+      chart({ title: '', number: 5, value: null, percent: null, error: 'Netdata did not answer' }),
+    ]);
+    render(Netdata);
+
+    expect(await screen.findByRole('figure', { name: 'Chart 2: 12.5 %' })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: 'Chart 5: Netdata did not answer' })).toBeTruthy();
   });
 
   it('says so when no chart is on', async () => {

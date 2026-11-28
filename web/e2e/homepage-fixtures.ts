@@ -1037,6 +1037,7 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
           url: '',
           data: [
             {
+              number: 1,
               title: 'CPU',
               display: 'ring',
               value: 12.54,
@@ -1050,6 +1051,7 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
               sm: true,
             },
             {
+              number: 2,
               title: 'Disk Write',
               display: 'gauge',
               value: 3,
@@ -1063,6 +1065,7 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
               sm: true,
             },
             {
+              number: 3,
               title: 'Used RAM',
               display: 'number',
               value: 92.4,
@@ -1076,6 +1079,7 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
               sm: true,
             },
             {
+              number: 4,
               title: 'Network In',
               display: 'ring',
               value: null,
