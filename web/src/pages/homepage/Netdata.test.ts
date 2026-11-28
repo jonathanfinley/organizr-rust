@@ -6,71 +6,160 @@ import Netdata from './Netdata.svelte';
 
 const SHOWN = { lg: true, md: true, sm: true };
 
+/** A chart of the answer, as the server resolves it. */
+function chart(fields: Record<string, unknown>) {
+  return {
+    title: 'CPU',
+    display: 'ring',
+    value: 12.54,
+    units: '%',
+    percent: 12.54,
+    max: 100,
+    color: '#2ecc71',
+    size: 'md',
+    ...SHOWN,
+    ...fields,
+  };
+}
+
+function answer(data: unknown[], extra: Record<string, unknown> = {}) {
+  stubApi({ 'GET homepage/netdata/data': { data: { url: '', data, ...extra } } });
+}
+
 describe('Netdata', () => {
-  it('shows a ring or a gauge for each chart, with its number', async () => {
-    stubApi({
-      'GET homepage/netdata/data': {
-        data: {
-          url: '',
-          data: [
-            {
-              title: 'CPU',
-              value: 12.54,
-              percent: 12.54,
-              units: '%',
-              max: 100,
-              chart: 'easypiechart',
-              colour: '46e302',
-              size: 'lg',
-              ...SHOWN,
-            },
-            {
-              title: 'Disk write',
-              value: 3,
-              percent: 250,
-              units: 'MiB/s',
-              max: 6000,
-              chart: 'gauge',
-              colour: 'not a color',
-              size: '',
-              lg: true,
-              md: false,
-              sm: false,
-            },
-            { error: 'custom definition not found', title: 'Custom', chart: 'gauge', ...SHOWN },
-            { title: 'Swap', chart: '', colour: '', size: 'sm', ...SHOWN },
-          ],
-        },
-      },
-    });
+  it("draws a ring, a gauge and a number with the server's color", async () => {
+    answer([
+      chart({ title: 'CPU', value: 34.3, percent: 25, color: '#2ecc71', size: 'lg' }),
+      chart({
+        title: 'Disk Read',
+        display: 'gauge',
+        value: 3.6,
+        units: 'MiB/s',
+        percent: 50,
+        max: 7.25,
+        color: '#f39c12',
+      }),
+      chart({ title: 'Load', display: 'number', value: 0.04, units: 'load', color: '#e74c3c' }),
+    ]);
     const { container } = render(Netdata);
 
-    const cpu = await screen.findByRole('figure', { name: 'CPU: 12.5 %' });
-    expect(cpu.style.width).toBe('180px');
-    expect(cpu.className).toContain('lg:inline-block');
-    expect(at(cpu.querySelectorAll('circle'), 1).getAttribute('stroke')).toBe('#46e302');
+    const ring = await screen.findByRole('figure', { name: 'CPU: 34.3 %' });
+    expect(ring.classList.contains('org-netdata-ring')).toBe(true);
+    expect(ring.style.width).toBe('180px');
+    const ringArc = ring.querySelector('.org-netdata-arc');
+    expect(ringArc?.getAttribute('stroke')).toBe('#2ecc71');
+    const circumference = 2 * Math.PI * 45;
+    expect(ringArc?.getAttribute('stroke-dasharray')).toBe(
+      `${0.25 * circumference} ${circumference}`,
+    );
+    expect(ring.querySelector('.org-netdata-track')).toBeTruthy();
+    expect(ring.querySelector('.org-netdata-title')?.textContent).toBe('CPU');
+    expect(ring.querySelector('.org-netdata-value')?.textContent).toBe('34.3');
+    expect(ring.querySelector('.org-netdata-units')?.textContent).toBe('%');
 
-    const disk = screen.getByRole('figure', { name: 'Disk write: 3.0 MiB/s' });
+    const gauge = screen.getByRole('figure', { name: 'Disk Read: 3.60 MiB/s' });
+    expect(gauge.classList.contains('org-netdata-gauge')).toBe(true);
+    expect(gauge.style.width).toBe('250px');
+    const gaugeArc = gauge.querySelector('.org-netdata-arc');
+    expect(gaugeArc?.getAttribute('stroke')).toBe('#f39c12');
+    const sweep = (240 / 360) * 2 * Math.PI * 40;
+    expect(gaugeArc?.getAttribute('stroke-dasharray')).toBe(`${0.5 * sweep} ${sweep}`);
+    expect(gauge.querySelectorAll('.org-netdata-tick')).toHaveLength(11);
+    const limits = gauge.querySelector('.org-netdata-limits');
+    expect([...(limits?.children ?? [])].map((part) => part.textContent)).toEqual(['0', '7.3']);
+    expect(gauge.querySelector('.org-netdata-value')?.textContent).toBe('3.60');
+
+    const number = screen.getByRole('figure', { name: 'Load: 0.04 load' });
+    expect(number.classList.contains('org-netdata-number')).toBe(true);
+    expect(number.querySelector('svg')).toBeNull();
+    expect(number.querySelector('.org-netdata-value')?.textContent).toBe('0.04');
+
+    const row = container.querySelector('.org-netdata');
+    expect(row?.querySelectorAll('.org-netdata-chart')).toHaveLength(3);
+  });
+
+  it('shows at most three significant digits and two decimals', async () => {
+    answer([
+      chart({ title: 'A', value: 108.5 }),
+      chart({ title: 'B', value: 0 }),
+      chart({ title: 'C', value: 99.96 }),
+      chart({ title: 'D', value: 12345.6 }),
+    ]);
+    const { container } = render(Netdata);
+
+    await screen.findByRole('figure', { name: 'A: 109 %' });
+    const values = [...container.querySelectorAll('.org-netdata-value')].map(
+      (value) => value.textContent,
+    );
+    expect(values).toEqual(['109', '0.00', '100', '12346']);
+  });
+
+  it('shows the whole-item error', async () => {
+    const text = 'Netdata answered without the v3 API: update Netdata to use this item.';
+    answer([], { error: text });
+    const { container } = render(Netdata);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(text);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(container.querySelectorAll('figure')).toHaveLength(0);
+    expect(screen.queryByText(/Netdata has no chart/)).toBeNull();
+  });
+
+  it("shows a chart's reason instead of a number", async () => {
+    answer([
+      chart({
+        title: 'Network In',
+        display: 'gauge',
+        value: null,
+        percent: null,
+        max: null,
+        error: 'Netdata has no data for net.net',
+      }),
+    ]);
+    const { container } = render(Netdata);
+
+    const failed = await screen.findByRole('figure', {
+      name: 'Network In: Netdata has no data for net.net',
+    });
+    expect(failed.classList.contains('org-netdata-error')).toBe(true);
+    expect(failed.textContent).toContain('Network In');
+    expect(failed.textContent).toContain('Netdata has no data for net.net');
+    expect(container.querySelector('.org-netdata-arc')).toBeNull();
+    expect(container.querySelector('.org-netdata-value')).toBeNull();
+    expect(failed.textContent).not.toMatch(/\d/);
+  });
+
+  it('shows a dash for a null value', async () => {
+    answer([chart({ title: 'Swap', value: null, percent: null })]);
+    const { container } = render(Netdata);
+
+    const swap = await screen.findByRole('figure', { name: 'Swap: – %' });
+    expect(swap.querySelector('.org-netdata-value')?.textContent).toBe('–');
+    // No arc for no number: a round cap of an empty arc would show a dot.
+    expect(container.querySelector('.org-netdata-arc')).toBeNull();
+  });
+
+  it('hides charts by screen size', async () => {
+    answer([
+      chart({ title: 'Disk write', display: 'gauge', size: '', lg: true, md: false, sm: false }),
+      chart({ title: 'Swap', size: 'sm' }),
+    ]);
+    const { container } = render(Netdata);
+
+    const disk = await screen.findByRole('figure', { name: 'Disk write: 12.5 %' });
     expect(disk.style.width).toBe('250px');
     // The chart shows on large screens only.
     expect(disk.className).toContain('hidden');
     expect(disk.className).toContain('md:hidden');
     expect(disk.className).toContain('lg:inline-block');
-    // A color that is none is the color of the theme, and the part is 100 at most.
-    const arc = at(disk.querySelectorAll('path'), 1);
-    expect(arc.getAttribute('stroke')).toBe('var(--color-info)');
-    expect(arc.getAttribute('stroke-dasharray')).toBe(`${Math.PI * 40} ${Math.PI * 40}`);
-
-    expect(screen.getByText('Chart 3: custom definition not found')).toBeTruthy();
-    // A chart without a value, for example when Netdata gave no answer.
-    expect(container.querySelectorAll('figure')).toHaveLength(3);
-    const swap = at(container.querySelectorAll('figure'), 2);
-    expect(swap.getAttribute('aria-label')).toContain('Swap: –');
+    const swap = at(container.querySelectorAll('figure'), 1);
     expect(swap.style.width).toBe('140px');
+    expect(swap.className).toContain('md:inline-block');
   });
 
   it('says so when no chart is on', async () => {
-    stubApi({ 'GET homepage/netdata/data': { data: { url: '', data: [] } } });
+    answer([]);
     render(Netdata);
 
     expect(await screen.findByText(/Netdata has no chart/)).toBeTruthy();

@@ -3394,6 +3394,82 @@
     color: var(--org-state);
   }
 
+  /*
+   * The Netdata item, drawn like the gauges of the Netdata dashboard: one centered row of
+   * rings, gauges and numbers that wraps, the title above each and the value inside. The
+   * color of an arc comes from the server (the color for its value); the track, the ticks
+   * and the text take the theme colors, so both light and dark themes read well.
+   */
+  .org-netdata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .org-netdata-chart {
+    max-width: 100%;
+    margin: 0.5rem 0;
+    text-align: center;
+  }
+
+  .org-netdata-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .org-netdata-title {
+    margin-bottom: 0.25rem;
+    color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .org-netdata-track {
+    stroke: var(--color-base-300);
+  }
+
+  .org-netdata-tick {
+    stroke: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+
+  .org-netdata-value {
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: var(--text-2xl--line-height);
+  }
+
+  .org-netdata-units,
+  .org-netdata-limits {
+    color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  /* The 0 and the top of the scale, each centered under an end of the arc of the gauge
+     (the ends are at 15.4 and 84.6 percent of the width). */
+  .org-netdata-limits {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 5.4%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .org-netdata-limits > span {
+    width: 20%;
+  }
+
+  /* A chart without a number: its title and why, no arc. */
+  .org-netdata-error p {
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    font-size: 0.875rem;
+  }
+
   /* A day of another month in the grid of the calendar. */
   .org-calendar-other {
     opacity: 0.4;
