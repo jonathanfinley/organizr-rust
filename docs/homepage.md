@@ -170,7 +170,7 @@ What the file must be, and what it does:
 | | [👀 Monitorr](#-monitorr) | Services that Monitorr watches |
 | | [🥧 Pi-hole](#-pi-hole) | Queries and blocked domains |
 | | [🚫 AdGuard Home](#-adguard-home) | Queries, blocks and block lists |
-| | [📉 Netdata](#-netdata) | Up to seven gauges or rings |
+| | [📉 Netdata](#-netdata) | Up to seven rings, gauges or numbers |
 | | [⚡ Speedtest Tracker](#-speedtest-tracker) | The last speed test |
 | | [📡 Netronome](#-netronome) | The last speed test, with the average of a time range |
 | | [📶 UniFi](#-unifi) | Wi-Fi, LAN, WAN and VPN of a UniFi network |
@@ -986,14 +986,15 @@ How Organizr reads the time of an event, first match wins:
 
 ### 📉 Netdata
 
-**Shows:** up to seven charts, each one number of a [Netdata](https://www.netdata.cloud/) install, as a ring or a gauge.
+**Shows:** up to seven charts, each one number of a [Netdata](https://www.netdata.cloud/) install, as a ring, a gauge or a plain number. The color of a chart follows its value: green, orange, then red.
 
-**You need:** Netdata's address. No key.
+**You need:** Netdata's address, and a Netdata 2.x install with the v3 API. A token only if your Netdata asks for one.
 
 | Section › Label | Key |
 |---|---|
 | Enable › **Enable** / **Minimum Authentication** | `homepageNetdataEnabled` / `homepageNetdataAuth` |
 | Connection › **URL** | `netdataURL` |
+| Connection › **Token** | `netdataToken` |
 | Connection › **Disable Certificate Check** / **Use Custom Certificate** | `netdataDisableCertCheck` / `netdataUseCustomCertificate` |
 | Custom data › **Custom definitions** | `netdataCustom` |
 | Options › **Refresh Seconds** | `homepageNetdataRefresh` |
@@ -1005,13 +1006,79 @@ Each chart has a section **Chart 1** to **Chart 7**. `<N>` is the chart's number
 |---|---|---|
 | **Enable** | `netdata<N>Enabled` | |
 | **Title** | `netdata<N>Title` | |
-| **Data** | `netdata<N>Data` | **Disk Read** `disk-read`, **Disk Write** `disk-write`, **CPU** `cpu`, **Network Inbound** `net-in`, **Network Outbound** `net-out`, **Used RAM** `ram-used`, **Used Swap** `swap-used`, **Disk space used** `disk-used`, **Disk space available** `disk-avail`, **Custom** `custom` |
-| **Chart** | `netdata<N>Chart` | **Easy Pie Chart** (`easypiechart`, a ring) or **Gauge** (`gauge`) |
-| **Color** | `netdata<N>Colour` | **Red**, **Green**, **Purple**, **Blue**, **Yellow** or **Orange**, stored as a hex color without `#`, for example `46e302` |
+| **Data** | `netdata<N>Data` | **Disk Read** `disk-read`, **Disk Write** `disk-write`, **CPU** `cpu`, **Network Inbound** `net-in`, **Network Outbound** `net-out`, **Used RAM** `ram-used`, **Used Swap** `swap-used`, **Disk space used** `disk-used`, **Disk space available** `disk-avail`, **Pick from Netdata** `context`, **Custom** `custom` |
+| **Context** | `netdata<N>Context` | For **Pick from Netdata**: the id of a context, for example `system.load`. The settings page lists the contexts of your Netdata, and you can type one too |
+| **Dimensions** | `netdata<N>Dimensions` | For **Pick from Netdata**: the parts of the context to read, for example `used\|buffers`. Empty means all of them |
+| **Mount or interface** | `netdata<N>Instance` | A mount point for the disk space charts, for example `/mnt/user` (empty means `/`). A disk or a network interface for the disk and network charts, for example `sda` or `eth0` (empty means all of them) |
+| **Display** | `netdata<N>Chart` | **Ring** `easypiechart`, **Gauge** `gauge` or **Number** `number`. Empty is a ring |
+| **Color** | `netdata<N>ColorMode` | **By value** `value` or **Fixed** `fixed` |
+| **Fixed color** | `netdata<N>Colour` | A hex color without `#`, for example `46e302`. PHP Organizr stores its six colors the same way |
+| **Warning** | `netdata<N>Warning` | Percent of the ring where the color turns orange. Default 70 |
+| **Critical** | `netdata<N>Critical` | Percent of the ring where the color turns red. Default 90 |
+| **Max** | `netdata<N>Max` | The top of the scale, in the unit that Netdata uses for the chart. Empty is the highest value of the last 9 minutes |
 | **Size** | `netdata<N>Size` | **Large** `lg`, **Medium** `md`, **Small** `sm` |
 | **Show on large/medium/small screens** | `netdata<N>lg`, `netdata<N>md`, `netdata<N>sm` | |
 
-The disk and network charts show megabytes or megabits per second, as a part of the highest value Netdata has. The other charts show a part of 100. When Netdata doesn't answer, the charts show without a number.
+The keys of PHP Organizr keep their names, so an import keeps working. **Display** was **Chart**, and **Easy Pie Chart** is now **Ring**. A chart that has a **Fixed color** and no **Color** setting, as after an import, keeps that color.
+
+#### 🔌 What Netdata needs
+
+The item reads the v3 API of Netdata, which comes with Netdata 2.x. It doesn't use the older v1 and v2 APIs.
+
+Before it asks for a number, Organizr asks `/api/v3/info`. An older install answers without the v3 API. Then the item shows one message and no number:
+
+> Netdata answered without the v3 API: update Netdata to use this item.
+
+This holds for custom charts too. Organizr remembers the answer of this check for 5 minutes for each address, so it doesn't ask on every refresh. An install that doesn't answer isn't remembered, so the next refresh asks again.
+
+When your Netdata asks for a token, enter it in **Token**. Organizr sends it as `Authorization: Bearer <token>`, and only to the **URL** above. The token and the address never go to the browser.
+
+#### 📊 What the presets read
+
+Each preset asks Netdata for a context. Where installs differ, Organizr tries the contexts in order, and the first one with data wins.
+
+| Data | Contexts, in order | What it reads |
+|---|---|---|
+| **CPU** | `system.cpu` | All dimensions except `idle`, added up, in % |
+| **Used RAM** | `system.ram` | `used` and `buffers`, in % |
+| **Used Swap** | `mem.swap`, then `system.swap` | `used`, in % |
+| **Disk Read**, **Disk Write** | `system.io` | The reads or the writes of all disks. With **Mount or interface**: `disk.io` of that disk |
+| **Network Inbound**, **Network Outbound** | `system.net`, then `system.ip` | What all interfaces receive or send. With **Mount or interface**: `net.net` of that interface |
+| **Disk space used**, **Disk space available** | `disk.space` | `used` or `avail` of one mount point, in %. The mount is `/` unless **Mount or interface** names another |
+
+A Netdata in Docker has no `system.net`, so the item falls back to `system.ip`. A mount or interface that Netdata doesn't have gives "Netdata has no `<name>` for `<context>`". **Mount or interface** does nothing for **CPU**, **Used RAM** and **Used Swap**.
+
+#### 🔎 Pick from Netdata
+
+Set **Data** to **Pick from Netdata** to show any chart your Netdata measures. **Context** lists the contexts of your install, with their units. Save the **URL** first, so the list can load. Only an Admin gets the list, from `GET /homepage/netdata/contexts`. When Netdata doesn't answer, or has no v3 API, the list is empty and you can type a context.
+
+**Dimensions** limits the chart to some parts of the context, for example `used|buffers`. **Mount or interface** limits it to one disk or interface. When several dimensions or instances answer, Organizr adds them up if the unit ends in `/s` (a rate), and averages them for everything else, such as percent, temperature and load.
+
+#### 🎨 Color, scale and units
+
+- **By value:** the chart is green below **Warning**, orange from **Warning**, and red from **Critical**. Both are percent of the ring, so the color always matches the arc. An empty field takes its default: 70 and 90. **Disk space available** turns around, because low is bad: below 30 is orange, below 10 is red. Custom charts get colors by value too.
+- **Fixed:** the chart always has its **Fixed color**.
+- **Max:** the top of the scale. A chart in % always runs from 0 to 100, and ignores **Max**.
+- **Units:** the item shows the unit that Netdata names, made to fit the number. `KiB/s` goes up to `MiB/s` and `GiB/s`, and `KiB` goes up to `TiB`, in steps of 1024. `kilobits/s` goes up to `megabits/s` and `gigabits/s` in steps of 1000.
+- **Ring:** a thin track with a colored arc that starts at the top and runs clockwise. The value and the unit are inside, the title is above.
+- **Gauge:** a wide arc with flat ends and 11 ticks. The value and the unit are in the middle. Under the ends are the limits: 0 and the top of the scale, without trailing zeros.
+- **Number:** the value and the unit only, with no arc.
+
+The charts sit in one centered row, which wraps on a narrow screen.
+
+#### 🚫 When a chart has no number
+
+A chart that fails shows its title and the reason, with no arc and no number. It never shows 0 for "no number".
+
+| Text | Meaning |
+|---|---|
+| Unknown data source | **Data** holds a value that this version doesn't know |
+| Choose a context in the settings | **Data** is **Pick from Netdata** and **Context** is empty |
+| Netdata did not answer | No answer, or the time ran out. A custom chart that fails shows this too |
+| Netdata refused the token | Netdata answered 401 or 403 |
+| Netdata has no data for `<context>` | Netdata answered, but with no value |
+| Netdata has no `<name>` for `<context>` | The mount or interface doesn't exist |
+| Netdata has no data for the custom chart | The value of a custom chart isn't a number |
 
 #### 🧮 Custom charts
 
@@ -1036,8 +1103,13 @@ A chart with **Data** set to **Custom** reads its number from a request you writ
 | `max` | The highest value. Default 100. | No |
 | `mutator` | Calculations on the number, separated by commas, for example `/1000,*8`. The signs are `+`, `-`, `*` and `/`. | No |
 | `netdata` | The address of another Netdata install to ask. | No |
+| `token` | The token for the install that `netdata` names. | No |
 
-A chart whose entry is missing or incomplete shows the reason and no number.
+An entry can ask any path, so it can call the v3 API itself. The check for the v3 API still comes first.
+
+An entry without its own `netdata` address is asked at the **URL** of the item and gets the **Token** of the item. An entry with its own `netdata` address gets only its own `token`, or no token when it has none. The token of the item never goes to another host.
+
+A chart whose entry is missing or incomplete shows the reason and no number. A custom chart that fails shows "Netdata did not answer". A value that is not a number shows "Netdata has no data for the custom chart". A custom chart shows its `units` as you wrote them.
 
 ### ⚡ Speedtest Tracker
 

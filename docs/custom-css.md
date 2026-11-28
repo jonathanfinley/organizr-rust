@@ -168,7 +168,16 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint and Speedtest items |
 | `.org-adguard-card` | Both | A card of numbers in the AdGuard Home item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
 | `.org-speedtest-icon` | Both | The icon of a card in the Speedtest item. The item sets its color itself, so change it with `color` or `background-color` |
-| `.org-netdata-track` | Both | The empty track of a gauge in the Netdata item |
+| `.org-netdata` | Both | The row of charts in the Netdata item |
+| `.org-netdata-chart` | Both | One chart of the Netdata item, with `.org-netdata-ring`, `.org-netdata-gauge` or `.org-netdata-number` for its display |
+| `.org-netdata-error` | Both | A chart without a number, which shows its title and the reason |
+| `.org-netdata-title` | Both | The title above a chart |
+| `.org-netdata-track` | Both | The empty track of a ring or a gauge |
+| `.org-netdata-arc` | Both | The colored arc of a ring or a gauge. The item sets its color from the value, so change it with `stroke` and `!important` |
+| `.org-netdata-tick` | Both | A tick mark of a gauge |
+| `.org-netdata-value` | Both | The value inside a chart |
+| `.org-netdata-units` | Both | The unit under the value |
+| `.org-netdata-limits` | Both | The 0 and the top of the scale under a gauge |
 
 On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.
 

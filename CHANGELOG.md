@@ -31,6 +31,15 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The settings pages group the settings by topic. The Auth proxy section of PHP isn't shown, because this version logs nobody in from a header; [Forward auth](docs/forward-auth.md) and [OpenID Connect](docs/openid-connect.md) do that job (D-96).
 - Dates show as PHP shows them, in the local time of the browser: "Nov 18, 2026 1:02 PM" in Manage Users, and "November 18, 2026 1:02 PM" for sessions, chat messages and donations.
 - Each service of the health checks plugin has an **API key** switch. Only a service with the switch on gets Organizr's API key; services from before the switch keep getting it, and new or imported ones start with it off (D-130).
+- The Netdata homepage item asks the v3 API of Netdata, so it needs Netdata 2.x. An install without the v3 API shows "Netdata answered without the v3 API: update Netdata to use this item." and no numbers. The check is remembered for 5 minutes for each address (D-201).
+- A Netdata chart can show **Pick from Netdata**: any context of your install, chosen from a list. The settings page loads the list from the new route `GET /homepage/netdata/contexts`, for Admins (D-201).
+- A Netdata chart has **Mount or interface**, to read one mount point (disk space, default `/`), one disk or one network interface (D-201).
+- The color of a Netdata chart follows its value: green, orange from **Warning** and red from **Critical**, as percent of the ring. **Fixed** keeps one color, as in PHP Organizr, and imported colors stay fixed (D-201).
+- A Netdata chart has **Max**, the top of the scale. Empty uses the highest value of the last 9 minutes, as before (D-201).
+- **Display** of a Netdata chart (the old **Chart**) has **Ring**, **Gauge** and the new **Number**, which shows the value and the unit only (D-201).
+- The Netdata item has a new look: rings and gauges with the value and the unit inside, a gauge with flat ends, 11 ticks and the limits under it, and the charts in one centered row. The new classes for custom CSS are in [Custom CSS](docs/custom-css.md).
+- The Netdata item has a **Token** setting, `netdataToken`, for a Netdata that asks for one. It goes only to the address of the item (D-201).
+- A custom Netdata chart that names another install in `netdata` gets only its own `token` key, never the token of the item (D-201).
 
 ### Fixed
 
@@ -38,6 +47,9 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".
 - The settings of a plugin open in a wide window, as in PHP Organizr: ten of the twelve columns of a wide screen. The table of the HealthChecks services fits in it without scrolling to the side.
 - Album covers in the poster rows of the homepage show as in PHP Organizr: a square cover with a darkened copy of it above and below, instead of a cover stretched to the shape of a poster.
+- The network charts of the Netdata item work with a Netdata in Docker. The item asked for `system.net`, which that Netdata doesn't have, so Network In showed nothing. It now tries `system.net`, then `system.ip` (D-201).
+- A Netdata chart without a number says why and never shows 0. Network Out showed 0 when Netdata had no number (D-201).
+- The disk charts of the Netdata item show the right unit. KiB/s was divided by 1000 and shown as MiB/s. The unit now scales by 1024 (D-201).
 
 ### Security
 
