@@ -1,6 +1,8 @@
 //! The Netdata item: up to seven charts, each with one number of a Netdata install, read
 //! from its v3 API.
 
+use std::collections::HashMap;
+
 use axum::Extension;
 use axum::extract::State;
 use organizr_domain::GroupLevel;
@@ -104,8 +106,9 @@ struct Asked<'a> {
     settings: &'a Settings,
     http: &'a Outbound,
     install: Install<'a>,
-    /// The contexts of the install, when a chart picks one.
-    contexts: Option<Value>,
+    /// The units of the contexts that the charts pick, or why the install did not
+    /// give them. Nothing when no chart picks a context.
+    units: Option<Result<HashMap<String, String>, Failure>>,
 }
 
 impl Asked<'_> {
@@ -119,11 +122,18 @@ impl Asked<'_> {
     }
 
     /// The first reading of the queries. A query without data leaves the next one to
-    /// try; any other failure ends it. The context is the last one that was asked.
+    /// try; any other failure ends it. A reading whose whole window is zero is kept
+    /// only when no later query has one that is not: a Netdata in Docker has a
+    /// `system.net` that answers only zeros. The context is the last one that was
+    /// asked.
     async fn first_reading(&self, queries: &[Query]) -> Result<Reading, (Failure, String)> {
         let mut last = String::new();
+        let mut zero = None;
         for query in queries {
             match self.install.read_query(self.http, query).await {
+                Ok(reading) if reading.window_max == 0.0 && reading.latest == 0.0 => {
+                    zero.get_or_insert(reading);
+                }
                 Ok(reading) => return Ok(reading),
                 Err(failure) => {
                     last.clone_from(&query.context);
@@ -133,15 +143,16 @@ impl Asked<'_> {
                 }
             }
         }
-        Err((Failure::NoData, last))
+        zero.ok_or((Failure::NoData, last))
     }
 
-    /// The unit of a context of the install, empty when the install has none.
-    fn units_of(&self, context: &str) -> &str {
-        self.contexts
-            .as_ref()
-            .and_then(|all| all.get("contexts")?.get(context)?.get("units")?.as_str())
-            .unwrap_or_default()
+    /// The unit of a context that a chart picks, empty when the install has none.
+    fn units_of(&self, context: &str) -> Result<&str, Failure> {
+        match &self.units {
+            Some(Ok(units)) => Ok(units.get(context).map_or("", String::as_str)),
+            Some(Err(failure)) => Err(*failure),
+            None => Ok(""),
+        }
     }
 
     /// The number of a chart from Netdata, or the text for why it has none.
@@ -149,6 +160,9 @@ impl Asked<'_> {
         let instance = self.text(chart, "Instance");
         let max = as_number(&of_chart(self.settings, chart, "Max"));
         let (source, queries) = match source {
+            None if self.text(chart, "Data").is_empty() => {
+                return Err("Choose a data source in the settings".to_owned());
+            }
             None => return Err("Unknown data source".to_owned()),
             Some(Source::Custom) => return self.custom(chart).await,
             Some(Source::Context) => {
@@ -160,7 +174,8 @@ impl Asked<'_> {
                     &context,
                     &self.text(chart, "Dimensions"),
                     &instance,
-                    self.units_of(&context),
+                    self.units_of(&context)
+                        .map_err(|failure| failure.text().to_owned())?,
                 );
                 (Source::Context, vec![query])
             }
@@ -223,6 +238,8 @@ impl Asked<'_> {
     fn chart(&self, chart: usize, source: Option<Source>, result: Result<Number, String>) -> Value {
         let percent = result.as_ref().ok().map(|number| number.percent);
         let mut data = Map::new();
+        // The page names a chart without a title after its slot.
+        data.insert("number".to_owned(), json!(chart));
         for (field, name) in [
             ("title", "Title"),
             ("size", "Size"),
@@ -296,7 +313,7 @@ pub async fn data(
         settings: &settings,
         http,
         install,
-        contexts: None,
+        units: None,
     };
     let on: Vec<usize> = CHARTS
         .filter(|chart| !is_empty(Some(&of_chart(&settings, *chart, "Enabled"))))
@@ -317,11 +334,15 @@ pub async fn data(
         }
         return Ok(answer(charts, None));
     }
-    if on
+    let picked: Vec<String> = on
         .iter()
-        .any(|chart| asked.text(*chart, "Data") == "context")
-    {
-        asked.contexts = install.contexts(http).await.ok();
+        .filter(|chart| asked.text(**chart, "Data") == "context")
+        .map(|chart| asked.text(*chart, "Context"))
+        .filter(|context| !context.is_empty())
+        .collect();
+    if !picked.is_empty() {
+        let ids: Vec<&str> = picked.iter().map(String::as_str).collect();
+        asked.units = Some(install.units(http, &ids).await);
     }
     for chart in on {
         let source = Source::of(&asked.text(chart, "Data"));

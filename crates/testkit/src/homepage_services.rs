@@ -8,7 +8,7 @@ use axum::extract::RawQuery;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::services::StandIn;
 
@@ -2147,6 +2147,8 @@ fn netdata_data(query: Option<&str>) -> Value {
         ("mem.swap", _) if percentage => netdata_reading(1.5, 2.0, "%"),
         ("system.io", "reads") => netdata_reading(1500.0, 6000.0, "KiB/s"),
         ("system.io", "writes") => netdata_reading(3000.0, 6000.0, "KiB/s"),
+        // A Netdata in Docker has `system.net`, and it answers only zeros.
+        ("system.net", _) => netdata_reading(0.0, 0.0, "kilobits/s"),
         ("system.ip", "received") => netdata_reading(108.5, 900.0, "kilobits/s"),
         ("system.ip", "sent") => netdata_reading(100.0, 900.0, "kilobits/s"),
         ("net.net", _) if instances == "*.eth0" => netdata_reading(50.0, 500.0, "kilobits/s"),
@@ -2158,27 +2160,43 @@ fn netdata_data(query: Option<&str>) -> Value {
     }
 }
 
-/// The contexts of Netdata v3 that the data API has numbers for.
-fn netdata_contexts() -> Value {
+/// The contexts of Netdata v3 that the data API has numbers for. With
+/// `scope_contexts`, only the contexts that it names, without the details that only
+/// the full list has.
+fn netdata_contexts(query: Option<&str>) -> Value {
     let context = |title: &str, units: &str, dimensions: &[&str], instances: &[&str]| {
         json!({"title": title, "family": "", "units": units,
             "dimensions": dimensions, "instances": instances})
     };
-    json!({"api": 2, "contexts": {
+    let all = json!({"api": 2, "contexts": {
         "system.cpu": context("Total CPU utilization", "percentage", &["user", "system", "idle"], &["system.cpu"]),
         "system.ram": context("System RAM", "MiB", &["free", "used", "cached", "buffers"], &["system.ram"]),
         "mem.swap": context("System Swap", "MiB", &["free", "used"], &["mem.swap"]),
         "system.io": context("Disk I/O", "KiB/s", &["reads", "writes"], &["system.io"]),
+        "system.net": context("Physical Network Interfaces Aggregated Bandwidth", "kilobits/s", &["received", "sent"], &["system.net"]),
         "system.ip": context("IP Bandwidth", "kilobits/s", &["received", "sent"], &["system.ip"]),
         "net.net": context("Bandwidth", "kilobits/s", &["received", "sent"], &["net_eth0.eth0", "net_lo.lo"]),
         "disk.space": context("Disk Space Usage", "GiB", &["avail", "used", "reserved for root"], &["disk_space._.root", "disk_space._mnt.mnt"]),
         "system.load": context("System Load Average", "load", &["load1", "load5", "load15"], &["system.load"]),
-    }})
+        "system.zero": context("Idle Rate", "KiB/s", &["reads"], &["system.zero"]),
+    }});
+    let Some(scope) = query_field(query, "scope_contexts").map(query_decoded) else {
+        return all;
+    };
+    let named: Map<String, Value> = all
+        .get("contexts")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(id, _)| scope.split('|').any(|named| named == id.as_str()))
+        .map(|(id, context)| (id.clone(), json!({"units": context.get("units")})))
+        .collect();
+    json!({"api": 2, "contexts": named})
 }
 
 /// The answers of a Netdata stand-in. An install with a token refuses the requests
-/// that do not carry it.
-fn netdata_routes(v3: bool, token: Option<&'static str>) -> Router {
+/// that do not carry it. Without `contexts`, the list of contexts is an error.
+fn netdata_routes(v3: bool, token: Option<&'static str>, contexts: bool) -> Router {
     Router::new().fallback(move |uri: axum::http::Uri, headers: HeaderMap| async move {
         if let Some(token) = token
             && headers
@@ -2196,7 +2214,10 @@ fn netdata_routes(v3: bool, token: Option<&'static str>) -> Router {
             }))
             .into_response(),
             "/api/v3/data" if v3 => axum::Json(netdata_data(query)).into_response(),
-            "/api/v3/contexts" if v3 => axum::Json(netdata_contexts()).into_response(),
+            "/api/v3/contexts" if v3 && contexts => {
+                axum::Json(netdata_contexts(query)).into_response()
+            }
+            "/api/v3/contexts" if v3 => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
             // A custom chart can ask any path: the data API of the old versions answers
             // the memory.
             "/api/v1/data" if query_field(query, "chart") == Some("system.ram") => {
@@ -2215,18 +2236,23 @@ fn netdata_routes(v3: bool, token: Option<&'static str>) -> Router {
 /// A stand-in for Netdata v2 with the v3 API, and the charts of the system that the
 /// homepage asks for.
 pub async fn netdata() -> StandIn {
-    StandIn::start(netdata_routes(true, None)).await
+    StandIn::start(netdata_routes(true, None, true)).await
+}
+
+/// A stand-in for Netdata v2 whose list of contexts answers an error.
+pub async fn netdata_without_contexts() -> StandIn {
+    StandIn::start(netdata_routes(true, None, false)).await
 }
 
 /// A stand-in for an old Netdata: every path of the v3 API is not found.
 pub async fn netdata_v1_only() -> StandIn {
-    StandIn::start(netdata_routes(false, None)).await
+    StandIn::start(netdata_routes(false, None, true)).await
 }
 
 /// A stand-in for Netdata that wants the token as a bearer token, and answers 401 to
 /// a request without it.
 pub async fn netdata_with_token(token: &'static str) -> StandIn {
-    StandIn::start(netdata_routes(true, Some(token))).await
+    StandIn::start(netdata_routes(true, Some(token), true)).await
 }
 
 /// The HTML that Monitorr loads into its page: one tile for each service. Two tiles

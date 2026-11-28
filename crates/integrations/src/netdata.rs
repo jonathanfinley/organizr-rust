@@ -90,8 +90,10 @@ pub enum Failure {
     NoV3,
     /// The install cannot be reached, or does not answer in time.
     NoAnswer,
-    /// The install does not accept the token.
+    /// The install does not accept the token that was sent.
     Refused,
+    /// The install wants a token, and none was set.
+    TokenWanted,
     /// The install has no number for the request.
     NoData,
 }
@@ -103,6 +105,7 @@ impl Failure {
             Self::NoV3 => "Netdata answered without the v3 API: update Netdata to use this item.",
             Self::NoAnswer => "Netdata did not answer",
             Self::Refused => "Netdata refused the token",
+            Self::TokenWanted => "Netdata asks for a token",
             Self::NoData => "Netdata has no data",
         }
     }
@@ -241,6 +244,12 @@ pub fn data_path(query: &Query) -> String {
         let _ = write!(path, "&{name}={}", encoded(value));
     }
     path
+}
+
+/// The path of a request for the units of some contexts, after the address and a
+/// slash: only those contexts, without their instances, dimensions or titles.
+pub fn contexts_path(ids: &[&str]) -> String {
+    format!("api/v3/contexts?scope_contexts={}", encoded(&ids.join("|")))
 }
 
 /// What Netdata answered to a query.
@@ -488,8 +497,9 @@ fn usable(token: Option<&str>) -> Option<&str> {
 
 impl Install<'_> {
     /// The answer to a request, or why there is none: a failed request is
-    /// [`Failure::NoAnswer`] and a refused token is [`Failure::Refused`]. Any other
-    /// status is left to the caller.
+    /// [`Failure::NoAnswer`], and a 401 or 403 is [`Failure::Refused`] when a token was
+    /// sent and [`Failure::TokenWanted`] when none was. Any other status is left to the
+    /// caller.
     async fn request(
         &self,
         http: &Outbound,
@@ -513,9 +523,13 @@ impl Install<'_> {
             Failure::NoAnswer
         })?;
         match response.status().as_u16() {
-            401 | 403 => {
+            401 | 403 if token.is_some() => {
                 tracing::warn!(status = %response.status(), "Netdata refused the token");
                 Err(Failure::Refused)
+            }
+            401 | 403 => {
+                tracing::warn!(status = %response.status(), "Netdata asks for a token");
+                Err(Failure::TokenWanted)
             }
             _ => Ok(response),
         }
@@ -583,6 +597,38 @@ impl Install<'_> {
         response.json::<Value>().await.map_err(|_| Failure::NoData)
     }
 
+    /// The unit of each of some contexts, by id. A context that the install does not
+    /// have is left out. An answer that is not a list of contexts is
+    /// [`Failure::NoAnswer`].
+    pub async fn units(
+        &self,
+        http: &Outbound,
+        ids: &[&str],
+    ) -> Result<HashMap<String, String>, Failure> {
+        let response = self
+            .request(http, self.url, &contexts_path(ids), self.token)
+            .await?;
+        if !response.status().is_success() {
+            tracing::warn!(status = %response.status(), "Netdata did not answer the units");
+            return Err(Failure::NoAnswer);
+        }
+        let answer = response
+            .json::<Value>()
+            .await
+            .map_err(|_| Failure::NoAnswer)?;
+        let contexts = answer
+            .get("contexts")
+            .and_then(Value::as_object)
+            .ok_or(Failure::NoAnswer)?;
+        Ok(contexts
+            .iter()
+            .filter_map(|(id, context)| {
+                let units = context.get("units")?.as_str()?;
+                Some((id.clone(), units.to_owned()))
+            })
+            .collect())
+    }
+
     /// The data of a custom chart. `base` is the address to ask: the one of the
     /// install, or the one that the entry names. An entry without an address of its own
     /// is asked at the install and gets the token of the install. An entry with one
@@ -612,8 +658,8 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{
-        Custom, Failure, Install, Reading, Source, color_for, custom_data, custom_definition,
-        data_path, mutated, picked_query, queries, read_json2, scaled, selected,
+        Custom, Failure, Install, Reading, Source, color_for, contexts_path, custom_data,
+        custom_definition, data_path, mutated, picked_query, queries, read_json2, scaled, selected,
     };
 
     #[test]
@@ -723,6 +769,14 @@ mod tests {
     }
 
     #[test]
+    fn contexts_path_asks_only_for_the_named_contexts() {
+        assert_eq!(
+            contexts_path(&["system.load", "net.net"]),
+            "api/v3/contexts?scope_contexts=system.load%7Cnet.net"
+        );
+    }
+
+    #[test]
     fn custom_entry_reads_its_own_token() {
         let setting =
             r#"{"1": {"url": "x", "value": "a", "token": "t"}, "2": {"url": "x", "value": "a"}}"#;
@@ -776,14 +830,21 @@ mod tests {
         };
         let query = &queries(Source::Cpu, "")[0];
         assert_eq!(install(None).is_v3(&http).await, Ok(()));
+        // Without a token, Netdata asks for one; with a wrong one, it refuses it.
         assert_eq!(
             install(None).read_query(&http, query).await,
-            Err(Failure::Refused)
+            Err(Failure::TokenWanted)
         );
         assert_eq!(
             install(Some("")).read_query(&http, query).await,
+            Err(Failure::TokenWanted)
+        );
+        assert_eq!(
+            install(Some("wrong")).read_query(&http, query).await,
             Err(Failure::Refused)
         );
+        assert_eq!(Failure::TokenWanted.text(), "Netdata asks for a token");
+        assert_eq!(Failure::Refused.text(), "Netdata refused the token");
         assert_eq!(
             install(Some("secret")).read_query(&http, query).await,
             Ok(Reading {
@@ -939,11 +1000,18 @@ mod tests {
             "disk-avail",
         ] {
             let source = Source::of(setting).expect("a preset");
+            // As the item does: a window of zeros is kept only when nothing later
+            // has one that is not.
             let mut found = None;
             for query in queries(source, "") {
                 if let Ok(reading) = install.read_query(&http, &query).await {
-                    found = Some((query.context, reading));
-                    break;
+                    let is_zero = reading.window_max == 0.0 && reading.latest == 0.0;
+                    if found.is_none() || !is_zero {
+                        found = Some((query.context, reading));
+                    }
+                    if !is_zero {
+                        break;
+                    }
                 }
             }
             let (context, reading) = found.unwrap_or_else(|| panic!("{setting} has no reading"));
@@ -955,6 +1023,13 @@ mod tests {
         }
         let contexts = install.contexts(&http).await.expect("the contexts");
         assert!(contexts.get("contexts").is_some());
+        let units = install
+            .units(&http, &["system.load", "net.net"])
+            .await
+            .expect("the units");
+        println!("units: {units:?}");
+        assert_eq!(units.get("net.net").map(String::as_str), Some("kilobits/s"));
+        assert_eq!(units.len(), 2);
     }
 
     #[test]

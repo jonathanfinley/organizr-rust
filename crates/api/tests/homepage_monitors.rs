@@ -291,7 +291,8 @@ async fn netdata_answers_each_preset_from_v3() {
         assert_eq!(charts[2]["units"], json!("MiB/s"));
         assert!(is_close(&charts[2]["max"], 5.859), "{}", charts[2]);
         assert!(is_close(&charts[2]["percent"], 25.0), "{}", charts[2]);
-        // The network has no `system.net` here, so the totals of the IP traffic answer.
+        // `system.net` answers only zeros here, as in a Netdata in Docker, so the totals
+        // of the IP traffic answer.
         assert!(is_close(&charts[3]["value"], 108.5), "{}", charts[3]);
         assert_eq!(charts[3]["units"], json!("kilobits/s"));
         assert!(is_close(&charts[3]["percent"], 12.0556), "{}", charts[3]);
@@ -302,6 +303,40 @@ async fn netdata_answers_each_preset_from_v3() {
         assert_eq!(charts[6]["color"], json!("#2ecc71"));
         assert_eq!(charts[0]["size"], json!(""));
         assert_eq!(charts[0]["lg"], json!(true));
+        let asked: Vec<String> = service
+            .seen()
+            .into_iter()
+            .map(|request| request.path)
+            .filter(|path| path.contains("dimensions=received"))
+            .collect();
+        assert_eq!(asked.len(), 2, "{asked:?}");
+        assert!(asked[0].contains("contexts=system.net&"), "{asked:?}");
+        assert!(asked[1].contains("contexts=system.ip&"), "{asked:?}");
+        // No chart picks a context, so the contexts are not asked for.
+        assert!(
+            service
+                .seen()
+                .iter()
+                .all(|request| !request.path.starts_with("/api/v3/contexts")),
+            "{:?}",
+            service.seen()
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_charts_carry_their_numbers() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(&service.url(), &[]);
+        settings.extend(chart(2, "cpu"));
+        settings.extend(chart(5, "ram-used"));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts.len(), 2);
+        assert_eq!(charts[0]["number"], json!(2));
+        assert_eq!(charts[1]["number"], json!(5));
     })
     .await;
 }
@@ -327,7 +362,7 @@ async fn netdata_shows_why_a_chart_has_no_number() {
         let service = homepage_services::netdata().await;
         let mut settings = netdata_item(
             &service.url(),
-            &["cpu-temp-c", "context", "disk-used", "context", "cpu"],
+            &["cpu-temp-c", "context", "disk-used", "context", "cpu", ""],
         );
         put(&mut settings, "netdata3Instance", json!("/nope"));
         put(&mut settings, "netdata4Context", json!("system.nope"));
@@ -343,6 +378,8 @@ async fn netdata_shows_why_a_chart_has_no_number() {
         assert_eq!(charts[3]["value"], Value::Null);
         assert_eq!(charts[4].get("error"), None);
         assert!(is_close(&charts[4]["value"], 12.5), "{}", charts[4]);
+        // An empty source is a slot that was never set up.
+        assert_eq!(error(5), json!("Choose a data source in the settings"));
     })
     .await;
 }
@@ -458,6 +495,16 @@ async fn netdata_sends_the_token_only_to_its_own_address() {
             assert_eq!(chart["value"], Value::Null);
         }
         assert!(!Value::Array(charts).to_string().contains("wrong"));
+
+        // No token at all: Netdata asks for one.
+        let asking = homepage_services::netdata_with_token("s3cret").await;
+        put(&mut settings, "netdataURL", json!(asking.url()));
+        put(&mut settings, "netdataToken", json!(""));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts.len(), 3);
+        for chart in &charts {
+            assert_eq!(chart["error"], json!("Netdata asks for a token"));
+        }
     })
     .await;
 }
@@ -529,6 +576,61 @@ async fn netdata_with_a_window_of_zeros_has_percent_zero() {
         assert!(is_close(&charts[0]["value"], 0.0), "{}", charts[0]);
         assert!(is_close(&charts[0]["percent"], 0.0), "{}", charts[0]);
         assert_eq!(charts[0].get("error"), None);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_asks_only_for_the_units_of_the_picked_contexts() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata().await;
+        let mut settings = netdata_item(&service.url(), &["context", "context", "cpu"]);
+        put(&mut settings, "netdata1Context", json!("system.zero"));
+        put(&mut settings, "netdata2Context", json!("system.load"));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts[1].get("error"), None, "{}", charts[1]);
+        let seen: Vec<String> = service
+            .seen()
+            .into_iter()
+            .map(|request| request.path)
+            .collect();
+        let units: Vec<&String> = seen
+            .iter()
+            .filter(|path| path.starts_with("/api/v3/contexts"))
+            .collect();
+        assert_eq!(
+            units,
+            ["/api/v3/contexts?scope_contexts=system.zero%7Csystem.load"],
+            "{seen:?}"
+        );
+        let data = |context: &str| {
+            seen.iter()
+                .find(|path| path.contains(&format!("contexts={context}&")))
+                .cloned()
+                .unwrap_or_default()
+        };
+        // A rate is added up, a load is averaged.
+        assert!(data("system.zero").contains("aggregation=sum"), "{seen:?}");
+        assert!(
+            data("system.load").contains("aggregation=average"),
+            "{seen:?}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn netdata_without_the_units_says_so_for_a_picked_chart() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::netdata_without_contexts().await;
+        let mut settings = netdata_item(&service.url(), &["context", "cpu"]);
+        put(&mut settings, "netdata1Context", json!("system.load"));
+        let charts = netdata_charts(database, &settings).await;
+        assert_eq!(charts[0]["error"], json!("Netdata did not answer"));
+        assert_eq!(charts[0]["value"], Value::Null);
+        assert!(is_close(&charts[1]["value"], 12.5), "{}", charts[1]);
     })
     .await;
 }
