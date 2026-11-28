@@ -572,15 +572,18 @@ impl Install<'_> {
     }
 
     /// The data of a custom chart. `base` is the address to ask: the one of the
-    /// install, or the one that the entry names. Only the token of the entry itself is
-    /// sent, never the one of the install.
+    /// install, or the one that the entry names. An entry without an address of its own
+    /// is asked at the install and gets the token of the install. An entry with one
+    /// gets only its own token, never the one of the install.
     pub async fn custom(&self, http: &Outbound, base: &str, custom: &Custom) -> Map<String, Value> {
         // The path of an entry may start with a slash. One slash goes to Netdata.
         let path = custom.url.trim_start_matches('/');
-        let Ok(response) = self
-            .request(http, base, path, custom.token.as_deref())
-            .await
-        else {
+        let token = if custom.netdata.is_some() {
+            custom.token.as_deref()
+        } else {
+            self.token
+        };
+        let Ok(response) = self.request(http, base, path, token).await else {
             return Map::new();
         };
         if !response.status().is_success() {
@@ -787,6 +790,97 @@ mod tests {
         assert_eq!(gone.is_v3(&http).await, Err(Failure::NoAnswer));
     }
 
+    /// The token of the install goes to the install, and the token of an entry goes to
+    /// the address of the entry; the token of the install never leaves for another host.
+    #[tokio::test]
+    async fn custom_entries_send_only_the_token_that_belongs_to_their_host() {
+        use axum::Router;
+        use axum::http::{HeaderMap, StatusCode};
+        use axum::routing::get;
+        use organizr_testkit::services::StandIn;
+
+        let header = |headers: &HeaderMap| {
+            headers
+                .get("authorization")
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("")
+                .to_owned()
+        };
+        let answer = |allowed: bool| {
+            if allowed {
+                (StatusCode::OK, axum::Json(json!({"n": 7})))
+            } else {
+                (StatusCode::UNAUTHORIZED, axum::Json(json!({})))
+            }
+        };
+        // The install wants its token. The other host takes any request that does not
+        // carry the token of the install, and on `/w` wants the token of the entry.
+        let own = StandIn::start(Router::new().route(
+            "/v",
+            get(move |headers: HeaderMap| async move {
+                answer(header(&headers) == "Bearer install-token")
+            }),
+        ))
+        .await;
+        let other = StandIn::start(
+            Router::new()
+                .route(
+                    "/v",
+                    get(move |headers: HeaderMap| async move {
+                        answer(header(&headers) != "Bearer install-token")
+                    }),
+                )
+                .route(
+                    "/w",
+                    get(move |headers: HeaderMap| async move {
+                        answer(header(&headers) == "Bearer entry-token")
+                    }),
+                ),
+        )
+        .await;
+        let (own_url, other_url) = (own.url(), other.url());
+        let http = crate::http::Outbound::new().expect("the client can be built");
+        let install = Install {
+            url: &own_url,
+            timeout: None,
+            never_check_certificate: false,
+            token: Some("install-token"),
+        };
+        let entry = |url: &str, netdata: Option<&str>, token: Option<&str>| Custom {
+            url: url.to_owned(),
+            value: "n".to_owned(),
+            units: json!("%"),
+            max: json!(100),
+            mutator: None,
+            netdata: netdata.map(str::to_owned),
+            token: token.map(str::to_owned),
+        };
+        let value = |data: serde_json::Map<String, Value>| data.get("value").cloned();
+        // Without an address of its own, the entry gets the token of the install.
+        let at_install = entry("v", None, None);
+        assert_eq!(
+            value(install.custom(&http, &own_url, &at_install).await),
+            Some(json!(7))
+        );
+        // With an address of its own, it does not.
+        let elsewhere = entry("v", Some(&other_url), None);
+        assert_eq!(
+            value(install.custom(&http, &other_url, &elsewhere).await),
+            Some(json!(7))
+        );
+        // The entry sends its own token to its own host.
+        let keyed = entry("w", Some(&other_url), Some("entry-token"));
+        assert_eq!(
+            value(install.custom(&http, &other_url, &keyed).await),
+            Some(json!(7))
+        );
+        let unkeyed = entry("w", Some(&other_url), None);
+        assert_eq!(
+            value(install.custom(&http, &other_url, &unkeyed).await),
+            None
+        );
+    }
+
     /// An install that answers 404 to `info` has the older API.
     #[tokio::test]
     async fn an_install_without_v3_is_told_apart() {
@@ -842,6 +936,9 @@ mod tests {
             }
             let (context, reading) = found.unwrap_or_else(|| panic!("{setting} has no reading"));
             let (value, max, units) = scaled(reading.latest, reading.window_max, &reading.units);
+            if setting == "cpu" {
+                assert!((0.0..=100.0).contains(&value), "cpu {value}");
+            }
             println!("{setting}: {context} {value:.3} (max {max:.3}) {units}");
         }
         let contexts = install.contexts(&http).await.expect("the contexts");
