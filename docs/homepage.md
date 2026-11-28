@@ -1006,12 +1006,12 @@ Each chart has a section **Chart 1** to **Chart 7**. `<N>` is the chart's number
 |---|---|---|
 | **Enable** | `netdata<N>Enabled` | |
 | **Title** | `netdata<N>Title` | |
-| **Data** | `netdata<N>Data` | **Disk Read** `disk-read`, **Disk Write** `disk-write`, **CPU** `cpu`, **Network Inbound** `net-in`, **Network Outbound** `net-out`, **Used RAM** `ram-used`, **Used Swap** `swap-used`, **Disk space used** `disk-used`, **Disk space available** `disk-avail`, **Pick from Netdata** `context`, **Custom** `custom` |
+| **Data** | `netdata<N>Data` | **Choose…** (empty), **Disk Read** `disk-read`, **Disk Write** `disk-write`, **CPU** `cpu`, **Network Inbound** `net-in`, **Network Outbound** `net-out`, **Used RAM** `ram-used`, **Used Swap** `swap-used`, **Disk space used** `disk-used`, **Disk space available** `disk-avail`, **Pick from Netdata** `context`, **Custom** `custom` |
 | **Context** | `netdata<N>Context` | For **Pick from Netdata**: the id of a context, for example `system.load`. The settings page lists the contexts of your Netdata, and you can type one too |
 | **Dimensions** | `netdata<N>Dimensions` | For **Pick from Netdata**: the parts of the context to read, for example `used\|buffers`. Empty means all of them |
 | **Mount or interface** | `netdata<N>Instance` | A mount point for the disk space charts, for example `/mnt/user` (empty means `/`). A disk or a network interface for the disk and network charts, for example `sda` or `eth0` (empty means all of them) |
 | **Display** | `netdata<N>Chart` | **Ring** `easypiechart`, **Gauge** `gauge` or **Number** `number`. Empty is a ring |
-| **Color** | `netdata<N>ColorMode` | **By value** `value` or **Fixed** `fixed` |
+| **Color** | `netdata<N>ColorMode` | **Automatic** (empty): the **Fixed color** when one is set, else by value. **By value** `value` or **Fixed** `fixed` |
 | **Fixed color** | `netdata<N>Colour` | A hex color without `#`, for example `46e302`. PHP Organizr stores its six colors the same way |
 | **Warning** | `netdata<N>Warning` | Percent of the ring where the color turns orange. Default 70 |
 | **Critical** | `netdata<N>Critical` | Percent of the ring where the color turns red. Default 90 |
@@ -1035,7 +1035,7 @@ When your Netdata asks for a token, enter it in **Token**. Organizr sends it as 
 
 #### 📊 What the presets read
 
-Each preset asks Netdata for a context. Where installs differ, Organizr tries the contexts in order, and the first one with data wins.
+Each preset asks Netdata for a context. Where installs differ, Organizr tries the contexts in order, and the first one with data wins. A context that answers only zeros is skipped when a later one has a value that is not 0.
 
 | Data | Contexts, in order | What it reads |
 |---|---|---|
@@ -1046,7 +1046,7 @@ Each preset asks Netdata for a context. Where installs differ, Organizr tries th
 | **Network Inbound**, **Network Outbound** | `system.net`, then `system.ip` | What all interfaces receive or send. With **Mount or interface**: `net.net` of that interface |
 | **Disk space used**, **Disk space available** | `disk.space` | `used` or `avail` of one mount point, in %. The mount is `/` unless **Mount or interface** names another |
 
-A Netdata in Docker has no `system.net`, so the item falls back to `system.ip`. A mount or interface that Netdata doesn't have gives "Netdata has no `<name>` for `<context>`". **Mount or interface** does nothing for **CPU**, **Used RAM** and **Used Swap**.
+A Netdata in Docker has a `system.net` that answers only zeros, so the item moves on to `system.ip`. A context whose last 9 minutes are all 0 gives way to the next one, and shows 0 only when no later context has a value. A mount or interface that Netdata doesn't have gives "Netdata has no `<name>` for `<context>`". **Mount or interface** does nothing for **CPU**, **Used RAM** and **Used Swap**.
 
 #### 🔎 Pick from Netdata
 
@@ -1072,10 +1072,12 @@ A chart that fails shows its title and the reason, with no arc and no number. It
 
 | Text | Meaning |
 |---|---|
+| Choose a data source in the settings | **Data** is empty, as in a chart that was never set up |
 | Unknown data source | **Data** holds a value that this version doesn't know |
 | Choose a context in the settings | **Data** is **Pick from Netdata** and **Context** is empty |
 | Netdata did not answer | No answer, or the time ran out. A custom chart that fails shows this too |
-| Netdata refused the token | Netdata answered 401 or 403 |
+| Netdata asks for a token | Netdata answered 401 or 403, and **Token** is empty |
+| Netdata refused the token | Netdata answered 401 or 403 to the **Token** you entered |
 | Netdata has no data for `<context>` | Netdata answered, but with no value |
 | Netdata has no `<name>` for `<context>` | The mount or interface doesn't exist |
 | Netdata has no data for the custom chart | The value of a custom chart isn't a number |
@@ -1107,7 +1109,7 @@ A chart with **Data** set to **Custom** reads its number from a request you writ
 
 An entry can ask any path, so it can call the v3 API itself. The check for the v3 API still comes first.
 
-An entry without its own `netdata` address is asked at the **URL** of the item and gets the **Token** of the item. An entry with its own `netdata` address gets only its own `token`, or no token when it has none. The token of the item never goes to another host.
+An entry without its own `netdata` address is asked at the **URL** of the item and gets the **Token** of the item. An entry with its own `netdata` address gets only its own `token`, or no token when it has none. An entry with its own `token` but no `netdata` address gets the **Token** of the item instead. The token of the item never goes to another host.
 
 A chart whose entry is missing or incomplete shows the reason and no number. A custom chart that fails shows "Netdata did not answer". A value that is not a number shows "Netdata has no data for the custom chart". A custom chart shows its `units` as you wrote them.
 

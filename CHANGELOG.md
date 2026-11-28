@@ -47,7 +47,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".
 - The settings of a plugin open in a wide window, as in PHP Organizr: ten of the twelve columns of a wide screen. The table of the HealthChecks services fits in it without scrolling to the side.
 - Album covers in the poster rows of the homepage show as in PHP Organizr: a square cover with a darkened copy of it above and below, instead of a cover stretched to the shape of a poster.
-- The network charts of the Netdata item work with a Netdata in Docker. The item asked for `system.net`, which that Netdata doesn't have, so Network In showed nothing. It now tries `system.net`, then `system.ip` (D-201).
+- The network charts of the Netdata item work with a Netdata in Docker. Such a Netdata either has no `system.net` or a `system.net` that answers only zeros, so Network In showed nothing. The item now moves on to `system.ip` (D-201).
 - A Netdata chart without a number says why and never shows 0. Network Out showed 0 when Netdata had no number (D-201).
 - The disk charts of the Netdata item show the right unit. KiB/s was divided by 1000 and shown as MiB/s. The unit now scales by 1024 (D-201).
 
