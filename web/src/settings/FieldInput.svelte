@@ -43,6 +43,11 @@
   const hint = $derived([help, note].filter((part) => part !== undefined).join(' ') || undefined);
   const text = $derived(Array.isArray(value) ? value.join(',') : String(value));
   const list = $derived(Array.isArray(value) ? value : []);
+  /** The value of the color swatch, which wants `#rrggbb`. */
+  const swatch = $derived.by(() => {
+    const hex = field.bareHex ? `#${text}` : text;
+    return /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#000000';
+  });
   /**
    * The choice that a select shows: its value, or the first choice for a value that is
    * none of them (an empty one), as PHP shows it. The value itself stays as it is.
@@ -208,9 +213,10 @@
       type="color"
       class="org-input-addon org-color-swatch"
       aria-label={`Pick ${field.label}`}
-      value={/^#[0-9a-f]{6}$/i.test(text) ? text : '#000000'}
+      value={swatch}
       disabled={field.disabled}
-      oninput={(event) => onchange(event.currentTarget.value)}
+      oninput={(event) =>
+        onchange(field.bareHex ? event.currentTarget.value.slice(1) : event.currentTarget.value)}
     />
   </div>
 {:else}

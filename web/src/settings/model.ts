@@ -59,6 +59,8 @@ export interface SettingField {
    * for `frame-tabs` the setting whose address the tabs must have.
    */
   sourceArg?: string;
+  /** A `color` field that keeps its hex without the hash, as PHP Organizr does (`46e302`). */
+  bareHex?: boolean;
   /** The values of a list are secrets, shown as dots. */
   hiddenValues?: boolean;
   /**
