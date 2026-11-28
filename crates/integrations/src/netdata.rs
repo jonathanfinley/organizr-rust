@@ -1,7 +1,10 @@
-//! Netdata: one number for each chart of the homepage item, read from the data API
+//! Netdata: one number for each chart of the homepage item, read from the v3 data API
 //! of Netdata.
 
-use std::time::Duration;
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 
@@ -10,27 +13,39 @@ use crate::http::{Outbound, without_address};
 /// How long Netdata has to answer when the settings name no time.
 const TIME_LIMIT: Duration = Duration::from_secs(10);
 
+/// How long the answer to "does this install have the v3 API" is kept.
+const V3_CHECK_LIFETIME: Duration = Duration::from_secs(300);
+
+/// The color of a value that is well within its limits.
+const GREEN: &str = "#2ecc71";
+/// The color of a value that passed its warning limit.
+const ORANGE: &str = "#f39c12";
+/// The color of a value that passed its critical limit.
+const RED: &str = "#e74c3c";
+
 /// What a chart shows: the values of the setting `netdata<N>Data`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// What the disks read.
-    DiskRead,
-    /// What the disks write.
-    DiskWrite,
     /// The load of the processors.
     Cpu,
-    /// What the network receives.
-    NetIn,
-    /// What the network sends.
-    NetOut,
     /// The memory in use.
     RamUsed,
     /// The swap space in use.
     SwapUsed,
-    /// The disk space that is free.
-    DiskAvail,
+    /// What the disks read.
+    DiskRead,
+    /// What the disks write.
+    DiskWrite,
+    /// What the network receives.
+    NetIn,
+    /// What the network sends.
+    NetOut,
     /// The disk space in use.
     DiskUsed,
+    /// The disk space that is free.
+    DiskAvail,
+    /// A chart that the Admin picked from the contexts of the install.
+    Context,
     /// A request that the Admin wrote, see [`custom_definition`].
     Custom,
 }
@@ -39,15 +54,16 @@ impl Source {
     /// The source of a value of the setting, or nothing for a value that names none.
     pub fn of(setting: &str) -> Option<Self> {
         Some(match setting {
-            "disk-read" => Self::DiskRead,
-            "disk-write" => Self::DiskWrite,
             "cpu" => Self::Cpu,
-            "net-in" => Self::NetIn,
-            "net-out" => Self::NetOut,
             "ram-used" => Self::RamUsed,
             "swap-used" => Self::SwapUsed,
-            "disk-avail" => Self::DiskAvail,
+            "disk-read" => Self::DiskRead,
+            "disk-write" => Self::DiskWrite,
+            "net-in" => Self::NetIn,
+            "net-out" => Self::NetOut,
             "disk-used" => Self::DiskUsed,
+            "disk-avail" => Self::DiskAvail,
+            "context" => Self::Context,
             "custom" => Self::Custom,
             _ => return None,
         })
@@ -63,6 +79,236 @@ pub struct Install<'a> {
     pub timeout: Option<Duration>,
     /// Whether the certificate of the install is left unchecked.
     pub never_check_certificate: bool,
+    /// The token that the install wants as a bearer token, when it wants one.
+    pub token: Option<&'a str>,
+}
+
+/// Why an install gave no reading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Failure {
+    /// The install answers, but it has no v3 API.
+    NoV3,
+    /// The install cannot be reached, or does not answer in time.
+    NoAnswer,
+    /// The install does not accept the token.
+    Refused,
+    /// The install has no number for the request.
+    NoData,
+}
+
+/// One request for the data API: what to read, and how to combine what matches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Query {
+    /// The context, for example `system.cpu`.
+    pub context: String,
+    /// The pattern of the dimensions, for example `used|buffers`.
+    pub dimensions: String,
+    /// The options besides `jsonwrap`.
+    pub options: Vec<&'static str>,
+    /// A narrowing of the instances: the name of the parameter and its value, for
+    /// example `("instances", "*.eth0")` or `("labels", "mount_point:/")`.
+    pub filter: Option<(String, String)>,
+    /// How several dimensions or instances are put together: `sum` or `average`.
+    pub aggregation: &'static str,
+}
+
+/// A query that adds up what matches.
+fn summed(
+    context: &str,
+    dimensions: &str,
+    options: &[&'static str],
+    filter: Option<(String, String)>,
+) -> Query {
+    Query {
+        context: context.to_owned(),
+        dimensions: dimensions.to_owned(),
+        options: options.to_vec(),
+        filter,
+        aggregation: "sum",
+    }
+}
+
+/// The narrowing to the instances that end in a name, or none for an empty name.
+fn instances_named(instance: &str) -> Option<(String, String)> {
+    (!instance.is_empty()).then(|| ("instances".to_owned(), format!("*.{instance}")))
+}
+
+/// The requests for a preset, in the order to try them: the first that has data wins.
+/// A chart that is not a preset has none. The processors, the memory and the swap
+/// space ignore the instance.
+pub fn queries(source: Source, instance: &str) -> Vec<Query> {
+    // A rate of the whole system, or of the instance that the setting names.
+    let rate = |whole: &[&str], named: &str, dimensions: &str, options: &[&'static str]| {
+        if instance.is_empty() {
+            whole
+                .iter()
+                .map(|context| summed(context, dimensions, options, None))
+                .collect()
+        } else {
+            vec![summed(
+                named,
+                dimensions,
+                options,
+                instances_named(instance),
+            )]
+        }
+    };
+    let space = |dimensions: &str| {
+        let mount = if instance.is_empty() { "/" } else { instance };
+        let filter = Some(("labels".to_owned(), format!("mount_point:{mount}")));
+        vec![summed("disk.space", dimensions, &["percentage"], filter)]
+    };
+    match source {
+        Source::Cpu => vec![summed("system.cpu", "!idle,*", &[], None)],
+        Source::RamUsed => vec![summed("system.ram", "used|buffers", &["percentage"], None)],
+        Source::SwapUsed => ["mem.swap", "system.swap"]
+            .iter()
+            .map(|context| summed(context, "used", &["percentage"], None))
+            .collect(),
+        Source::DiskRead => rate(&["system.io"], "disk.io", "reads", &[]),
+        Source::DiskWrite => rate(&["system.io"], "disk.io", "writes", &["abs"]),
+        Source::NetIn => rate(&["system.net", "system.ip"], "net.net", "received", &[]),
+        Source::NetOut => rate(&["system.net", "system.ip"], "net.net", "sent", &["abs"]),
+        Source::DiskUsed => space("used"),
+        Source::DiskAvail => space("avail"),
+        Source::Context | Source::Custom => Vec::new(),
+    }
+}
+
+/// The request for a chart that the Admin picked. Rates (units that end in `/s`) are
+/// added up, everything else is averaged. Without dimensions, all of them are read.
+pub fn picked_query(context: &str, dimensions: &str, instance: &str, units: &str) -> Query {
+    Query {
+        context: context.to_owned(),
+        dimensions: if dimensions.is_empty() {
+            "*"
+        } else {
+            dimensions
+        }
+        .to_owned(),
+        options: Vec::new(),
+        filter: instances_named(instance),
+        aggregation: if units.ends_with("/s") {
+            "sum"
+        } else {
+            "average"
+        },
+    }
+}
+
+/// A text for a query: everything except letters, digits and `-_.~` as `%XX`.
+fn encoded(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
+}
+
+/// The path of a request for the data API, after the address and a slash. The
+/// window is the last nine minutes, in 30 points.
+pub fn data_path(query: &Query) -> String {
+    let mut options = String::from("jsonwrap");
+    for option in &query.options {
+        options.push('|');
+        options.push_str(option);
+    }
+    let mut path = format!(
+        "api/v3/data?contexts={}&dimensions={}&group_by=selected&aggregation={}\
+         &after=-540&points=30&time_group=average&format=json2&options={}",
+        encoded(&query.context),
+        encoded(&query.dimensions),
+        query.aggregation,
+        encoded(&options),
+    );
+    if let Some((name, value)) = &query.filter {
+        let _ = write!(path, "&{name}={}", encoded(value));
+    }
+    path
+}
+
+/// What Netdata answered to a query.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reading {
+    /// The newest value.
+    pub latest: f64,
+    /// The highest value of the window.
+    pub window_max: f64,
+    /// The unit of the values.
+    pub units: String,
+}
+
+/// The reading in an answer of the format `json2`, or nothing when the answer has no
+/// points or its newest value is empty. The newest point comes first.
+pub fn read_json2(answer: &Value) -> Option<Reading> {
+    let latest = answer.pointer("/result/data/0/1/0")?.as_f64()?;
+    Some(Reading {
+        latest,
+        window_max: answer
+            .pointer("/view/max")
+            .and_then(Value::as_f64)
+            .unwrap_or(latest),
+        units: answer
+            .pointer("/view/units")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    })
+}
+
+/// The units that scale, from the smallest, and how much each step is.
+const SCALES: [(&[&str], f64); 3] = [
+    (&["KiB/s", "MiB/s", "GiB/s"], 1024.0),
+    (&["KiB", "MiB", "GiB", "TiB"], 1024.0),
+    (&["kilobits/s", "megabits/s", "gigabits/s"], 1000.0),
+];
+
+/// A value and a maximum in a unit that fits them: the larger of the two decides how
+/// many steps up the unit goes, and both are divided alike. A percentage is shown as
+/// `%` with the maximum 100. Other units stay as they are.
+pub fn scaled(value: f64, max: f64, units: &str) -> (f64, f64, String) {
+    if units == "percentage" || units == "%" {
+        return (value, 100.0, "%".to_owned());
+    }
+    let Some((names, step)) = SCALES.iter().find(|(names, _)| names.contains(&units)) else {
+        return (value, max, units.to_owned());
+    };
+    let (mut value, mut max) = (value, max);
+    let mut size = value.abs().max(max.abs());
+    let mut at = names.iter().position(|name| *name == units).unwrap_or(0);
+    while size >= *step && at + 1 < names.len() {
+        value /= step;
+        max /= step;
+        size /= step;
+        at += 1;
+    }
+    (
+        value,
+        max,
+        names.get(at).copied().unwrap_or(units).to_owned(),
+    )
+}
+
+/// The color for a part of the scale: green, orange from the warning limit and red from
+/// the critical limit. When `reversed`, a low value is the bad one, so orange is below
+/// the warning limit and red below the critical limit.
+pub fn color_for(percent: f64, warning: f64, critical: f64, reversed: bool) -> &'static str {
+    let (is_critical, is_warning) = if reversed {
+        (percent < critical, percent < warning)
+    } else {
+        (percent >= critical, percent >= warning)
+    };
+    if is_critical {
+        RED
+    } else if is_warning {
+        ORANGE
+    } else {
+        GREEN
+    }
 }
 
 /// A number as PHP sends it: a whole number without a fraction.
@@ -92,44 +338,6 @@ fn percent_of(value: f64, max: f64) -> f64 {
     if max == 0.0 { 0.0 } else { value / max * 100.0 }
 }
 
-/// The data of a chart of a rate, from an answer with `latest_values` and `max`.
-fn rate(answer: &Value, units: &str) -> Map<String, Value> {
-    let latest = answer
-        .get("latest_values")
-        .and_then(|values| values.get(0))
-        .map_or(0.0, as_number);
-    let max = answer.get("max").cloned().unwrap_or(Value::Null);
-    let mut data = Map::new();
-    data.insert("value".to_owned(), number(latest / 1000.0));
-    data.insert(
-        "percent".to_owned(),
-        number(percent_of(latest, as_number(&max))),
-    );
-    data.insert("units".to_owned(), json!(units));
-    data.insert("max".to_owned(), max);
-    data
-}
-
-/// The data of a chart whose value is a part of 100.
-fn part(value: Option<&Value>) -> Map<String, Value> {
-    let value = value.cloned().unwrap_or(Value::Null);
-    let mut data = Map::new();
-    data.insert("value".to_owned(), value.clone());
-    data.insert("percent".to_owned(), value);
-    data.insert("max".to_owned(), json!(100));
-    data.insert("units".to_owned(), json!("%"));
-    data
-}
-
-/// Makes `value` and `percent` positive. A chart without them gets 0 for both.
-fn positive(mut data: Map<String, Value>) -> Map<String, Value> {
-    for field in ["value", "percent"] {
-        let size = data.get(field).map_or(0.0, as_number).abs();
-        data.insert(field.to_owned(), number(size));
-    }
-    data
-}
-
 /// A request of the Admin for a chart: one entry of the setting `netdataCustom`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Custom {
@@ -145,6 +353,8 @@ pub struct Custom {
     pub mutator: Option<String>,
     /// The address of another install to ask, when the entry names one.
     pub netdata: Option<String>,
+    /// The token to send to the install that the entry asks, when the entry has one.
+    pub token: Option<String>,
 }
 
 /// Whether PHP takes a value of an entry for "not given".
@@ -185,6 +395,7 @@ pub fn custom_definition(setting: &str, chart: usize) -> Result<Custom, &'static
         max: or("max", json!(100)),
         mutator: text("mutator"),
         netdata: text("netdata").filter(|address| !address.is_empty()),
+        token: text("token").filter(|token| !token.is_empty()),
     })
 }
 
@@ -255,89 +466,129 @@ fn custom_data(answer: &Value, custom: &Custom) -> Map<String, Value> {
     data
 }
 
+/// The installs that were asked whether they have the v3 API: when, and the answer.
+static V3_CHECKS: Mutex<Option<HashMap<String, (Instant, bool)>>> = Mutex::new(None);
+
+/// A token that is worth sending: not empty.
+fn usable(token: Option<&str>) -> Option<&str> {
+    token.filter(|token| !token.is_empty())
+}
+
 impl Install<'_> {
-    /// The JSON of a path with a query, or nothing when Netdata cannot be reached or
-    /// refuses the request. The item then shows the chart without a value, as in the
-    /// PHP application.
-    async fn read(&self, http: &Outbound, base: &str, path: &str) -> Option<Value> {
+    /// The answer to a request, or why there is none: a failed request is
+    /// [`Failure::NoAnswer`] and a refused token is [`Failure::Refused`]. Any other
+    /// status is left to the caller.
+    async fn request(
+        &self,
+        http: &Outbound,
+        base: &str,
+        path: &str,
+        token: Option<&str>,
+    ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}/{path}", base.trim_end_matches('/'));
-        let sent = http
-            .client(&url, self.never_check_certificate)
-            .get(&url)
-            .timeout(self.timeout.unwrap_or(TIME_LIMIT))
-            .send()
-            .await;
-        let response = match sent {
-            Ok(response) => response,
-            Err(error) => {
-                tracing::warn!(error = without_address(error), "Netdata cannot be reached");
-                return None;
-            }
+        let token = usable(token);
+        let client = if token.is_some() {
+            http.keyed_client(&url, self.never_check_certificate)
+        } else {
+            http.client(&url, self.never_check_certificate)
         };
-        if !response.status().is_success() {
-            tracing::warn!(status = %response.status(), "Netdata refused the request");
-            return None;
+        let mut request = client.get(&url).timeout(self.timeout.unwrap_or(TIME_LIMIT));
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
         }
-        Some(response.json().await.unwrap_or(Value::Null))
+        let response = request.send().await.map_err(|error| {
+            tracing::warn!(error = without_address(error), "Netdata cannot be reached");
+            Failure::NoAnswer
+        })?;
+        match response.status().as_u16() {
+            401 | 403 => {
+                tracing::warn!(status = %response.status(), "Netdata refused the token");
+                Err(Failure::Refused)
+            }
+            _ => Ok(response),
+        }
     }
 
-    /// The data of a chart of a fixed source: `value`, `percent`, `units` and `max`.
-    /// Without an answer of Netdata, the data is empty. [`Source::Custom`] has no fixed
-    /// request, see [`Install::custom`].
-    pub async fn chart(&self, http: &Outbound, source: Source) -> Map<String, Value> {
-        const RATE: &str = "&format=array&points=540&group=average&gtime=0&options=absolute|jsonwrap|nonzero&after=-540";
-        const PART: &str = "&format=array&points=540&group=average&gtime=0&options=absolute|percentage|jsonwrap|nonzero&after=-540";
-        const SPACE: &str = "api/v1/data?chart=disk_space._&format=json&points=509&group=average&gtime=0&options=ms|jsonwrap|nonzero&after=-540&dimension=";
-        let rate_of = |chart: &str, dimension: &str| {
-            format!("api/v1/data?chart={chart}&dimensions={dimension}{RATE}")
-        };
-        let (path, units) = match source {
-            Source::DiskRead => (rate_of("system.io", "in"), "MiB/s"),
-            Source::DiskWrite => (rate_of("system.io", "out"), "MiB/s"),
-            Source::NetIn => (rate_of("system.net", "received"), "Mbit/s"),
-            Source::NetOut => (rate_of("system.net", "sent"), "Mbit/s"),
-            Source::Cpu => ("api/v1/data?chart=system.cpu&format=array".to_owned(), ""),
-            Source::RamUsed => (
-                format!("api/v1/data?chart=system.ram{PART}&dimensions=used|buffers|active|wired"),
-                "",
-            ),
-            Source::SwapUsed => (
-                format!("api/v1/data?chart=system.swap{PART}&dimensions=used"),
-                "",
-            ),
-            Source::DiskAvail => (format!("{SPACE}avail"), ""),
-            Source::DiskUsed => (format!("{SPACE}used"), ""),
-            Source::Custom => return Map::new(),
-        };
-        let answer = self.read(http, self.url, &path).await;
-        let data = answer.as_ref().map(|answer| match source {
-            Source::DiskRead | Source::DiskWrite | Source::NetIn | Source::NetOut => {
-                rate(answer, units)
+    /// Whether the install has the v3 API: it answers `api/v3/info` with a list of
+    /// agents. The answer is kept for five minutes for each address. An install that
+    /// cannot be reached or refuses the token is asked again next time.
+    pub async fn is_v3(&self, http: &Outbound) -> Result<(), Failure> {
+        let key = self.url.trim_end_matches('/').to_owned();
+        let kept = V3_CHECKS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .and_then(|checks| checks.get(&key).copied());
+        let is_v3 = match kept {
+            Some((when, answer)) if when.elapsed() < V3_CHECK_LIFETIME => answer,
+            _ => {
+                let response = self
+                    .request(http, self.url, "api/v3/info", self.token)
+                    .await?;
+                let status = response.status();
+                if !status.is_success() && status.as_u16() != 404 {
+                    tracing::warn!(%status, "Netdata did not answer the check for the v3 API");
+                    return Err(Failure::NoAnswer);
+                }
+                let is_v3 = status.is_success()
+                    && response
+                        .json::<Value>()
+                        .await
+                        .is_ok_and(|answer| answer.get("agents").is_some_and(Value::is_array));
+                V3_CHECKS
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .get_or_insert_with(HashMap::new)
+                    .insert(key, (Instant::now(), is_v3));
+                is_v3
             }
-            Source::Cpu => part(answer.get(0)),
-            Source::RamUsed | Source::SwapUsed => {
-                part(answer.get("result").and_then(|result| result.get(0)))
-            }
-            _ => part(answer.pointer("/result/data/0/1")),
-        });
-        match source {
-            // What goes out is counted below 0.
-            Source::DiskWrite | Source::NetOut => positive(data.unwrap_or_default()),
-            _ => data.unwrap_or_default(),
+        };
+        if is_v3 { Ok(()) } else { Err(Failure::NoV3) }
+    }
+
+    /// The reading for a query.
+    pub async fn read_query(&self, http: &Outbound, query: &Query) -> Result<Reading, Failure> {
+        let response = self
+            .request(http, self.url, &data_path(query), self.token)
+            .await?;
+        if !response.status().is_success() {
+            tracing::warn!(status = %response.status(), "Netdata refused the request");
+            return Err(Failure::NoData);
         }
+        let answer = response.json::<Value>().await.unwrap_or(Value::Null);
+        read_json2(&answer).ok_or(Failure::NoData)
+    }
+
+    /// The contexts of the install with their titles, dimensions and instances, as
+    /// Netdata answers them.
+    pub async fn contexts(&self, http: &Outbound) -> Result<Value, Failure> {
+        let path = "api/v3/contexts?options=instances%7Cdimensions%7Ctitles";
+        let response = self.request(http, self.url, path, self.token).await?;
+        if !response.status().is_success() {
+            tracing::warn!(status = %response.status(), "Netdata refused the request");
+            return Err(Failure::NoData);
+        }
+        response.json::<Value>().await.map_err(|_| Failure::NoData)
     }
 
     /// The data of a custom chart. `base` is the address to ask: the one of the
-    /// install, or the one that the entry names.
+    /// install, or the one that the entry names. Only the token of the entry itself is
+    /// sent, never the one of the install.
     pub async fn custom(&self, http: &Outbound, base: &str, custom: &Custom) -> Map<String, Value> {
         // The path of an entry may start with a slash. One slash goes to Netdata.
-        match self
-            .read(http, base, custom.url.trim_start_matches('/'))
+        let path = custom.url.trim_start_matches('/');
+        let Ok(response) = self
+            .request(http, base, path, custom.token.as_deref())
             .await
-        {
-            Some(answer) => custom_data(&answer, custom),
-            None => Map::new(),
+        else {
+            return Map::new();
+        };
+        if !response.status().is_success() {
+            tracing::warn!(status = %response.status(), "Netdata refused the request");
+            return Map::new();
         }
+        let answer = response.json::<Value>().await.unwrap_or(Value::Null);
+        custom_data(&answer, custom)
     }
 }
 
@@ -346,37 +597,255 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{
-        Custom, Source, custom_data, custom_definition, mutated, part, positive, rate, selected,
+        Custom, Failure, Install, Reading, Source, color_for, custom_data, custom_definition,
+        data_path, mutated, picked_query, queries, read_json2, scaled, selected,
     };
 
     #[test]
-    fn rate_is_in_thousands_with_its_part_of_the_highest_value() {
-        let data = rate(&json!({"latest_values": [1500.0], "max": 6000}), "MiB/s");
+    fn queries_try_the_contexts_of_a_preset_in_order() {
+        let contexts = |source, instance| {
+            queries(source, instance)
+                .into_iter()
+                .map(|query| query.context)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(contexts(Source::NetIn, ""), ["system.net", "system.ip"]);
+        assert_eq!(queries(Source::NetIn, "")[0].dimensions, "received");
+        let named = queries(Source::NetIn, "eth0");
+        assert_eq!(named.len(), 1);
+        assert_eq!(named[0].context, "net.net");
         assert_eq!(
-            Value::Object(data),
-            json!({"value": 1.5, "percent": 25, "units": "MiB/s", "max": 6000})
+            named[0].filter,
+            Some(("instances".to_owned(), "*.eth0".to_owned()))
         );
-        // Without a highest value, the part is 0.
-        let data = rate(&json!({"latest_values": [-3000], "max": 0}), "Mbit/s");
-        assert_eq!(data["value"], json!(-3));
-        assert_eq!(data["percent"], json!(0));
-        let data = positive(data);
-        assert_eq!(data["value"], json!(3));
-        // An answer without the fields counts as 0.
-        assert_eq!(rate(&json!({}), "MiB/s")["value"], json!(0));
+        let disk = queries(Source::DiskUsed, "");
         assert_eq!(
-            Value::Object(positive(serde_json::Map::new())),
-            json!({"value": 0, "percent": 0})
+            disk[0].filter,
+            Some(("labels".to_owned(), "mount_point:/".to_owned()))
+        );
+        assert!(disk[0].options.contains(&"percentage"));
+        let cpu = queries(Source::Cpu, "x");
+        assert_eq!(cpu[0].dimensions, "!idle,*");
+        assert_eq!(cpu[0].filter, None);
+        assert_eq!(queries(Source::Context, ""), Vec::new());
+        assert_eq!(queries(Source::Custom, ""), Vec::new());
+    }
+
+    #[test]
+    fn data_path_encodes_the_mount() {
+        let query = &queries(Source::DiskUsed, "/mnt/user data")[0];
+        let path = data_path(query);
+        assert!(path.starts_with("api/v3/data?"), "{path}");
+        assert!(
+            path.contains("labels=mount_point%3A%2Fmnt%2Fuser%20data"),
+            "{path}"
+        );
+        assert!(path.contains("after=-540"), "{path}");
+        assert!(path.contains("format=json2"), "{path}");
+        assert!(path.contains("options=jsonwrap%7Cpercentage"), "{path}");
+    }
+
+    #[test]
+    fn json2_gives_the_newest_value_and_the_window_maximum() {
+        let answer = json!({
+            "result": {"data": [[3, [5.5, 0, 0]], [2, [9.0, 0, 0]]]},
+            "view": {"units": "KiB/s", "max": 9.0}
+        });
+        assert_eq!(
+            read_json2(&answer),
+            Some(Reading {
+                latest: 5.5,
+                window_max: 9.0,
+                units: "KiB/s".to_owned()
+            })
+        );
+        assert_eq!(
+            read_json2(&json!({"result": {"data": []}, "view": {}})),
+            None
+        );
+        assert_eq!(
+            read_json2(&json!({"result": {"data": [[3, [null, 0, 0]]]}, "view": {}})),
+            None
         );
     }
 
     #[test]
-    fn part_of_one_hundred_is_its_own_percent() {
+    fn units_scale_by_the_larger_of_value_and_max() {
         assert_eq!(
-            Value::Object(part(Some(&json!(42.5)))),
-            json!({"value": 42.5, "percent": 42.5, "max": 100, "units": "%"})
+            scaled(1500.0, 3000.0, "KiB/s"),
+            (1500.0 / 1024.0, 3000.0 / 1024.0, "MiB/s".to_owned())
         );
-        assert_eq!(part(None)["value"], Value::Null);
+        assert_eq!(
+            scaled(108.5, 900.0, "kilobits/s"),
+            (108.5, 900.0, "kilobits/s".to_owned())
+        );
+        assert_eq!(scaled(0.0, 0.0, "kilobits/s").2, "kilobits/s");
+        assert_eq!(scaled(42.0, 100.0, "percentage").2, "%");
+    }
+
+    #[test]
+    fn colors_follow_the_value() {
+        let (green, orange, red) = ("#2ecc71", "#f39c12", "#e74c3c");
+        assert_eq!(color_for(10.0, 70.0, 90.0, false), green);
+        assert_eq!(color_for(75.0, 70.0, 90.0, false), orange);
+        assert_eq!(color_for(95.0, 70.0, 90.0, false), red);
+        assert_eq!(color_for(50.0, 30.0, 10.0, true), green);
+        assert_eq!(color_for(20.0, 30.0, 10.0, true), orange);
+        assert_eq!(color_for(5.0, 30.0, 10.0, true), red);
+    }
+
+    #[test]
+    fn picked_charts_sum_rates_and_average_the_rest() {
+        let disk = picked_query("disk.io", "", "sda", "KiB/s");
+        assert_eq!(disk.aggregation, "sum");
+        assert_eq!(
+            disk.filter,
+            Some(("instances".to_owned(), "*.sda".to_owned()))
+        );
+        let load = picked_query("system.load", "load1", "", "load");
+        assert_eq!(load.aggregation, "average");
+        assert_eq!(load.filter, None);
+    }
+
+    #[test]
+    fn custom_entry_reads_its_own_token() {
+        let setting =
+            r#"{"1": {"url": "x", "value": "a", "token": "t"}, "2": {"url": "x", "value": "a"}}"#;
+        let first = custom_definition(setting, 1).expect("complete");
+        assert_eq!(first.token.as_deref(), Some("t"));
+        assert_eq!(custom_definition(setting, 2).expect("complete").token, None);
+    }
+
+    /// A stand-in of Netdata: the token decides whether it answers or refuses.
+    #[tokio::test]
+    async fn the_install_tells_why_it_has_no_reading() {
+        use axum::Router;
+        use axum::http::{HeaderMap, StatusCode};
+        use axum::routing::get;
+        use organizr_testkit::services::StandIn;
+
+        let stand_in = StandIn::start(
+            Router::new()
+                .route(
+                    "/api/v3/info",
+                    get(|| async { axum::Json(json!({"agents": [{}]})) }),
+                )
+                .route(
+                    "/api/v3/data",
+                    get(|headers: HeaderMap| async move {
+                        let token = headers
+                            .get("authorization")
+                            .and_then(|value| value.to_str().ok());
+                        if token == Some("Bearer secret") {
+                            (
+                                StatusCode::OK,
+                                axum::Json(json!({
+                                    "result": {"data": [[1, [12.5]]]},
+                                    "view": {"units": "percentage", "max": 20.0}
+                                })),
+                            )
+                        } else {
+                            (StatusCode::UNAUTHORIZED, axum::Json(json!({})))
+                        }
+                    }),
+                ),
+        )
+        .await;
+        let url = stand_in.url();
+        let http = crate::http::Outbound::new().expect("the client can be built");
+        let install = |token| Install {
+            url: &url,
+            timeout: None,
+            never_check_certificate: false,
+            token,
+        };
+        let query = &queries(Source::Cpu, "")[0];
+        assert_eq!(install(None).is_v3(&http).await, Ok(()));
+        assert_eq!(
+            install(None).read_query(&http, query).await,
+            Err(Failure::Refused)
+        );
+        assert_eq!(
+            install(Some("")).read_query(&http, query).await,
+            Err(Failure::Refused)
+        );
+        assert_eq!(
+            install(Some("secret")).read_query(&http, query).await,
+            Ok(Reading {
+                latest: 12.5,
+                window_max: 20.0,
+                units: "percentage".to_owned()
+            })
+        );
+        // Nothing listens there.
+        let gone = Install {
+            url: "http://127.0.0.1:9",
+            timeout: Some(std::time::Duration::from_secs(2)),
+            never_check_certificate: false,
+            token: None,
+        };
+        assert_eq!(gone.is_v3(&http).await, Err(Failure::NoAnswer));
+    }
+
+    /// An install that answers 404 to `info` has the older API.
+    #[tokio::test]
+    async fn an_install_without_v3_is_told_apart() {
+        use axum::Router;
+        use organizr_testkit::services::StandIn;
+
+        let stand_in = StandIn::start(Router::new()).await;
+        let url = stand_in.url();
+        let http = crate::http::Outbound::new().expect("the client can be built");
+        let install = Install {
+            url: &url,
+            timeout: None,
+            never_check_certificate: false,
+            token: None,
+        };
+        assert_eq!(install.is_v3(&http).await, Err(Failure::NoV3));
+    }
+
+    /// Runs every preset against a real Netdata: set `NETDATA_V3_URL` and run with
+    /// `--ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "needs a Netdata install, named by NETDATA_V3_URL"]
+    async fn live_v3_answers_each_preset() {
+        let Ok(url) = std::env::var("NETDATA_V3_URL") else {
+            return;
+        };
+        let http = crate::http::Outbound::new().expect("the client can be built");
+        let install = Install {
+            url: &url,
+            timeout: None,
+            never_check_certificate: true,
+            token: None,
+        };
+        assert_eq!(install.is_v3(&http).await, Ok(()));
+        for setting in [
+            "cpu",
+            "ram-used",
+            "swap-used",
+            "disk-read",
+            "disk-write",
+            "net-in",
+            "net-out",
+            "disk-used",
+            "disk-avail",
+        ] {
+            let source = Source::of(setting).expect("a preset");
+            let mut found = None;
+            for query in queries(source, "") {
+                if let Ok(reading) = install.read_query(&http, &query).await {
+                    found = Some((query.context, reading));
+                    break;
+                }
+            }
+            let (context, reading) = found.unwrap_or_else(|| panic!("{setting} has no reading"));
+            let (value, max, units) = scaled(reading.latest, reading.window_max, &reading.units);
+            println!("{setting}: {context} {value:.3} (max {max:.3}) {units}");
+        }
+        let contexts = install.contexts(&http).await.expect("the contexts");
+        assert!(contexts.get("contexts").is_some());
     }
 
     #[test]
@@ -403,6 +872,7 @@ mod tests {
                 max: json!(100),
                 mutator: None,
                 netdata: None,
+                token: None,
             })
         );
         let second = custom_definition(setting, 2).expect("the entry is complete");
@@ -454,6 +924,7 @@ mod tests {
             max: json!("200"),
             mutator: Some("/1000".to_owned()),
             netdata: None,
+            token: None,
         };
         assert_eq!(
             Value::Object(custom_data(&json!({"result": [50000]}), &custom)),
