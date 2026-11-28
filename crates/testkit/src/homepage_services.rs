@@ -2091,64 +2091,142 @@ pub async fn adguard_with_login() -> StandIn {
     .await
 }
 
-/// The data API of Netdata.
-async fn netdata_data(RawQuery(query): RawQuery) -> Response {
-    let query = query.as_deref();
-    let chart = query_field(query, "chart").unwrap_or_default();
-    let dimension = query_field(query, "dimensions")
-        .or_else(|| query_field(query, "dimension"))
-        .unwrap_or_default();
-    let wrapped = |latest: f64, max: f64| {
-        json!({
-            "api": 1,
-            "id": chart,
-            "name": chart,
-            "view_update_every": 1,
-            "update_every": 1,
-            "dimension_names": [dimension],
-            "latest_values": [latest],
-            "view_latest_values": [latest],
-            "dimensions": 1,
-            "points": 540,
-            "format": "array",
-            "result": [latest],
-            "min": 0,
-            "max": max,
-        })
-    };
-    let answer = match (chart, dimension) {
-        ("system.io", "in") => wrapped(1500.0, 6000.0),
-        ("system.io", "out") => wrapped(-3000.0, 6000.0),
-        ("system.net", "received") => wrapped(8000.0, 100_000.0),
-        ("system.net", "sent") => wrapped(-2000.0, 100_000.0),
-        ("system.cpu", _) => json!([12.5, 11.0, 14.25]),
-        ("system.ram", _) => wrapped(42.5, 60.0),
-        ("system.swap", _) => wrapped(1.5, 2.0),
-        ("disk_space._", "avail" | "used") => json!({
-            "api": 1,
-            "id": "disk_space._",
-            "format": "json",
-            "result": {
-                "labels": ["time", dimension],
-                "data": [[1_793_000_000_000_u64, if dimension == "avail" { 61.5 } else { 38.5 }]],
-            },
-            "min": 0,
-            "max": 100,
-        }),
-        _ => {
-            return (
-                StatusCode::NOT_FOUND,
-                format!("Chart is not found: {chart}"),
-            )
-                .into_response();
+/// A text of a query with its `%XX` parts decoded.
+fn query_decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut result = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while let Some(byte) = bytes.get(index) {
+        let hex = bytes
+            .get(index + 1..index + 3)
+            .and_then(|pair| std::str::from_utf8(pair).ok())
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
+        match (byte, hex) {
+            (b'%', Some(value)) => {
+                result.push(value);
+                index += 3;
+            }
+            (other, _) => {
+                result.push(*other);
+                index += 1;
+            }
         }
-    };
-    axum::Json(answer).into_response()
+    }
+    String::from_utf8_lossy(&result).into_owned()
 }
 
-/// A stand-in for Netdata, with the charts of the system that the homepage asks for.
+/// An answer of the v3 data API in the format `json2`: the newest value, the highest
+/// value of the window and the unit.
+fn netdata_reading(latest: f64, max: f64, units: &str) -> Value {
+    json!({
+        "api": 3,
+        "view": {"units": units, "min": 0, "max": max},
+        "result": {"labels": ["time", "value"], "data": [
+            [1_793_000_060, [latest, 0, 0]],
+            [1_793_000_000, [latest, 0, 0]],
+        ]},
+    })
+}
+
+/// An answer of the v3 data API for a query that matches nothing.
+fn netdata_nothing() -> Value {
+    json!({"api": 3, "view": {}, "result": {"labels": ["time"], "data": []}})
+}
+
+/// The data API of Netdata v3, with fixed numbers for a few contexts.
+fn netdata_data(query: Option<&str>) -> Value {
+    let field = |name: &str| query_field(query, name).map(query_decoded);
+    let context = field("contexts").unwrap_or_default();
+    let dimensions = field("dimensions").unwrap_or_default();
+    let instances = field("instances").unwrap_or_default();
+    let labels = field("labels").unwrap_or_default();
+    let percentage = field("options").is_some_and(|options| options.contains("percentage"));
+    match (context.as_str(), dimensions.as_str()) {
+        ("system.cpu", _) => netdata_reading(12.5, 40.0, "percentage"),
+        ("system.ram", _) if percentage => netdata_reading(42.5, 60.0, "%"),
+        ("mem.swap", _) if percentage => netdata_reading(1.5, 2.0, "%"),
+        ("system.io", "reads") => netdata_reading(1500.0, 6000.0, "KiB/s"),
+        ("system.io", "writes") => netdata_reading(3000.0, 6000.0, "KiB/s"),
+        ("system.ip", "received") => netdata_reading(108.5, 900.0, "kilobits/s"),
+        ("system.ip", "sent") => netdata_reading(100.0, 900.0, "kilobits/s"),
+        ("net.net", _) if instances == "*.eth0" => netdata_reading(50.0, 500.0, "kilobits/s"),
+        ("disk.space", "used") if labels == "mount_point:/" => netdata_reading(38.5, 40.0, "%"),
+        ("disk.space", "avail") if labels == "mount_point:/" => netdata_reading(61.5, 62.0, "%"),
+        ("system.load", _) => netdata_reading(0.5, 1.0, "load"),
+        ("system.zero", _) => netdata_reading(0.0, 0.0, "KiB/s"),
+        _ => netdata_nothing(),
+    }
+}
+
+/// The contexts of Netdata v3 that the data API has numbers for.
+fn netdata_contexts() -> Value {
+    let context = |title: &str, units: &str, dimensions: &[&str], instances: &[&str]| {
+        json!({"title": title, "family": "", "units": units,
+            "dimensions": dimensions, "instances": instances})
+    };
+    json!({"api": 2, "contexts": {
+        "system.cpu": context("Total CPU utilization", "percentage", &["user", "system", "idle"], &["system.cpu"]),
+        "system.ram": context("System RAM", "MiB", &["free", "used", "cached", "buffers"], &["system.ram"]),
+        "mem.swap": context("System Swap", "MiB", &["free", "used"], &["mem.swap"]),
+        "system.io": context("Disk I/O", "KiB/s", &["reads", "writes"], &["system.io"]),
+        "system.ip": context("IP Bandwidth", "kilobits/s", &["received", "sent"], &["system.ip"]),
+        "net.net": context("Bandwidth", "kilobits/s", &["received", "sent"], &["net_eth0.eth0", "net_lo.lo"]),
+        "disk.space": context("Disk Space Usage", "GiB", &["avail", "used", "reserved for root"], &["disk_space._.root", "disk_space._mnt.mnt"]),
+        "system.load": context("System Load Average", "load", &["load1", "load5", "load15"], &["system.load"]),
+    }})
+}
+
+/// The answers of a Netdata stand-in. An install with a token refuses the requests
+/// that do not carry it.
+fn netdata_routes(v3: bool, token: Option<&'static str>) -> Router {
+    Router::new().fallback(move |uri: axum::http::Uri, headers: HeaderMap| async move {
+        if let Some(token) = token
+            && headers
+                .get(header::AUTHORIZATION)
+                .and_then(|value| value.to_str().ok())
+                != Some(format!("Bearer {token}").as_str())
+        {
+            return StatusCode::UNAUTHORIZED.into_response();
+        }
+        let query = uri.query();
+        match uri.path() {
+            "/api/v3/info" if v3 => axum::Json(json!({
+                "api": 2,
+                "agents": [{"application": {"package": {"version": "v2.13.0"}}}],
+            }))
+            .into_response(),
+            "/api/v3/data" if v3 => axum::Json(netdata_data(query)).into_response(),
+            "/api/v3/contexts" if v3 => axum::Json(netdata_contexts()).into_response(),
+            // A custom chart can ask any path: the data API of the old versions answers
+            // the memory.
+            "/api/v1/data" if query_field(query, "chart") == Some("system.ram") => {
+                axum::Json(json!({
+                    "api": 1, "id": "system.ram", "name": "system.ram",
+                    "dimension_names": ["used"], "latest_values": [42.5],
+                    "format": "array", "result": [42.5], "min": 0, "max": 60,
+                }))
+                .into_response()
+            }
+            _ => StatusCode::NOT_FOUND.into_response(),
+        }
+    })
+}
+
+/// A stand-in for Netdata v2 with the v3 API, and the charts of the system that the
+/// homepage asks for.
 pub async fn netdata() -> StandIn {
-    StandIn::start(Router::new().route("/api/v1/data", get(netdata_data))).await
+    StandIn::start(netdata_routes(true, None)).await
+}
+
+/// A stand-in for an old Netdata: every path of the v3 API is not found.
+pub async fn netdata_v1_only() -> StandIn {
+    StandIn::start(netdata_routes(false, None)).await
+}
+
+/// A stand-in for Netdata that wants the token as a bearer token, and answers 401 to
+/// a request without it.
+pub async fn netdata_with_token(token: &'static str) -> StandIn {
+    StandIn::start(netdata_routes(true, Some(token))).await
 }
 
 /// The HTML that Monitorr loads into its page: one tile for each service. Two tiles
