@@ -218,25 +218,48 @@ async fn ask_weather(settings: &Settings, http: &Outbound, api: &OpenMeteo, line
     let weather = settings.homepage_weather_and_air_weather_enabled;
     let air = settings.homepage_weather_and_air_air_quality_enabled;
     let pollen = settings.homepage_weather_and_air_pollen_enabled;
-    for (name, is_on) in [
-        ("the weather", weather),
-        ("the air quality", air),
-        ("the pollen", pollen),
+    for (kind, is_on) in [
+        (WeatherKind::Weather, weather),
+        (WeatherKind::Air, air),
+        (WeatherKind::Pollen, pollen),
     ] {
         if !is_on {
             continue;
         }
-        let answer = match name {
-            "the weather" => weather::forecast(http, api, &cache, place).await,
-            "the air quality" => weather::air(http, api, &cache, place).await,
-            _ => weather::pollen(http, api, &cache, place).await,
+        let answer = match kind {
+            WeatherKind::Weather => weather::forecast(http, api, &cache, place).await,
+            WeatherKind::Air => weather::air(http, api, &cache, place).await,
+            WeatherKind::Pollen => weather::pollen(http, api, &cache, place).await,
         };
-        let outcome = match answer {
-            Ok(Value::Bool(false)) => failed("the service refused the request"),
-            Ok(_) => Outcome::Passed,
-            Err(error) => failed(error),
+        let outcome = match (answer, kind) {
+            // Open-Meteo has pollen data for Europe only: no data is no failure.
+            (Ok(Value::Bool(false)), WeatherKind::Pollen) => Outcome::Skipped(
+                "Open-Meteo has no pollen data for this place (Europe only)".to_owned(),
+            ),
+            (Ok(Value::Bool(false)), _) => failed("the service refused the request"),
+            (Ok(_), _) => Outcome::Passed,
+            (Err(error), _) => failed(error),
         };
+        let name = kind.name();
         lines.push(line(format!("The weather service gives {name}"), outcome));
+    }
+}
+
+/// A kind of data of the weather item.
+#[derive(Clone, Copy)]
+enum WeatherKind {
+    Weather,
+    Air,
+    Pollen,
+}
+
+impl WeatherKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Weather => "the weather",
+            Self::Air => "the air quality",
+            Self::Pollen => "the pollen",
+        }
     }
 }
 
@@ -519,9 +542,34 @@ mod tests {
         for line in &lines[1..] {
             assert!(matches!(line.outcome, Outcome::Failed(_)), "{line:?}");
         }
+        assert!(
+            matches!(&lines[5].outcome, Outcome::Failed(why) if why.contains("refused")),
+            "{:?}",
+            lines[5]
+        );
         assert_eq!(
             lines[5].question,
             "The weather service gives the air quality"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_place_without_pollen_data_does_not_fail_the_check() {
+        let weather = homepage_services::open_meteo().await;
+        let settings: Vec<(&str, Value)> = vec![
+            ("homepageWeatherAndAirLatitude", json!("40.7")),
+            ("homepageWeatherAndAirLongitude", json!("-74.0")),
+            ("homepageWeatherAndAirPollenEnabled", json!(true)),
+        ];
+        let http = Outbound::new().expect("the client can be made");
+
+        let lines = ask(&installed_settings(&settings), &http, &stand_in(&weather)).await;
+
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            matches!(&lines[0].outcome, Outcome::Skipped(why) if why.contains("Europe only")),
+            "{:?}",
+            lines[0]
         );
     }
 
