@@ -54,17 +54,23 @@ describe('Weather', () => {
 
     expect(await screen.findByText('Berlin, Germany')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'At home' })).toBeTruthy();
-    const weather = screen.getByRole('region', { name: 'Weather' });
+    // The weather now is a tile, as are the air and the pollen; the hours and the days
+    // are tiles of their own under them.
+    const weather = screen.getByRole('region', { name: 'Weather now' });
     expect(weather.textContent).toContain('41 °F');
     expect(weather.textContent).toContain('Partly cloudy');
     expect(weather.textContent).toContain('Feels like 37 °F');
     expect(weather.textContent).toContain('Humidity 61 %');
     expect(weather.textContent).toContain('Wind 12 mph');
-    const hours = within(weather).getByRole('list', { name: 'Next hours' });
+    const hours = within(screen.getByRole('region', { name: 'Next hours' })).getByRole('list', {
+      name: 'Next hours',
+    });
     expect(within(hours).getAllByRole('listitem')).toHaveLength(8);
     expect(hours.textContent).toContain('14:00');
     expect(hours.textContent).toContain('30 %');
-    const days = within(weather).getByRole('list', { name: 'Days' });
+    const days = within(screen.getByRole('region', { name: 'Days' })).getByRole('list', {
+      name: 'Days',
+    });
     expect(within(days).getAllByRole('listitem')).toHaveLength(5);
     expect(days.textContent).toContain('Today');
     expect(days.textContent).toContain('Mon');

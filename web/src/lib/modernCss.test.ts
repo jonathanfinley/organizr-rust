@@ -432,6 +432,8 @@ describe('the modern CSS', () => {
       'org-netdata-error',
       // The parts of the weather item: theme colors on both layouts. `org-weather-aqi-<level>`
       // is built from a variable.
+      'org-weather-tile',
+      'org-weather-heading',
       'org-weather-icon-large',
       'org-weather-row',
       'org-weather-cell',

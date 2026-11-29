@@ -85,6 +85,12 @@
     category !== undefined || pollutants.some(([, value]) => value !== null && value !== undefined),
   );
   const nothing = $derived(!weather && !showAir && !pollen);
+  /** The columns of the row of tiles on a wide screen: one per tile that shows. */
+  const tileColumns = $derived(
+    ({ 1: '', 2: 'md:grid-cols-2', 3: 'xl:grid-cols-3' } as Record<number, string>)[
+      [weather, showAir, pollen].filter(Boolean).length
+    ] ?? '',
+  );
 
   const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
 
@@ -119,7 +125,7 @@
   <div role="alert" class="alert alert-error"><span>Weather: {item.error}</span></div>
 {:else if item.data}
   {#if title}
-    <h2 class="mb-1 text-lg font-semibold">{title}</h2>
+    <h2 class="org-item-title">{title}<span aria-hidden="true">:</span></h2>
   {/if}
   {#if content?.place}
     <p class="mb-2 text-sm opacity-70">{content.place}</p>
@@ -130,115 +136,121 @@
       on.
     </p>
   {/if}
-  <div class="grid gap-2 lg:grid-cols-3">
+  <div class="grid gap-2.5 {tileColumns}">
     {#if weather}
       {@const now = describe(weather.now.code, weather.now.isDay)}
       {@const units = weather.units}
-      <section class="card bg-base-200 lg:col-span-3" aria-label="Weather">
-        <div class="card-body gap-2 p-3">
-          <p class="flex items-center gap-3">
-            <span class="oi-weathericon org-weather-icon-large {now.icon}" aria-hidden="true"
-            ></span>
-            <span class="text-2xl font-semibold">
-              {whole(weather.now.temperature, units.temperature)}
-            </span>
-            <span>{now.text}</span>
-          </p>
-          <dl class="flex flex-wrap gap-x-4 text-sm">
-            {#if whole(weather.now.feelsLike, units.temperature)}
-              <div>
-                <dt class="inline">Feels like</dt>
-                <dd class="inline">{whole(weather.now.feelsLike, units.temperature)}</dd>
-              </div>
-            {/if}
-            {#if percent(weather.now.humidity)}
-              <div>
-                <dt class="inline">Humidity</dt>
-                <dd class="inline">{percent(weather.now.humidity)}</dd>
-              </div>
-            {/if}
-            {#if whole(weather.now.wind, units.wind)}
-              <div>
-                <dt class="inline">Wind</dt>
-                <dd class="inline">{whole(weather.now.wind, units.wind)}</dd>
-              </div>
-            {/if}
-          </dl>
-          <h3 class="text-sm font-medium">Next hours</h3>
-          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Next hours">
-            {#each weather.hours as hour, index (index)}
-              <li class="org-weather-cell">
-                <div class="opacity-70">{hour.time}</div>
-                <span
-                  class="oi-weathericon text-xl {describe(hour.code, hour.isDay).icon}"
-                  aria-hidden="true"
-                ></span>
-                <div class="font-medium">{whole(hour.temperature, units.temperature)}</div>
-                <div class="text-xs opacity-70">{percent(hour.precipitation)}</div>
-              </li>
-            {/each}
-          </ul>
-          <h3 class="text-sm font-medium">Days</h3>
-          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Days">
-            {#each weather.days as day, index (index)}
-              <li class="org-weather-cell">
-                <div class="opacity-70">{index === 0 ? 'Today' : dayName(day.date)}</div>
-                <span
-                  class="oi-weathericon text-xl {describe(day.code, true).icon}"
-                  aria-hidden="true"
-                ></span>
-                <div class="font-medium">{whole(day.max, units.temperature)}</div>
-                <div class="text-xs opacity-70">{whole(day.min, units.temperature)}</div>
-              </li>
-            {/each}
-          </ul>
-        </div>
+      <section class="org-weather-tile" aria-label="Weather now">
+        <h3 class="org-weather-heading">Now</h3>
+        <p class="flex items-center gap-3">
+          <span class="oi-weathericon org-weather-icon-large {now.icon}" aria-hidden="true"></span>
+          <span class="text-4xl font-bold whitespace-nowrap">
+            {whole(weather.now.temperature, units.temperature)}
+          </span>
+          <span class="text-lg">{now.text}</span>
+        </p>
+        <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          {#if whole(weather.now.feelsLike, units.temperature)}
+            <div>
+              <dt class="inline opacity-70">Feels like</dt>
+              <dd class="inline">{whole(weather.now.feelsLike, units.temperature)}</dd>
+            </div>
+          {/if}
+          {#if percent(weather.now.humidity)}
+            <div>
+              <dt class="inline opacity-70">Humidity</dt>
+              <dd class="inline">{percent(weather.now.humidity)}</dd>
+            </div>
+          {/if}
+          {#if whole(weather.now.wind, units.wind)}
+            <div>
+              <dt class="inline opacity-70">Wind</dt>
+              <dd class="inline">{whole(weather.now.wind, units.wind)}</dd>
+            </div>
+          {/if}
+        </dl>
       </section>
     {/if}
     {#if showAir}
-      <section class="card bg-base-200" aria-label="Air quality">
-        <div class="card-body gap-1 p-3">
-          <h3 class="font-medium">Air quality</h3>
-          {#if category}
-            <p class="flex items-center gap-2">
-              <span class="text-2xl font-semibold">{Math.round(aqi ?? 0)}</span>
-              <span class="badge org-weather-aqi-{category.level}">{category.name}</span>
-            </p>
-          {/if}
-          <ul class="text-sm">
-            {#each pollutants as [name, value] (name)}
-              {#if decimal(value)}
-                <li>{name} {decimal(value)} µg/m³</li>
-              {/if}
-            {/each}
-          </ul>
-        </div>
+      <section class="org-weather-tile" aria-label="Air quality">
+        <h3 class="org-weather-heading">Air quality</h3>
+        {#if category}
+          <p class="flex items-center gap-3">
+            <span class="text-4xl font-bold">{Math.round(aqi ?? 0)}</span>
+            <span class="badge org-weather-aqi-{category.level}">{category.name}</span>
+          </p>
+        {/if}
+        <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+          {#each pollutants as [name, value] (name)}
+            {#if decimal(value)}
+              <li class="whitespace-nowrap">
+                <span class="opacity-70">{name}</span>
+                {decimal(value)} µg/m³
+              </li>
+            {/if}
+          {/each}
+        </ul>
       </section>
     {/if}
     {#if pollen}
-      <section class="card bg-base-200" aria-label="Pollen">
-        <div class="card-body gap-1 p-3">
-          <h3 class="font-medium">Pollen</h3>
-          {#if noPollen}
-            <p class="text-sm">No pollen in the air now</p>
-          {:else}
-            <ul class="text-sm">
-              {#each pollen as kind (kind.kind)}
-                <li class="flex justify-between gap-2">
-                  <span>{capitalize(kind.kind)}</span>
-                  <span>
-                    {#if kind.value !== null && kind.value !== undefined}
-                      {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
-                    {/if}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
+      <section class="org-weather-tile" aria-label="Pollen">
+        <h3 class="org-weather-heading">Pollen</h3>
+        {#if noPollen}
+          <p>No pollen in the air now</p>
+        {:else}
+          <ul>
+            {#each pollen as kind (kind.kind)}
+              <li class="flex justify-between gap-2">
+                <span class="opacity-70">{capitalize(kind.kind)}</span>
+                <span>
+                  {#if kind.value !== null && kind.value !== undefined}
+                    {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
+                  {/if}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </section>
     {/if}
   </div>
+  {#if weather}
+    {@const units = weather.units}
+    <div class="mt-2.5 grid gap-2.5 xl:grid-cols-2">
+      <section class="org-weather-tile min-w-0" aria-label="Next hours">
+        <h3 class="org-weather-heading">Next hours</h3>
+        <ul class="org-weather-row" aria-label="Next hours">
+          {#each weather.hours as hour, index (index)}
+            <li class="org-weather-cell">
+              <div class="text-sm opacity-70">{hour.time}</div>
+              <span
+                class="oi-weathericon text-2xl {describe(hour.code, hour.isDay).icon}"
+                aria-hidden="true"
+              ></span>
+              <div class="font-semibold">{whole(hour.temperature, units.temperature)}</div>
+              <div class="text-sm opacity-70">{percent(hour.precipitation)}</div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+      <section class="org-weather-tile min-w-0" aria-label="Days">
+        <h3 class="org-weather-heading">Days</h3>
+        <ul class="org-weather-row" aria-label="Days">
+          {#each weather.days as day, index (index)}
+            <li class="org-weather-cell">
+              <div class="text-sm opacity-70">{index === 0 ? 'Today' : dayName(day.date)}</div>
+              <span
+                class="oi-weathericon text-2xl {describe(day.code, true).icon}"
+                aria-hidden="true"
+              ></span>
+              <div class="font-semibold">{whole(day.max, units.temperature)}</div>
+              <div class="text-sm opacity-70">{whole(day.min, units.temperature)}</div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    </div>
+  {/if}
   <p class="mt-2 text-xs opacity-70">
     <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="link">
       Weather data by Open-Meteo
