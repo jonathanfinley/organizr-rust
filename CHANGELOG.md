@@ -46,6 +46,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The Weather and air item uses the full width of the homepage. The weather now, the air quality and the pollen are tiles in one row, the next hours and the days are two tiles under them, and the text is larger. Its title looks like that of the other items.
 - The Pi-hole item shows four colored tiles, as the AdGuard Home item does: Total Queries, Queries Blocked, Percent Blocked and Domains on Blocklist. Under them it lists the 5 most blocked domains with their counts, instead of every blocked domain. The numbers are Pi-hole's live summary, so they no longer lag by up to a minute (D-203).
 - The Pi-hole item also lists the top 5 clients by blocked queries, the top 5 permitted domains and the top 5 clients by all queries, next to the top blocked domains. The four lists are as wide as the tiles above them (D-205).
+- The **API Version** of qBittorrent is **V2** by default. qBittorrent 4.2 and later have no version 1. A saved V1 stays as it is (D-206).
 
 ### Fixed
 
@@ -53,6 +54,13 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - When Pi-hole refuses the connection, the error says that Pi-hole 6 serves its API on the port of its web interface (D-203).
 - With an app password, the Pi-hole item no longer stops with "Login failed" after a few minutes. Pi-hole doesn't let an app password remove old sessions, so each refresh left one open until all 16 were in use. Organizr now logs out after each refresh and each Test Connection (D-204).
 - When all of Pi-hole's sessions are in use, the error says so and when they end, instead of "Login failed" (D-204).
+- Radarr films in the calendar show their rating again. Radarr 4 and later rate a film by source, and the rating was always 0 (D-207).
+- Radarr and Lidarr releases are on their own day in the calendar, also west of UTC. Before, they were on the day before, and a Lidarr album showed a time of day (D-207).
+- Lidarr albums in the calendar show their cover. Lidarr 3 sends no pictures of the artist (D-207).
+- **Hide Completed** and **Hide Seeding** of qBittorrent work with qBittorrent 5, which says "stopped" where 4 said "paused" (D-206).
+- When qBittorrent refuses the torrent list, the item and Test Connection show an error instead of an empty queue (D-206).
+- With API Version V1 on qBittorrent 4.2 or later, the error says to choose V2 instead of "Could not get session ID" (D-206).
+- A Prowlarr download that fails shows Prowlarr's reason, for example that the release is no longer in its cache, instead of "Unknown error" (D-208).
 - The Weather and air item works again. BreezoMeter, which it asked, shut its API down in 2024 (D-202).
 - The menu shows the response time of a tab's ping only when Show Ping Time (Tab Editor › Tab Options › Ping and sounds) is on and the user has the level of Minimum Authentication for Time Display, as in PHP Organizr. Before, it showed the time to everyone the ping was shown to, whatever these settings said.
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".

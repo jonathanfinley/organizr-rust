@@ -450,11 +450,11 @@ The shared item's place is the tile `homepageOrderdownloader` on **Homepage Orde
 |---|---|---|
 | Enable › **Enable** / **Minimum Authentication** | `homepageqBittorrentEnabled` / `homepageqBittorrentAuth` | |
 | Connection › **URL** | `qBittorrentURL` | |
-| Connection › **API Version** | `qBittorrentApiVersion` | **V2** for qBittorrent 4.1 and later. The default is **V1**, as in PHP |
+| Connection › **API Version** | `qBittorrentApiVersion` | **V2** for qBittorrent 4.1 and later, and the default. PHP's default is **V1**, which qBittorrent 4.2 and later don't have. With V1, such a qBittorrent gets "qBittorrent has no API version 1 at this address" |
 | Connection › **Username** / **Password** | `qBittorrentUsername` / `qBittorrentPassword` | |
 | Connection › **Disable Certificate Check** / **Use Custom Certificate** | `qBittorrentDisableCertCheck` / `qBittorrentUseCustomCertificate` | |
-| Options › **Hide Seeding** | `qBittorrentHideSeeding` | Hides torrents that only upload |
-| Options › **Hide Completed** | `qBittorrentHideCompleted` | Hides torrents that are complete and paused |
+| Options › **Hide Seeding** | `qBittorrentHideSeeding` | Hides torrents that only upload, also when they seed by force |
+| Options › **Hide Completed** | `qBittorrentHideCompleted` | Hides torrents that are complete and paused (stopped, in qBittorrent 5) |
 | Options › **Order** / **Reverse Sorting** | `qBittorrentSortOrder` / `qBittorrentReverseSorting` | |
 | Options › **Refresh Seconds** | `qBittorrentRefresh` | |
 | Options › **Add to Combined Downloader** | `qBittorrentCombine` | |
