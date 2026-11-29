@@ -168,7 +168,7 @@ What the file must be, and what it does:
 | | [🐻 Uptime Kuma](#-uptime-kuma) | Monitors and whether they're up |
 | | [🚦 PromPage](#-prompage) | Services of a PromPage status page |
 | | [👀 Monitorr](#-monitorr) | Services that Monitorr watches |
-| | [🥧 Pi-hole](#-pi-hole) | Queries and blocked domains |
+| | [🥧 Pi-hole](#-pi-hole) | Queries, blocked queries and the most blocked domains |
 | | [🚫 AdGuard Home](#-adguard-home) | Queries, blocks and block lists |
 | | [📉 Netdata](#-netdata) | Up to seven rings, gauges or numbers |
 | | [⚡ Speedtest Tracker](#-speedtest-tracker) | The last speed test |
@@ -941,9 +941,9 @@ How Organizr reads the time of an event, first match wins:
 
 ### 🥧 Pi-hole
 
-**Shows:** how many DNS queries Pi-hole got in the last 24 hours, how many it blocked, and which domains. (Pi-hole blocks ads for your whole network.)
+**Shows:** four tiles with how many DNS queries Pi-hole got in the last 24 hours, how many it blocked, the share it blocked and how many domains are on its blocklists, and under them the 5 domains it blocked most. (Pi-hole blocks ads for your whole network.)
 
-**You need:** Pi-hole **6** (Pi-hole 5 isn't supported, as in PHP Organizr 2.1.5000). The address is without `/admin`, for example `http://192.168.1.2`. The password is the web interface password, or an app password from Pi-hole's settings (**Settings › Web interface / API › Configure app password**).
+**You need:** Pi-hole **6** (Pi-hole 5 isn't supported, as in PHP Organizr 2.1.5000). The address is the one of Pi-hole's web interface, with its port, for example `http://192.168.1.2:8080`. Pi-hole 6 serves its API there, often on port 80, 8080 or 443. A `/admin` at the end, from a Pi-hole 5 address, is left out. The password is the web interface password, or an app password from Pi-hole's settings (**Settings › Web interface / API › Configure app password**). With two-factor login on in Pi-hole, only an app password works.
 
 | Section › Label | Key | Notes |
 |---|---|---|
@@ -951,13 +951,17 @@ How Organizr reads the time of an event, first match wins:
 | Connection › **Multiple URL's** | `piholeURL` | |
 | Connection › **Multiple API Key/Token's** | `piholeToken` | The passwords, one per address, in the same order |
 | Options › **Toggle Title** | `piholeHeaderToggle` | |
-| Options › **Combine stat cards** | `homepagePiholeCombine` | Add all installs up in one card |
+| Options › **Combine stat cards** | `homepagePiholeCombine` | Add all installs up in one row of tiles. **Domains on Blocklist** shows the largest list, since installs usually share theirs, and the counts of a domain add up |
 | (no field) | `homepagePiholeRefresh` | Refresh, default 10,000 ms (10 seconds); see [Settings without a form field](#-settings-without-a-form-field) |
 | Homepage Order | `homepageOrderPihole` | |
 
 **Test:** **Test Connection** (`test/pihole`).
 
-**Good to know:** Organizr logs in on every refresh and removes its older sessions. It only asks an address that has a password in the same place in the list. The answer names each install by its address.
+**Good to know:**
+
+- Organizr logs in on every refresh and removes its older sessions. It only asks an address that has a password in the same place in the list. The answer names each install by the address of its API.
+- The numbers are Pi-hole's live summary, the same that Pi-hole's own dashboard shows.
+- "the server refused the connection: nothing answers at that port" means Pi-hole doesn't listen on the port of the address. Pi-hole 6 has no separate web server any more, so a port set for Pi-hole 5 (such as `WEB_PORT` in Docker) no longer applies; Pi-hole 6 reads `FTLCONF_webserver_port`.
 
 ### 🚫 AdGuard Home
 

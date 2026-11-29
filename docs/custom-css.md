@@ -167,6 +167,7 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-fill` | Both | A box filled with the color of its state, with `.org-tone-success`, `.org-tone-warning`, `.org-tone-error`, `.org-tone-info`, `.org-tone-primary` or `.org-tone-neutral` |
 | `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint and Speedtest items |
 | `.org-adguard-card` | Both | A card of numbers in the AdGuard Home item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
+| `.org-pihole-card` | Both | A tile of numbers in the Pi-hole item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
 | `.org-speedtest-icon` | Both | The icon of a card in the Speedtest item. The item sets its color itself, so change it with `color` or `background-color` |
 | `.org-netdata` | Both | The row of charts in the Netdata item |
 | `.org-netdata-chart` | Both | One chart of the Netdata item, with `.org-netdata-ring`, `.org-netdata-gauge` or `.org-netdata-number` for its display |
@@ -183,7 +184,7 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-weather-icon-large` | Both | The big icon of the weather now |
 | `.org-weather-aqi-1` to `.org-weather-aqi-6` | Both | The badge of the air quality category, from Good (1) to Hazardous or Extremely Poor (6) |
 
-On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.
+On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-pihole-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.
 
 Each item also has the attribute `data-item` with the item's key, for example `data-item="homepageOrdercustomhtml01"`. Use it to aim at one of several items of the same kind.
 
