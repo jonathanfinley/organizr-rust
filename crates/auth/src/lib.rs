@@ -1,4 +1,4 @@
-//! Authentication and authorization for Organizr: passwords, sessions, two-factor, login backends and forward-auth.
+//! Authentication and authorization for Organizr: passwords, sessions, the API key, the second factor, login limits, registration, recovery, the set-up code, OpenID Connect and sealed secrets. The login backends and single sign-on live in `organizr-integrations`, and forward auth in `organizr-api`.
 
 pub mod api_key;
 pub mod external;
