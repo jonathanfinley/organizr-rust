@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { aqiCategory, describe as describeCode, pollenLevel } from './weatherCodes';
+
+// Vitest empties imported style sheets, so the icon font's rules come from the disk.
+const css = readFileSync(resolve(process.cwd(), 'src/icons/weathericon.css'), 'utf8');
+
+const CODES = [
+  0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86,
+  95, 96, 99,
+];
+
+describe('describe', () => {
+  it('names the codes', () => {
+    expect(describeCode(3, true).text).toBe('Overcast');
+    expect(describeCode(99, true).text).toBe('Thunderstorm with heavy hail');
+    expect(describeCode(1234, true)).toEqual({ text: 'Unknown', icon: 'wi-na' });
+  });
+
+  it('uses a night icon at night', () => {
+    expect(describeCode(0, false).icon).toMatch(/^wi-night-/);
+    expect(describeCode(0, true).icon).toMatch(/^wi-day-/);
+  });
+
+  it('only returns icons that the font has', () => {
+    for (const code of [...CODES, -1]) {
+      for (const isDay of [true, false]) {
+        const { icon } = describeCode(code, isDay);
+        expect(css, `${code} ${isDay} ${icon}`).toContain(`.${icon}::before`);
+      }
+    }
+  });
+});
+
+describe('aqiCategory', () => {
+  it('uses the bounds of each scale', () => {
+    expect(aqiCategory('us', 101)).toEqual({ name: 'Unhealthy for Sensitive Groups', level: 3 });
+    expect(aqiCategory('us', 50).name).toBe('Good');
+    expect(aqiCategory('us', 301).name).toBe('Hazardous');
+    expect(aqiCategory('european', 29)).toEqual({ name: 'Fair', level: 2 });
+    expect(aqiCategory('european', 101).name).toBe('Extremely Poor');
+  });
+});
+
+describe('pollenLevel', () => {
+  it('has four levels', () => {
+    expect(pollenLevel(0)).toBe('None');
+    expect(pollenLevel(5)).toBe('Low');
+    expect(pollenLevel(12)).toBe('Moderate');
+    expect(pollenLevel(50)).toBe('High');
+  });
+});

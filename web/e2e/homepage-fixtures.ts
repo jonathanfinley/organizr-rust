@@ -788,47 +788,58 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
         pattern: 'homepage/weather/data',
         normal: {
           content: {
+            place: 'London, United Kingdom',
+            aqiScale: 'european',
             weather: {
-              data: [
-                ['2020-01-05T12:00:00Z', 'Partly cloudy', 7.5],
-                ['2020-01-05T13:00:00Z', 'Cloudy', 8],
-                ['2020-01-05T14:00:00Z', 'Rain', 6],
-              ].map(([time, text, degrees]) => ({
-                datetime: time,
-                weather_text: text,
-                temperature: { value: degrees, units: 'C' },
-                feels_like_temperature: { value: Number(degrees) - 1, units: 'C' },
-                relative_humidity: 61,
-                wind: { speed: { value: 12.4, units: 'km/h' } },
+              units: { temperature: '°C', wind: 'km/h' },
+              now: {
+                time: '12:30',
+                temperature: 7.5,
+                feelsLike: 6.1,
+                humidity: 61,
+                wind: 12.4,
+                code: 2,
+                isDay: true,
+              },
+              hours: [
+                ['13:00', 8, 3],
+                ['14:00', 6, 61],
+                ['15:00', 5, 61],
+              ].map(([time, degrees, code]) => ({
+                time,
+                temperature: degrees,
+                code,
+                isDay: true,
+                precipitation: 30,
+              })),
+              days: ['2020-01-05', '2020-01-06', '2020-01-07'].map((date) => ({
+                date,
+                max: 9,
+                min: 3,
+                code: 3,
+                precipitation: 20,
               })),
             },
             air: {
-              data: {
-                indexes: { baqi: { aqi_display: '67', category: 'Good air quality' } },
-                health_recommendations: { general_population: 'You have no limitations.' },
-              },
+              usAqi: 52,
+              europeanAqi: 28,
+              pm2_5: 6.2,
+              pm10: 11.4,
+              ozone: 60,
+              nitrogenDioxide: 9.8,
             },
-            pollen: {
-              data: [
-                {
-                  types: {
-                    grass: {
-                      display_name: 'Grass',
-                      data_available: true,
-                      index: { category: 'Very Low' },
-                    },
-                    weed: {
-                      display_name: 'Weed',
-                      data_available: false,
-                      index: { category: null },
-                    },
-                  },
-                },
-              ],
-            },
+            pollen: [{ kind: 'grass', value: 4 }],
           },
         },
-        empty: { content: { weather: false, air: false, pollen: false } },
+        empty: {
+          content: {
+            place: 'London, United Kingdom',
+            aqiScale: 'european',
+            weather: false,
+            air: false,
+            pollen: false,
+          },
+        },
       },
     ],
   },

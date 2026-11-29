@@ -1,88 +1,112 @@
 <script lang="ts">
-  // The weather and air item: the weather of the next hours, the air quality and the pollen.
+  // The weather and air item: the weather now, the next hours and days, the air quality and
+  // the pollen, all from Open-Meteo.
   import { itemData } from '../../lib/itemData.svelte';
+  import { aqiCategory, describe, pollenLevel } from './weatherCodes';
 
-  interface Measure {
-    value?: number | null;
-    units?: string | null;
-  }
+  type Value = number | null | undefined;
 
   interface Hour {
-    datetime?: string;
-    weather_text?: string;
-    temperature?: Measure;
-    feels_like_temperature?: Measure;
-    relative_humidity?: number | null;
-    precipitation?: { precipitation_probability?: number | null };
-    wind?: { speed?: Measure };
+    time: string;
+    temperature: Value;
+    code: number;
+    isDay: boolean;
+    precipitation: Value;
   }
 
-  interface AirIndex {
-    display_name?: string;
-    aqi_display?: string;
-    aqi?: number;
-    category?: string;
-    dominant_pollutant?: string;
+  interface Day {
+    date: string;
+    max: Value;
+    min: Value;
+    code: number;
+    precipitation: Value;
   }
 
-  interface PollenKind {
-    display_name?: string;
-    data_available?: boolean;
-    index?: { value?: number | null; category?: string | null };
+  interface Forecast {
+    units: { temperature?: string | null; wind?: string | null };
+    now: {
+      time: string;
+      temperature: Value;
+      feelsLike: Value;
+      humidity: Value;
+      wind: Value;
+      code: number;
+      isDay: boolean;
+    };
+    hours: Hour[];
+    days: Day[];
+  }
+
+  interface Air {
+    usAqi: Value;
+    europeanAqi: Value;
+    pm2_5: Value;
+    pm10: Value;
+    ozone: Value;
+    nitrogenDioxide: Value;
   }
 
   interface Answer {
     content: {
-      weather: false | { data?: Hour[] };
-      air:
-        | false
-        | {
-            data?: {
-              indexes?: Record<string, AirIndex>;
-              health_recommendations?: { general_population?: string };
-            };
-          };
-      pollen: false | { data?: { types?: Record<string, PollenKind> }[] };
+      place?: string;
+      aqiScale: 'us' | 'european';
+      weather: false | Forecast;
+      air: false | Air;
+      pollen: false | { kind: string; value: Value }[];
     };
   }
-
-  /** How many of the next hours are shown. */
-  const HOURS = 8;
 
   let { title }: { title: string } = $props();
 
   const item = itemData<Answer>('homepage/weather/data', 'homepageWeatherAndAirRefresh');
 
   const content = $derived(item.data?.content);
-  const hours = $derived(content?.weather ? (content.weather.data ?? []) : []);
-  const now = $derived(hours[0]);
-  const air = $derived(content?.air ? content.air.data : undefined);
-  const airIndex = $derived(air?.indexes?.baqi ?? Object.values(air?.indexes ?? {})[0]);
-  const pollen = $derived(
-    Object.values((content?.pollen ? content.pollen.data?.[0]?.types : undefined) ?? {}).filter(
-      (kind) => kind.data_available !== false,
-    ),
+  const weather = $derived(content?.weather || undefined);
+  const air = $derived(content?.air || undefined);
+  const pollen = $derived(Array.isArray(content?.pollen) ? content.pollen : undefined);
+  const scale = $derived(content?.aqiScale ?? 'us');
+  const aqi = $derived(air ? (scale === 'european' ? air.europeanAqi : air.usAqi) : undefined);
+  const category = $derived(
+    aqi === null || aqi === undefined ? undefined : aqiCategory(scale, aqi),
   );
-  const nothing = $derived(!now && !airIndex && pollen.length === 0);
+  const nothing = $derived(!weather && !category && !pollen);
+  const pollutants = $derived<[string, Value][]>(
+    air
+      ? [
+          ['PM2.5', air.pm2_5],
+          ['PM10', air.pm10],
+          ['Ozone', air.ozone],
+          ['NO₂', air.nitrogenDioxide],
+        ]
+      : [],
+  );
 
-  function measure(value: Measure | undefined): string {
-    if (value?.value === null || value?.value === undefined) {
-      return '';
-    }
-    return `${Math.round(value.value)} ${value.units ?? ''}`.trim();
+  const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
+
+  /** A number rounded to a whole number, with a unit. Empty when there is no number. */
+  function whole(value: Value, unit?: string | null): string {
+    if (value === null || value === undefined) return '';
+    return `${Math.round(value)} ${unit ?? ''}`.trim();
   }
 
-  /** The hour of a time in the time zone of the browser: "14:00". */
-  function hourOf(time: string | undefined): string {
-    const moment = time ? Date.parse(time) : Number.NaN;
-    if (Number.isNaN(moment)) {
-      return '';
-    }
-    return new Intl.DateTimeFormat('en', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(moment);
+  /** A number with at most one decimal. */
+  function decimal(value: Value): string {
+    if (value === null || value === undefined) return '';
+    return String(Math.round(value * 10) / 10);
+  }
+
+  function percent(value: Value): string {
+    return value === null || value === undefined ? '' : `${Math.round(value)} %`;
+  }
+
+  /** The short name of the weekday of a date "YYYY-MM-DD", read as a calendar date. */
+  function dayName(date: string): string {
+    const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
+    return weekday.format(new Date(year, month - 1, day));
+  }
+
+  function capitalize(text: string): string {
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 </script>
 
@@ -90,77 +114,113 @@
   <div role="alert" class="alert alert-error"><span>Weather: {item.error}</span></div>
 {:else if item.data}
   {#if title}
-    <h2 class="mb-2 text-lg font-semibold">{title}</h2>
+    <h2 class="mb-1 text-lg font-semibold">{title}</h2>
+  {/if}
+  {#if content?.place}
+    <p class="mb-2 text-sm opacity-70">{content.place}</p>
   {/if}
   {#if nothing}
     <p class="text-sm">
-      The weather service gave no data. Look at the place, the API key, and the kinds of data that
-      are switched on.
+      The weather service gave no data. Look at the place and the kinds of data that are switched
+      on.
     </p>
   {/if}
   <div class="grid gap-2 lg:grid-cols-3">
-    {#if now}
+    {#if weather}
+      {@const now = describe(weather.now.code, weather.now.isDay)}
+      {@const units = weather.units}
       <section class="card bg-base-200 lg:col-span-3" aria-label="Weather">
         <div class="card-body gap-2 p-3">
-          <p>
-            <span class="text-2xl font-semibold">{measure(now.temperature)}</span>
-            <span class="ml-2">{now.weather_text ?? ''}</span>
+          <p class="flex items-center gap-3">
+            <span class="oi-weathericon org-weather-icon-large {now.icon}" aria-hidden="true"
+            ></span>
+            <span class="text-2xl font-semibold">
+              {whole(weather.now.temperature, units.temperature)}
+            </span>
+            <span>{now.text}</span>
           </p>
           <dl class="flex flex-wrap gap-x-4 text-sm">
-            {#if measure(now.feels_like_temperature)}
+            {#if whole(weather.now.feelsLike, units.temperature)}
               <div>
                 <dt class="inline">Feels like</dt>
-                <dd class="inline">{measure(now.feels_like_temperature)}</dd>
+                <dd class="inline">{whole(weather.now.feelsLike, units.temperature)}</dd>
               </div>
             {/if}
-            {#if now.relative_humidity !== null && now.relative_humidity !== undefined}
+            {#if percent(weather.now.humidity)}
               <div>
                 <dt class="inline">Humidity</dt>
-                <dd class="inline">{now.relative_humidity} %</dd>
+                <dd class="inline">{percent(weather.now.humidity)}</dd>
               </div>
             {/if}
-            {#if measure(now.wind?.speed)}
+            {#if whole(weather.now.wind, units.wind)}
               <div>
                 <dt class="inline">Wind</dt>
-                <dd class="inline">{measure(now.wind?.speed)}</dd>
+                <dd class="inline">{whole(weather.now.wind, units.wind)}</dd>
               </div>
             {/if}
           </dl>
-          <ul class="flex gap-3 overflow-x-auto text-sm" aria-label="The next hours">
-            {#each hours.slice(1, HOURS + 1) as hour, index (index)}
-              <li class="text-center">
-                <div class="opacity-70">{hourOf(hour.datetime)}</div>
-                <div class="font-medium">{measure(hour.temperature)}</div>
-                <div class="text-xs">{hour.weather_text ?? ''}</div>
+          <h3 class="text-sm font-medium">Next hours</h3>
+          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Next hours">
+            {#each weather.hours as hour, index (index)}
+              <li class="org-weather-cell">
+                <div class="opacity-70">{hour.time}</div>
+                <span
+                  class="oi-weathericon text-xl {describe(hour.code, hour.isDay).icon}"
+                  aria-hidden="true"
+                ></span>
+                <div class="font-medium">{whole(hour.temperature, units.temperature)}</div>
+                <div class="text-xs opacity-70">{percent(hour.precipitation)}</div>
+              </li>
+            {/each}
+          </ul>
+          <h3 class="text-sm font-medium">Next days</h3>
+          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Next days">
+            {#each weather.days as day, index (index)}
+              <li class="org-weather-cell">
+                <div class="opacity-70">{dayName(day.date)}</div>
+                <span
+                  class="oi-weathericon text-xl {describe(day.code, true).icon}"
+                  aria-hidden="true"
+                ></span>
+                <div class="font-medium">{whole(day.max, units.temperature)}</div>
+                <div class="text-xs opacity-70">{whole(day.min, units.temperature)}</div>
               </li>
             {/each}
           </ul>
         </div>
       </section>
     {/if}
-    {#if airIndex}
+    {#if category}
       <section class="card bg-base-200" aria-label="Air quality">
         <div class="card-body gap-1 p-3">
           <h3 class="font-medium">Air quality</h3>
-          <p>
-            <span class="text-2xl font-semibold">{airIndex.aqi_display ?? airIndex.aqi ?? ''}</span>
-            <span class="ml-2">{airIndex.category ?? ''}</span>
+          <p class="flex items-center gap-2">
+            <span class="text-2xl font-semibold">{Math.round(aqi ?? 0)}</span>
+            <span class="badge org-weather-aqi-{category.level}">{category.name}</span>
           </p>
-          {#if air?.health_recommendations?.general_population}
-            <p class="text-sm">{air.health_recommendations.general_population}</p>
-          {/if}
+          <ul class="text-sm">
+            {#each pollutants as [name, value] (name)}
+              {#if decimal(value)}
+                <li>{name} {decimal(value)} µg/m³</li>
+              {/if}
+            {/each}
+          </ul>
         </div>
       </section>
     {/if}
-    {#if pollen.length > 0}
+    {#if pollen}
       <section class="card bg-base-200" aria-label="Pollen">
         <div class="card-body gap-1 p-3">
           <h3 class="font-medium">Pollen</h3>
           <ul class="text-sm">
-            {#each pollen as kind, index (index)}
+            {#each pollen as kind (kind.kind)}
               <li class="flex justify-between gap-2">
-                <span>{kind.display_name ?? ''}</span>
-                <span>{kind.index?.category ?? 'No data'}</span>
+                <span>{capitalize(kind.kind)}</span>
+                <span>
+                  {#if kind.value !== null && kind.value !== undefined}
+                    {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
+                  {/if}
+                </span>
               </li>
             {/each}
           </ul>
@@ -168,4 +228,9 @@
       </section>
     {/if}
   </div>
+  <p class="mt-2 text-xs opacity-70">
+    <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="link">
+      Weather data by Open-Meteo
+    </a>
+  </p>
 {/if}

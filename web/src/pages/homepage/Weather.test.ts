@@ -4,94 +4,118 @@ import { describe, expect, it } from 'vitest';
 import { stubApi } from '../../test-helpers';
 import Weather from './Weather.svelte';
 
-function hour(time: string, text: string, degrees: number) {
-  return {
-    datetime: time,
-    weather_text: text,
-    temperature: { value: degrees, units: 'C' },
-    feels_like_temperature: { value: degrees - 1, units: 'C' },
-    relative_humidity: 61,
-    wind: { speed: { value: 12.4, units: 'km/h' } },
-  };
-}
-
 const WEATHER = {
-  data: [
-    hour('2020-01-05T12:00:00Z', 'Partly cloudy', 7.5),
-    hour('2020-01-05T13:00:00Z', 'Cloudy', 8),
-  ],
+  units: { temperature: '°F', wind: 'mph' },
+  now: {
+    time: '13:30',
+    temperature: 40.6,
+    feelsLike: 37.2,
+    humidity: 61,
+    wind: 12.4,
+    code: 2,
+    isDay: true,
+  },
+  hours: Array.from({ length: 8 }, (_, i) => ({
+    time: `${14 + i}:00`,
+    temperature: 41 + i,
+    code: 61,
+    isDay: true,
+    precipitation: 30,
+  })),
+  days: ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'].map((date) => ({
+    date,
+    max: 45.4,
+    min: 30.2,
+    code: 3,
+    precipitation: 10,
+  })),
 };
 const AIR = {
-  data: {
-    indexes: { baqi: { aqi_display: '67', category: 'Good air quality' } },
-    health_recommendations: { general_population: 'You have no limitations.' },
-  },
+  usAqi: 101.4,
+  europeanAqi: 29,
+  pm2_5: 12.34,
+  pm10: 20,
+  ozone: 55.5,
+  nitrogenDioxide: 8,
 };
-const POLLEN = {
-  data: [
-    {
-      types: {
-        grass: { display_name: 'Grass', data_available: true, index: { category: 'Very Low' } },
-        weed: { display_name: 'Weed', data_available: false, index: { category: null } },
-      },
+
+function answer(content: Record<string, unknown>) {
+  stubApi({
+    'GET homepage/weather/data': {
+      data: { content: { place: 'Berlin, Germany', aqiScale: 'us', ...content } },
     },
-  ],
-};
+  });
+}
 
 describe('Weather', () => {
-  it('shows the weather of this hour and of the next ones, the air and the pollen', async () => {
-    stubApi({
-      'GET homepage/weather/data': {
-        data: { content: { weather: WEATHER, air: AIR, pollen: POLLEN } },
-      },
-    });
+  it('shows the place, the weather now, the hours and the days', async () => {
+    answer({ weather: WEATHER, air: false, pollen: false });
     render(Weather, { title: 'At home' });
 
-    const weather = await screen.findByRole('region', { name: 'Weather' });
-    expect(weather.textContent).toContain('8 C');
-    expect(weather.textContent).toContain('Partly cloudy');
-    expect(weather.textContent).toContain('Feels like 7 C');
-    expect(weather.textContent).toContain('Humidity 61 %');
-    expect(weather.textContent).toContain('Wind 12 km/h');
-    const next = within(weather).getByRole('list', { name: 'The next hours' });
-    expect(within(next).getAllByRole('listitem')).toHaveLength(1);
-    expect(next.textContent).toContain('Cloudy');
-
-    const air = screen.getByRole('region', { name: 'Air quality' });
-    expect(air.textContent).toContain('67');
-    expect(air.textContent).toContain('Good air quality');
-    expect(air.textContent).toContain('You have no limitations.');
-
-    // A kind of pollen without data is left out.
-    const pollen = screen.getByRole('region', { name: 'Pollen' });
-    expect(pollen.textContent).toContain('Grass');
-    expect(pollen.textContent).toContain('Very Low');
-    expect(pollen.textContent).not.toContain('Weed');
+    expect(await screen.findByText('Berlin, Germany')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'At home' })).toBeTruthy();
+    const weather = screen.getByRole('region', { name: 'Weather' });
+    expect(weather.textContent).toContain('41 °F');
+    expect(weather.textContent).toContain('Partly cloudy');
+    expect(weather.textContent).toContain('Feels like 37 °F');
+    expect(weather.textContent).toContain('Humidity 61 %');
+    expect(weather.textContent).toContain('Wind 12 mph');
+    const hours = within(weather).getByRole('list', { name: 'Next hours' });
+    expect(within(hours).getAllByRole('listitem')).toHaveLength(8);
+    expect(hours.textContent).toContain('14:00');
+    expect(hours.textContent).toContain('30 %');
+    const days = within(weather).getByRole('list', { name: 'Next days' });
+    expect(within(days).getAllByRole('listitem')).toHaveLength(5);
+    expect(days.textContent).toContain('Sun');
+    expect(days.textContent).toContain('45 °F');
+    expect(weather.querySelector('.oi-weathericon.wi-day-sunny-overcast')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Pollen' })).toBeNull();
   });
 
-  it('shows only the kinds that the server gave', async () => {
-    stubApi({
-      'GET homepage/weather/data': {
-        data: { content: { weather: false, air: AIR, pollen: false } },
-      },
-    });
-    render(Weather, { title: '' });
-
-    expect(await screen.findByRole('region', { name: 'Air quality' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Weather' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Pollen' })).toBeNull();
+  it('shows the air quality by the scale', async () => {
+    answer({ weather: false, air: AIR, pollen: false });
+    const { unmount } = render(Weather, { title: '' });
+    let air = await screen.findByRole('region', { name: 'Air quality' });
+    expect(air.textContent).toContain('101');
+    expect(air.textContent).toContain('Unhealthy for Sensitive Groups');
+    expect(air.textContent).toContain('PM2.5 12.3 µg/m³');
+    expect(air.textContent).toContain('Ozone 55.5 µg/m³');
+    expect(air.querySelector('.org-weather-aqi-3')).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    unmount();
+
+    answer({ aqiScale: 'european', weather: false, air: AIR, pollen: false });
+    render(Weather, { title: '' });
+    air = await screen.findByRole('region', { name: 'Air quality' });
+    expect(air.textContent).toContain('Fair');
+    expect(air.querySelector('.org-weather-aqi-2')).toBeTruthy();
+  });
+
+  it('shows the pollen when the check found some', async () => {
+    answer({ weather: false, air: false, pollen: [{ kind: 'grass', value: 12 }] });
+    render(Weather, { title: '' });
+    const pollen = await screen.findByRole('region', { name: 'Pollen' });
+    expect(pollen.textContent).toContain('Grass');
+    expect(pollen.textContent).toContain('12 grains/m³');
+    expect(pollen.textContent).toContain('Moderate');
+  });
+
+  it('links to the data provider', async () => {
+    answer({ weather: WEATHER, air: false, pollen: false });
+    render(Weather, { title: '' });
+    const link = await screen.findByRole('link', { name: 'Weather data by Open-Meteo' });
+    expect(link.getAttribute('href')).toBe('https://open-meteo.com/');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener');
   });
 
   it('says so when the service gave nothing', async () => {
-    stubApi({
-      'GET homepage/weather/data': {
-        data: { content: { weather: false, air: false, pollen: false } },
-      },
-    });
+    answer({ weather: false, air: false, pollen: false });
     render(Weather, { title: '' });
-
-    expect(await screen.findByText(/The weather service gave no data/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'The weather service gave no data. Look at the place and the kinds of data that are switched on.',
+      ),
+    ).toBeTruthy();
   });
 });

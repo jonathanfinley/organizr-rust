@@ -429,6 +429,12 @@ describe('the modern CSS', () => {
       'org-netdata-units',
       'org-netdata-limits',
       'org-netdata-error',
+      // The parts of the weather item: theme colors on both layouts. `org-weather-aqi-<level>`
+      // is built from a variable.
+      'org-weather-icon-large',
+      'org-weather-row',
+      'org-weather-cell',
+      'org-weather-aqi',
       // Only where the darkened copies of an album cover sit; the frame is the same.
       'org-poster-shade-top',
       'org-poster-shade-bottom',
