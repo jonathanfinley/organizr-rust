@@ -14,10 +14,12 @@
   interface Props {
     /** The API route of the search. */
     path: string;
+    /** The id of the input, for the label that the form draws. */
+    id?: string;
     onpick: (place: Place) => void;
   }
 
-  let { path, onpick }: Props = $props();
+  let { path, id, onpick }: Props = $props();
 
   let query = $state('');
   let busy = $state(false);
@@ -50,7 +52,7 @@
 <div class="flex flex-wrap items-center gap-3">
   <input
     class="org-form-control min-w-0 flex-1"
-    aria-label="Find a Place"
+    {id}
     placeholder="City or postcode"
     bind:value={query}
     onkeydown={(event) => {

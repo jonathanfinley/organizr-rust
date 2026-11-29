@@ -64,7 +64,8 @@
   const weather = $derived(content?.weather || undefined);
   const air = $derived(content?.air || undefined);
   const pollen = $derived(Array.isArray(content?.pollen) ? content.pollen : undefined);
-  const scale = $derived(content?.aqiScale ?? 'us');
+  const noPollen = $derived(!!pollen && pollen.every((kind) => kind.value === 0));
+  const scale = $derived<'us' | 'european'>(content?.aqiScale === 'european' ? 'european' : 'us');
   const aqi = $derived(air ? (scale === 'european' ? air.europeanAqi : air.usAqi) : undefined);
   const category = $derived(
     aqi === null || aqi === undefined ? undefined : aqiCategory(scale, aqi),
@@ -177,11 +178,11 @@
               </li>
             {/each}
           </ul>
-          <h3 class="text-sm font-medium">Next days</h3>
-          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Next days">
+          <h3 class="text-sm font-medium">Days</h3>
+          <ul class="org-weather-row flex gap-3 overflow-x-auto text-sm" aria-label="Days">
             {#each weather.days as day, index (index)}
               <li class="org-weather-cell">
-                <div class="opacity-70">{dayName(day.date)}</div>
+                <div class="opacity-70">{index === 0 ? 'Today' : dayName(day.date)}</div>
                 <span
                   class="oi-weathericon text-xl {describe(day.code, true).icon}"
                   aria-hidden="true"
@@ -218,18 +219,22 @@
       <section class="card bg-base-200" aria-label="Pollen">
         <div class="card-body gap-1 p-3">
           <h3 class="font-medium">Pollen</h3>
-          <ul class="text-sm">
-            {#each pollen as kind (kind.kind)}
-              <li class="flex justify-between gap-2">
-                <span>{capitalize(kind.kind)}</span>
-                <span>
-                  {#if kind.value !== null && kind.value !== undefined}
-                    {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
-                  {/if}
-                </span>
-              </li>
-            {/each}
-          </ul>
+          {#if noPollen}
+            <p class="text-sm">No pollen in the air now</p>
+          {:else}
+            <ul class="text-sm">
+              {#each pollen as kind (kind.kind)}
+                <li class="flex justify-between gap-2">
+                  <span>{capitalize(kind.kind)}</span>
+                  <span>
+                    {#if kind.value !== null && kind.value !== undefined}
+                      {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
+                    {/if}
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
         </div>
       </section>
     {/if}

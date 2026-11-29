@@ -38,8 +38,12 @@ pub async fn coordinates(
         return Err(Refusal::unprocessable("Query was not supplied"));
     }
     let query = data.text("query").unwrap_or_default();
+    let query = query.trim();
+    if query.is_empty() {
+        return Err(Refusal::unprocessable("Query was not supplied"));
+    }
     let http = state.outbound().ok_or_else(no_requests)?;
-    let places = weather::search(http, state.open_meteo(), &query)
+    let places = weather::search(http, state.open_meteo(), query)
         .await
         .map_err(|error| {
             tracing::warn!(%error, "the place search cannot be reached");

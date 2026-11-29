@@ -16,6 +16,8 @@ const CODES = [
 describe('describe', () => {
   it('names the codes', () => {
     expect(describeCode(3, true).text).toBe('Overcast');
+    expect(describeCode(3, true).icon).toBe('wi-cloudy');
+    expect(describeCode(3, false).icon).toBe('wi-cloudy');
     expect(describeCode(99, true).text).toBe('Thunderstorm with heavy hail');
     expect(describeCode(1234, true)).toEqual({ text: 'Unknown', icon: 'wi-na' });
   });

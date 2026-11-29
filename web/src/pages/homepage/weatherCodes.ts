@@ -11,7 +11,7 @@ const KINDS: Record<number, Kind> = {
   0: { text: 'Clear sky', day: 'wi-day-sunny', night: 'wi-night-clear' },
   1: { text: 'Mainly clear', day: 'wi-day-sunny-overcast', night: 'wi-night-partly-cloudy' },
   2: { text: 'Partly cloudy', day: 'wi-day-sunny-overcast', night: 'wi-night-partly-cloudy' },
-  3: { text: 'Overcast', day: 'wi-day-cloudy', night: 'wi-night-cloudy' },
+  3: { text: 'Overcast', day: 'wi-cloudy', night: 'wi-cloudy' },
   45: { text: 'Fog', day: 'wi-day-fog', night: 'wi-night-fog' },
   48: { text: 'Rime fog', day: 'wi-day-fog', night: 'wi-night-fog' },
   51: { text: 'Light drizzle', day: 'wi-day-sprinkle', night: 'wi-night-sprinkle' },

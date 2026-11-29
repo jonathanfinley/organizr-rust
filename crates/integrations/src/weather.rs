@@ -309,7 +309,7 @@ pub fn read_forecast(body: &Value) -> Value {
     json!({
         "units": {
             "temperature": at(body, &["current_units", "temperature_2m"]),
-            "wind": at(body, &["current_units", "wind_speed_10m"]),
+            "wind": wind_unit(at(body, &["current_units", "wind_speed_10m"])),
         },
         "now": {
             "time": time_of_day(&at(current, &["time"])),
@@ -323,6 +323,14 @@ pub fn read_forecast(body: &Value) -> Value {
         "hours": hours,
         "days": days,
     })
+}
+
+/// The unit of the wind speed. For `wind_speed_unit=mph`, Open-Meteo says `mp/h`.
+fn wind_unit(unit: Value) -> Value {
+    match unit.as_str() {
+        Some("mp/h") => Value::from("mph"),
+        _ => unit,
+    }
 }
 
 /// The hour of a time like `2026-11-29T14:00`, as `14:00`. Other values stay as they are.
@@ -427,6 +435,8 @@ mod tests {
         assert_eq!(hours[0]["time"], "14:00");
         assert_eq!(hours[0]["temperature"], 2.0);
         assert_eq!(read["units"]["temperature"], "°F");
+        assert_eq!(read["units"]["wind"], "mph");
+        assert_eq!(wind_unit(json!("km/h")), "km/h");
         assert_eq!(read["now"]["isDay"], true);
         assert_eq!(read["days"][0]["max"], 55.0);
         assert_eq!(read_forecast(&json!({}))["hours"], json!([]));

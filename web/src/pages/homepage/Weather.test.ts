@@ -64,9 +64,11 @@ describe('Weather', () => {
     expect(within(hours).getAllByRole('listitem')).toHaveLength(8);
     expect(hours.textContent).toContain('14:00');
     expect(hours.textContent).toContain('30 %');
-    const days = within(weather).getByRole('list', { name: 'Next days' });
+    const days = within(weather).getByRole('list', { name: 'Days' });
     expect(within(days).getAllByRole('listitem')).toHaveLength(5);
-    expect(days.textContent).toContain('Sun');
+    expect(days.textContent).toContain('Today');
+    expect(days.textContent).toContain('Mon');
+    expect(days.textContent).not.toContain('Sun');
     expect(days.textContent).toContain('45 °F');
     expect(weather.querySelector('.oi-weathericon.wi-day-sunny-overcast')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Pollen' })).toBeNull();
@@ -111,6 +113,28 @@ describe('Weather', () => {
     expect(pollen.textContent).toContain('Grass');
     expect(pollen.textContent).toContain('12 grains/m³');
     expect(pollen.textContent).toContain('Moderate');
+  });
+
+  it('says so when every pollen count is zero', async () => {
+    answer({
+      weather: false,
+      air: false,
+      pollen: [
+        { kind: 'grass', value: 0 },
+        { kind: 'birch', value: 0 },
+      ],
+    });
+    render(Weather, { title: '' });
+    const pollen = await screen.findByRole('region', { name: 'Pollen' });
+    expect(pollen.textContent).toContain('No pollen in the air now');
+    expect(within(pollen).queryByRole('list')).toBeNull();
+  });
+
+  it('uses the US scale when the scale is unknown', async () => {
+    answer({ aqiScale: '', weather: false, air: AIR, pollen: false });
+    render(Weather, { title: '' });
+    const air = await screen.findByRole('region', { name: 'Air quality' });
+    expect(air.textContent).toContain('Unhealthy for Sensitive Groups');
   });
 
   it('links to the data provider', async () => {

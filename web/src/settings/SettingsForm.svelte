@@ -662,8 +662,9 @@
       <p>{entry.body}</p>
     </div>
   {:else if entry.kind === 'place-search'}
-    <span class="org-form-label">{entry.label}</span>
+    <label class="org-form-label" for="place-search-{entry.path}">{entry.label}</label>
     <PlaceSearch
+      id="place-search-{entry.path}"
       path={entry.path}
       onpick={(place) => {
         form[entry.latitude] = String(place.latitude);

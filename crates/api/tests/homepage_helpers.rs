@@ -39,7 +39,12 @@ async fn the_search_is_for_an_admin_and_needs_a_query() {
         let answer = call(&app, As::User(&user), "POST", COORDINATES, query).await;
         assert_eq!(answer.status, StatusCode::UNAUTHORIZED);
 
-        for none in [json!({}), json!({"query": ""}), json!({"query": null})] {
+        for none in [
+            json!({}),
+            json!({"query": ""}),
+            json!({"query": null}),
+            json!({"query": "   "}),
+        ] {
             let answer = call(&app, As::Admin, "POST", COORDINATES, Some(none)).await;
             assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY);
             assert_eq!(answer.message(), json!("Query was not supplied"));

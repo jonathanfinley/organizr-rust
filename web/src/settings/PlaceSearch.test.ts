@@ -23,7 +23,7 @@ describe('PlaceSearch', () => {
     const onpick = vi.fn();
     render(PlaceSearch, { path: 'homepage/weather/coordinates', onpick });
 
-    const box = screen.getByLabelText('Find a Place');
+    const box = screen.getByPlaceholderText('City or postcode');
     await fireEvent.input(box, { target: { value: 'Springfield' } });
     await fireEvent.keyDown(box, { key: 'Enter' });
 
@@ -45,7 +45,9 @@ describe('PlaceSearch', () => {
     stubApi({ 'POST homepage/weather/coordinates': { data: PLACES } });
     render(PlaceSearch, { path: 'homepage/weather/coordinates', onpick: vi.fn() });
 
-    await fireEvent.input(screen.getByLabelText('Find a Place'), { target: { value: 'Spring' } });
+    await fireEvent.input(screen.getByPlaceholderText('City or postcode'), {
+      target: { value: 'Spring' },
+    });
     await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByRole('button', { name: FIRST.label })).toBeInTheDocument();
@@ -55,7 +57,9 @@ describe('PlaceSearch', () => {
     stubApi({ 'POST homepage/weather/coordinates': { data: [] } });
     render(PlaceSearch, { path: 'homepage/weather/coordinates', onpick: vi.fn() });
 
-    await fireEvent.input(screen.getByLabelText('Find a Place'), { target: { value: 'Nowhere' } });
+    await fireEvent.input(screen.getByPlaceholderText('City or postcode'), {
+      target: { value: 'Nowhere' },
+    });
     await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByText('No places found')).toBeInTheDocument();
@@ -70,7 +74,9 @@ describe('PlaceSearch', () => {
     });
     render(PlaceSearch, { path: 'homepage/weather/coordinates', onpick: vi.fn() });
 
-    await fireEvent.input(screen.getByLabelText('Find a Place'), { target: { value: 'Rome' } });
+    await fireEvent.input(screen.getByPlaceholderText('City or postcode'), {
+      target: { value: 'Rome' },
+    });
     await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

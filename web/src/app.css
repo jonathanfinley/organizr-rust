@@ -3416,49 +3416,6 @@
     text-align: center;
   }
 
-  .org-weather-aqi-1,
-  .org-weather-aqi-2,
-  .org-weather-aqi-3,
-  .org-weather-aqi-4,
-  .org-weather-aqi-5,
-  .org-weather-aqi-6 {
-    border-color: transparent;
-    height: auto;
-    padding-block: 0.125rem;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .org-weather-aqi-1 {
-    background-color: var(--color-success);
-    color: var(--color-success-content);
-  }
-
-  .org-weather-aqi-2 {
-    background-color: color-mix(in oklab, var(--color-success) 55%, var(--color-warning));
-    color: var(--color-success-content);
-  }
-
-  .org-weather-aqi-3 {
-    background-color: var(--color-warning);
-    color: var(--color-warning-content);
-  }
-
-  .org-weather-aqi-4 {
-    background-color: color-mix(in oklab, var(--color-warning) 55%, var(--color-error));
-    color: var(--color-warning-content);
-  }
-
-  .org-weather-aqi-5 {
-    background-color: var(--color-error);
-    color: var(--color-error-content);
-  }
-
-  .org-weather-aqi-6 {
-    background-color: color-mix(in oklab, var(--color-error) 45%, #3b0764);
-    color: #fff;
-  }
-
   /*
    * The Netdata item, drawn like the gauges of the Netdata dashboard: one centered row of
    * rings, gauges and numbers that wraps, the title above each and the value inside. The
@@ -4014,4 +3971,50 @@
 .org-save-ready {
   outline: 2px solid var(--color-warning);
   outline-offset: 3px;
+}
+
+/* The badge of the air quality index of the weather item. Outside the layers, because the
+   layer of daisyUI comes after the layers of the app and gives every badge its own
+   background. */
+.org-weather-aqi-1,
+.org-weather-aqi-2,
+.org-weather-aqi-3,
+.org-weather-aqi-4,
+.org-weather-aqi-5,
+.org-weather-aqi-6 {
+  border-color: transparent;
+  height: auto;
+  padding-block: 0.125rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.org-weather-aqi-1 {
+  background-color: var(--color-success);
+  color: var(--color-success-content);
+}
+
+.org-weather-aqi-2 {
+  background-color: color-mix(in oklab, var(--color-success) 55%, var(--color-warning));
+  color: var(--color-success-content);
+}
+
+.org-weather-aqi-3 {
+  background-color: var(--color-warning);
+  color: var(--color-warning-content);
+}
+
+.org-weather-aqi-4 {
+  background-color: color-mix(in oklab, var(--color-warning) 55%, var(--color-error));
+  color: var(--color-warning-content);
+}
+
+.org-weather-aqi-5 {
+  background-color: var(--color-error);
+  color: var(--color-error-content);
+}
+
+.org-weather-aqi-6 {
+  background-color: color-mix(in oklab, var(--color-error) 45%, #3b0764);
+  color: #fff;
 }

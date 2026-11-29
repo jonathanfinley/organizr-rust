@@ -54,7 +54,7 @@ export const WEATHER_AIR: HomepageItemForm = {
             key: 'homepageWeatherAndAirPlace',
             kind: 'text',
             label: 'Place Name',
-            help: 'Shown on the card. The search fills it in.',
+            help: 'Shown on the card. The search fills it in; change it when you type coordinates by hand.',
           },
         ],
       },
