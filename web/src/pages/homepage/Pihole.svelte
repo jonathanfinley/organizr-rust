@@ -1,12 +1,25 @@
 <script lang="ts">
   // The Pi-hole item: how many requests each install got in the last 24 hours, how many
-  // it blocked, how many domains its blocklists hold, and the domains it blocked most.
-  // The tiles look like those of the AdGuard Home item and of PHP Organizr.
+  // it blocked, how many domains its blocklists hold, and its top 5 of blocked domains,
+  // clients by blocked queries, permitted domains and clients by all queries. The tiles
+  // look like those of the AdGuard Home item and of PHP Organizr.
   import { itemData } from '../../lib/itemData.svelte';
   import { grouped, numberOf } from '../../lib/monitors';
 
-  interface Blocked {
+  interface Domain {
     domain: string;
+    count: number;
+  }
+
+  interface Client {
+    /** The host name of the client, or its address when Pi-hole knows no name. */
+    client: string;
+    count: number;
+  }
+
+  /** One entry of a top list, as the item shows it. */
+  interface Entry {
+    name: string;
     count: number;
   }
 
@@ -16,7 +29,10 @@
     percent_blocked?: number;
     /** The number of domains on the blocklists. */
     domains_being_blocked?: number;
-    top_blocked?: Blocked[];
+    top_blocked?: Domain[];
+    top_clients_blocked?: Client[];
+    top_permitted?: Domain[];
+    top_clients?: Client[];
   }
 
   interface Answer {
@@ -33,11 +49,43 @@
     percent: number;
     /** The number of domains on the blocklists, or `null` when Pi-hole sent none. */
     listed: number | null;
-    top: Blocked[];
+    /** The four top lists, in the order of [`LISTS`]. */
+    tops: Entry[][];
   }
 
-  /** How many of the most blocked domains are listed. */
+  /** How many entries each top list shows. */
   const TOP = 5;
+
+  /** The four top lists, in the order the item shows them. */
+  const LISTS: { title: string; of: (statistics: Statistics) => Entry[] }[] = [
+    { title: 'Top Blocked Domains', of: (statistics) => domains(statistics.top_blocked) },
+    {
+      title: 'Top Clients (Blocked)',
+      of: (statistics) => clients(statistics.top_clients_blocked),
+    },
+    { title: 'Top Permitted Domains', of: (statistics) => domains(statistics.top_permitted) },
+    { title: 'Top Clients (Total)', of: (statistics) => clients(statistics.top_clients) },
+  ];
+
+  function domains(list: Domain[] | undefined): Entry[] {
+    return (list ?? []).map(({ domain, count }) => ({ name: domain, count }));
+  }
+
+  function clients(list: Client[] | undefined): Entry[] {
+    return (list ?? []).map(({ client, count }) => ({ name: client, count }));
+  }
+
+  /** The entries of several installs in one list: the counts of a name add up. */
+  function merged(lists: Entry[][]): Entry[] {
+    const counts: Record<string, number> = {};
+    for (const { name, count } of lists.flat()) {
+      counts[name] = (counts[name] ?? 0) + count;
+    }
+    return Object.entries(counts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((one, other) => other.count - one.count)
+      .slice(0, TOP);
+  }
 
   const item = itemData<Answer>('homepage/pihole/stats', 'homepagePiholeRefresh');
 
@@ -52,7 +100,7 @@
         blocked: numberOf(statistics.sum_blocked) ?? 0,
         percent: numberOf(statistics.percent_blocked) ?? 0,
         listed: numberOf(statistics.domains_being_blocked),
-        top: (statistics.top_blocked ?? []).slice(0, TOP),
+        tops: LISTS.map((list) => list.of(statistics).slice(0, TOP)),
       }));
     if (!item.data?.options.combine || installs.length < 2) {
       return installs;
@@ -63,10 +111,6 @@
     const blocked = sum((row) => row.blocked);
     // Installs usually share their blocklists, so the largest list stands for all.
     const lists = installs.map((row) => row.listed).filter((listed) => listed !== null);
-    const counts: Record<string, number> = {};
-    for (const { domain, count } of installs.flatMap((row) => row.top)) {
-      counts[domain] = (counts[domain] ?? 0) + count;
-    }
     return [
       {
         name: 'All installs',
@@ -74,10 +118,7 @@
         blocked,
         percent: queries > 0 ? (blocked / queries) * 100 : 0,
         listed: lists.length > 0 ? Math.max(...lists) : null,
-        top: Object.entries(counts)
-          .map(([domain, count]) => ({ domain, count }))
-          .sort((one, other) => other.count - one.count)
-          .slice(0, TOP),
+        tops: LISTS.map((_list, index) => merged(installs.map((row) => row.tops[index] ?? []))),
       },
     ];
   });
@@ -146,19 +187,29 @@
           </div>
         {/each}
       </div>
-      {#if row.top.length > 0}
-        <div class="mt-2.5 rounded-box bg-base-200 p-3 sm:max-w-md">
-          <h4 class="mb-1 text-sm font-medium">Top Blocked Domains</h4>
-          <ol class="text-sm">
-            {#each row.top as entry (entry.domain)}
-              <li class="flex justify-between gap-4">
-                <span class="truncate" title={entry.domain}>{entry.domain}</span>
-                <span class="shrink-0 tabular-nums opacity-70">{grouped(entry.count)}</span>
-              </li>
-            {/each}
-          </ol>
-        </div>
-      {/if}
+      <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        {#each LISTS as list, index (list.title)}
+          {@const entries = row.tops[index] ?? []}
+          <section
+            class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3"
+            aria-label={list.title}
+          >
+            <h4 class="mb-1 text-sm font-medium">{list.title}</h4>
+            {#if entries.length > 0}
+              <ol class="text-sm">
+                {#each entries as entry (entry.name)}
+                  <li class="flex justify-between gap-4">
+                    <span class="truncate" title={entry.name}>{entry.name}</span>
+                    <span class="shrink-0 tabular-nums opacity-70">{grouped(entry.count)}</span>
+                  </li>
+                {/each}
+              </ol>
+            {:else}
+              <p class="text-sm opacity-70">None in the last 24 hours</p>
+            {/if}
+          </section>
+        {/each}
+      </div>
     </section>
   {/each}
 {/if}

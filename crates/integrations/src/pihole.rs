@@ -153,8 +153,9 @@ async fn remove_older_sessions(http: &Outbound, base: &str, sid: &str) -> Result
 
 /// The statistics of each install, by the address of its API (see [`api_base`]): the
 /// queries and the blocked queries of the last 24 hours, the share that was blocked, the
-/// clients, the number of domains on the blocklists, and the 5 most blocked domains with
-/// their counts. An install that refused the password has an empty object.
+/// clients, the number of domains on the blocklists, and the top 5 of the blocked
+/// domains, the permitted domains, the clients by blocked queries and the clients by all
+/// queries, with their counts. An install that refused the password has an empty object.
 ///
 /// Fails when an install has no password, or cannot be reached; the text names the host
 /// of an install without a password, and no address otherwise.
@@ -175,21 +176,80 @@ pub async fn statistics(
             all.insert(base.to_owned(), json!({}));
             continue;
         };
-        let url = format!("{base}/api/stats/summary");
-        let summary = send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await;
-        let url = format!("{base}/api/stats/top_domains?blocked=true&count={DOMAIN_COUNT}");
-        let top = send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await;
+        let ask = async |path: &str| {
+            let url = format!("{base}/api/stats/{path}");
+            send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await
+        };
+        let summary = ask("summary").await;
+        let blocked = ask(&format!("top_domains?blocked=true&count={DOMAIN_COUNT}")).await;
+        let permitted = ask(&format!("top_domains?blocked=false&count={DOMAIN_COUNT}")).await;
+        let clients_blocked = ask(&format!("top_clients?blocked=true&count={DOMAIN_COUNT}")).await;
+        let clients = ask(&format!("top_clients?blocked=false&count={DOMAIN_COUNT}")).await;
         log_out(http, base, &sid).await;
-        let summary = summary?.unwrap_or(Value::Null);
-        let top = top?.unwrap_or(Value::Null);
-        all.insert(base.to_owned(), read_statistics(&summary, &top));
+        let tops = Tops {
+            blocked: blocked?.unwrap_or(Value::Null),
+            permitted: permitted?.unwrap_or(Value::Null),
+            clients_blocked: clients_blocked?.unwrap_or(Value::Null),
+            clients: clients?.unwrap_or(Value::Null),
+        };
+        all.insert(
+            base.to_owned(),
+            read_statistics(&summary?.unwrap_or(Value::Null), &tops),
+        );
     }
     Ok(all)
 }
 
-/// The statistics of one install from the live summary and the most blocked domains of
+/// The answers of Pi-hole 6 to its four top lists.
+pub struct Tops {
+    /// The most blocked domains.
+    pub blocked: Value,
+    /// The most asked domains that were not blocked.
+    pub permitted: Value,
+    /// The clients with the most blocked queries.
+    pub clients_blocked: Value,
+    /// The clients with the most queries.
+    pub clients: Value,
+}
+
+/// The `domain` and `count` of each entry of a top list of domains.
+fn read_domains(answer: &Value) -> Value {
+    answer
+        .get("domains")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let domain = entry.get("domain").and_then(Value::as_str)?;
+            let count = entry.get("count").and_then(Value::as_u64).unwrap_or(0);
+            Some(json!({ "domain": domain, "count": count }))
+        })
+        .collect()
+}
+
+/// The `client` and `count` of each entry of a top list of clients. A client is named
+/// by its host name, or by its address when Pi-hole knows no name.
+fn read_clients(answer: &Value) -> Value {
+    answer
+        .get("clients")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|name| !name.is_empty());
+            let client = name.or_else(|| entry.get("ip").and_then(Value::as_str))?;
+            let count = entry.get("count").and_then(Value::as_u64).unwrap_or(0);
+            Some(json!({ "client": client, "count": count }))
+        })
+        .collect()
+}
+
+/// The statistics of one install from the live summary and the four top lists of
 /// Pi-hole 6. A number that Pi-hole did not send is left out.
-pub fn read_statistics(summary: &Value, top: &Value) -> Value {
+pub fn read_statistics(summary: &Value, tops: &Tops) -> Value {
     let mut stats = Map::new();
     for (name, pointer) in [
         ("sum_queries", "/queries/total"),
@@ -202,18 +262,13 @@ pub fn read_statistics(summary: &Value, top: &Value) -> Value {
             stats.insert(name.to_owned(), number.clone());
         }
     }
-    let domains: Vec<Value> = top
-        .get("domains")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| {
-            let domain = entry.get("domain").and_then(Value::as_str)?;
-            let count = entry.get("count").and_then(Value::as_u64).unwrap_or(0);
-            Some(json!({ "domain": domain, "count": count }))
-        })
-        .collect();
-    stats.insert("top_blocked".to_owned(), Value::Array(domains));
+    stats.insert("top_blocked".to_owned(), read_domains(&tops.blocked));
+    stats.insert("top_permitted".to_owned(), read_domains(&tops.permitted));
+    stats.insert(
+        "top_clients_blocked".to_owned(),
+        read_clients(&tops.clients_blocked),
+    );
+    stats.insert("top_clients".to_owned(), read_clients(&tops.clients));
     Value::Object(stats)
 }
 
@@ -221,7 +276,7 @@ pub fn read_statistics(summary: &Value, top: &Value) -> Value {
 mod tests {
     use serde_json::json;
 
-    use super::{api_base, host_of, installs, read_statistics};
+    use super::{Tops, api_base, host_of, installs, read_statistics};
 
     #[test]
     fn the_api_is_at_the_root_also_for_an_address_of_pi_hole_5() {
@@ -247,9 +302,20 @@ mod tests {
             "clients": {"active": 9, "total": 14},
             "gravity": {"domains_being_blocked": 120_000, "last_update": 1},
         });
-        let top = json!({"domains": [{"domain": "ads.example.com", "count": 50}]});
+        let tops = Tops {
+            blocked: json!({"domains": [{"domain": "ads.example.com", "count": 50}]}),
+            permitted: json!({"domains": [{"domain": "example.com", "count": 400}]}),
+            clients_blocked: json!({"clients": [
+                {"name": "laptop.lan", "ip": "192.0.2.10", "count": 30},
+            ]}),
+            // A client without a name is named by its address.
+            clients: json!({"clients": [
+                {"name": "laptop.lan", "ip": "192.0.2.10", "count": 900},
+                {"name": "", "ip": "192.0.2.11", "count": 12},
+            ]}),
+        };
         assert_eq!(
-            read_statistics(&summary, &top),
+            read_statistics(&summary, &tops),
             json!({
                 "sum_queries": 281_670,
                 "sum_blocked": 10_908,
@@ -257,11 +323,28 @@ mod tests {
                 "total_clients": 14,
                 "domains_being_blocked": 120_000,
                 "top_blocked": [{"domain": "ads.example.com", "count": 50}],
+                "top_permitted": [{"domain": "example.com", "count": 400}],
+                "top_clients_blocked": [{"client": "laptop.lan", "count": 30}],
+                "top_clients": [
+                    {"client": "laptop.lan", "count": 900},
+                    {"client": "192.0.2.11", "count": 12},
+                ],
             })
         );
+        let none = Tops {
+            blocked: json!(null),
+            permitted: json!(null),
+            clients_blocked: json!(null),
+            clients: json!(null),
+        };
         assert_eq!(
-            read_statistics(&json!(null), &json!(null)),
-            json!({"top_blocked": []})
+            read_statistics(&json!(null), &none),
+            json!({
+                "top_blocked": [],
+                "top_permitted": [],
+                "top_clients_blocked": [],
+                "top_clients": [],
+            })
         );
     }
 

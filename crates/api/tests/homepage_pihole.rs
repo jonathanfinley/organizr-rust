@@ -53,11 +53,33 @@ async fn statistics_of_each_install_come_by_its_address() {
                 {"domain": "tracker.example.net", "count": 20},
             ])
         );
+        assert_eq!(
+            one["top_permitted"],
+            json!([
+                {"domain": "example.com", "count": 400},
+                {"domain": "wikipedia.org", "count": 120},
+            ])
+        );
+        // A client without a name is named by its address.
+        assert_eq!(
+            one["top_clients_blocked"],
+            json!([
+                {"client": "laptop.lan", "count": 30},
+                {"client": "192.0.2.11", "count": 12},
+            ])
+        );
+        assert_eq!(
+            one["top_clients"],
+            json!([
+                {"client": "laptop.lan", "count": 900},
+                {"client": "phone.lan", "count": 500},
+            ])
+        );
         assert_eq!(data["data"][second.url()]["sum_queries"], json!(12000));
         assert_eq!(data["options"], json!({"combine": true, "title": true}));
 
         // The login with the password, then the older session of Organizr is removed,
-        // then the live summary and the 5 most blocked domains are asked with the
+        // then the live summary and the four top lists are asked with the
         // session, and then Organizr logs out. A session of an app password may not
         // remove other sessions, so without the logout each refresh would keep one.
         let seen = first.seen();
@@ -78,6 +100,9 @@ async fn statistics_of_each_install_come_by_its_address() {
                 ("DELETE", "/api/auth/session/1"),
                 ("GET", "/api/stats/summary"),
                 ("GET", "/api/stats/top_domains"),
+                ("GET", "/api/stats/top_domains"),
+                ("GET", "/api/stats/top_clients"),
+                ("GET", "/api/stats/top_clients"),
                 ("DELETE", "/api/auth"),
             ]
         );
@@ -85,7 +110,10 @@ async fn statistics_of_each_install_come_by_its_address() {
         assert_eq!(seen[0].header("user-agent"), Some("Organizr"));
         assert_eq!(seen[3].header("sid"), Some(PIHOLE_SID));
         assert_eq!(seen[4].path, "/api/stats/top_domains?blocked=true&count=5");
-        assert_eq!(seen[5].header("sid"), Some(PIHOLE_SID));
+        assert_eq!(seen[5].path, "/api/stats/top_domains?blocked=false&count=5");
+        assert_eq!(seen[6].path, "/api/stats/top_clients?blocked=true&count=5");
+        assert_eq!(seen[7].path, "/api/stats/top_clients?blocked=false&count=5");
+        assert_eq!(seen[8].header("sid"), Some(PIHOLE_SID));
 
         // A password that Pi-hole refuses gives no numbers, and no further request.
         let app = installed_app_with(database, &settings("wrong,wrong"));

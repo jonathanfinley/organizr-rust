@@ -762,6 +762,12 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
                 { domain: 'ads.invalid', count: 50 },
                 { domain: 'tracker.invalid', count: 20 },
               ],
+              top_clients_blocked: [
+                { client: 'laptop.invalid', count: 30 },
+                { client: '192.0.2.11', count: 12 },
+              ],
+              top_permitted: [{ domain: 'example.invalid', count: 400 }],
+              top_clients: [{ client: 'laptop.invalid', count: 900 }],
             },
             'https://pihole-two.invalid': {
               sum_queries: 8000,
@@ -773,6 +779,9 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
                 { domain: 'ads.invalid', count: 30 },
                 { domain: 'metrics.invalid', count: 25 },
               ],
+              top_clients_blocked: [{ client: 'tv.invalid', count: 40 }],
+              top_permitted: [{ domain: 'example.invalid', count: 100 }],
+              top_clients: [{ client: 'tv.invalid', count: 300 }],
             },
           },
           options: { combine: false, title: true },

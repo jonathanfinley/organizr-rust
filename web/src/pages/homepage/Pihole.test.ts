@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { stubApi } from '../../test-helpers';
 import Pihole from './Pihole.svelte';
 
+/** The entries of the top list `title` in `install`, as their text. */
+function entries(install: HTMLElement, title: string): (string | undefined)[] {
+  const panel = within(install).getByRole('region', { name: title });
+  return within(panel)
+    .queryAllByRole('listitem')
+    .map((entry) => entry.textContent?.replace(/\s+/g, ' ').trim());
+}
+
 const FIRST = {
   sum_queries: 12000,
   sum_blocked: 3000,
@@ -13,6 +21,15 @@ const FIRST = {
   top_blocked: [
     { domain: 'ads.example.com', count: 50 },
     { domain: 'tracker.example.net', count: 20 },
+  ],
+  top_clients_blocked: [
+    { client: 'laptop.lan', count: 30 },
+    { client: '192.0.2.11', count: 12 },
+  ],
+  top_permitted: [{ domain: 'example.com', count: 400 }],
+  top_clients: [
+    { client: 'laptop.lan', count: 900 },
+    { client: 'phone.lan', count: 500 },
   ],
 };
 const SECOND = {
@@ -24,12 +41,15 @@ const SECOND = {
     { domain: 'ads.example.com', count: 30 },
     { domain: 'metrics.example.org', count: 25 },
   ],
+  top_clients_blocked: [{ client: 'tv.lan', count: 40 }],
+  top_permitted: [{ domain: 'example.com', count: 100 }],
+  top_clients: [{ client: 'laptop.lan', count: 50 }],
 };
 const ONE = 'http://192.0.2.5';
 const TWO = 'http://192.0.2.6';
 
 describe('Pihole', () => {
-  it('shows four tiles and the most blocked domains of each install', async () => {
+  it('shows four tiles and four top lists of each install', async () => {
     stubApi({
       'GET homepage/pihole/stats': {
         data: {
@@ -51,16 +71,28 @@ describe('Pihole', () => {
     expect(text).toContain('Domains on Blocklist');
     expect(text).toContain('120,000');
     expect(first.querySelectorAll('.org-pihole-card')).toHaveLength(4);
-    const top = within(first).getAllByRole('listitem');
-    expect(top.map((entry) => entry.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+    // The four lists come in this order, in a grid like that of the tiles.
+    const titles = within(first)
+      .getAllByRole('heading', { level: 4 })
+      .map((heading) => heading.textContent);
+    expect(titles).toEqual([
+      'Top Blocked Domains',
+      'Top Clients (Blocked)',
+      'Top Permitted Domains',
+      'Top Clients (Total)',
+    ]);
+    expect(entries(first, 'Top Blocked Domains')).toEqual([
       'ads.example.com 50',
       'tracker.example.net 20',
     ]);
+    expect(entries(first, 'Top Clients (Blocked)')).toEqual(['laptop.lan 30', '192.0.2.11 12']);
+    expect(entries(first, 'Top Permitted Domains')).toEqual(['example.com 400']);
+    expect(entries(first, 'Top Clients (Total)')).toEqual(['laptop.lan 900', 'phone.lan 500']);
     expect(screen.getByRole('region', { name: `Pi-hole ${TWO}` }).textContent).toContain('12.5%');
     expect(screen.getByRole('heading', { name: 'Pi-hole' })).toBeTruthy();
   });
 
-  it('lists at most five domains, and none when Pi-hole sent none', async () => {
+  it('lists at most five entries, and says so when Pi-hole sent none', async () => {
     const many = Array.from({ length: 8 }, (_, index) => ({
       domain: `d${index}.example`,
       count: 10 - index,
@@ -68,7 +100,10 @@ describe('Pihole', () => {
     stubApi({
       'GET homepage/pihole/stats': {
         data: {
-          data: { [ONE]: { ...FIRST, top_blocked: many }, [TWO]: { ...SECOND, top_blocked: [] } },
+          data: {
+            [ONE]: { ...FIRST, top_blocked: many },
+            [TWO]: { ...SECOND, top_blocked: [], top_clients: undefined },
+          },
           options: { combine: false, title: true },
         },
       },
@@ -76,9 +111,14 @@ describe('Pihole', () => {
     render(Pihole);
 
     const first = await screen.findByRole('region', { name: `Pi-hole ${ONE}` });
-    expect(within(first).getAllByRole('listitem')).toHaveLength(5);
+    expect(entries(first, 'Top Blocked Domains')).toHaveLength(5);
     const second = screen.getByRole('region', { name: `Pi-hole ${TWO}` });
-    expect(within(second).queryByRole('list')).toBeNull();
+    for (const title of ['Top Blocked Domains', 'Top Clients (Total)']) {
+      expect(entries(second, title)).toEqual([]);
+      expect(within(second).getByRole('region', { name: title }).textContent).toContain(
+        'None in the last 24 hours',
+      );
+    }
   });
 
   it('adds the installs up when the settings say so, and leaves the title out', async () => {
@@ -100,13 +140,19 @@ describe('Pihole', () => {
     expect(text).toContain('20.0%');
     // The largest blocklist stands for all, as installs usually share their lists.
     expect(text).toContain('120,000');
-    // The counts of a domain on both installs add up.
-    const top = within(all).getAllByRole('listitem');
-    expect(top.map((entry) => entry.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+    // The counts of a domain or a client on both installs add up.
+    expect(entries(all, 'Top Blocked Domains')).toEqual([
       'ads.example.com 80',
       'metrics.example.org 25',
       'tracker.example.net 20',
     ]);
+    expect(entries(all, 'Top Clients (Blocked)')).toEqual([
+      'tv.lan 40',
+      'laptop.lan 30',
+      '192.0.2.11 12',
+    ]);
+    expect(entries(all, 'Top Permitted Domains')).toEqual(['example.com 500']);
+    expect(entries(all, 'Top Clients (Total)')).toEqual(['laptop.lan 950', 'phone.lan 500']);
     expect(screen.queryByRole('heading', { name: 'Pi-hole' })).toBeNull();
   });
 

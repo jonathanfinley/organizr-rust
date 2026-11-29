@@ -592,6 +592,7 @@ async fn pihole_api(
         )
             .into_response();
     }
+    let blocked = uri.query().unwrap_or_default().contains("blocked=true");
     match (method.as_str(), path) {
         ("GET", "/api/auth/sessions") => axum::Json(json!({"sessions": [
             {"id": 0, "current_session": true, "valid": true, "user_agent": "Organizr"},
@@ -617,23 +618,57 @@ async fn pihole_api(
             "took": 0.01,
         }))
         .into_response(),
-        ("GET", "/api/stats/top_domains") => axum::Json(json!({
-            "domains": [
-                {"domain": "ads.example.com", "count": 50},
-                {"domain": "tracker.example.net", "count": 20},
-            ],
-            "total_queries": 12_000,
-            "blocked_queries": 3_000,
-            "took": 0.01,
-        }))
-        .into_response(),
+        ("GET", "/api/stats/top_domains" | "/api/stats/top_clients") => pihole_top(path, blocked),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
+/// A top list of the Pi-hole stand-in: the domains or the clients, blocked or all.
+fn pihole_top(path: &str, blocked: bool) -> Response {
+    if path.ends_with("top_domains") {
+        let domains = if blocked {
+            json!([
+                {"domain": "ads.example.com", "count": 50},
+                {"domain": "tracker.example.net", "count": 20},
+            ])
+        } else {
+            json!([
+                {"domain": "example.com", "count": 400},
+                {"domain": "wikipedia.org", "count": 120},
+            ])
+        };
+        axum::Json(json!({
+            "domains": domains,
+            "total_queries": 12_000,
+            "blocked_queries": 3_000,
+            "took": 0.01,
+        }))
+        .into_response()
+    } else {
+        let clients = if blocked {
+            json!([
+                {"name": "laptop.lan", "ip": "192.0.2.10", "count": 30},
+                {"name": "", "ip": "192.0.2.11", "count": 12},
+            ])
+        } else {
+            json!([
+                {"name": "laptop.lan", "ip": "192.0.2.10", "count": 900},
+                {"name": "phone.lan", "ip": "192.0.2.12", "count": 500},
+            ])
+        };
+        axum::Json(json!({
+            "clients": clients,
+            "total_queries": 12_000,
+            "blocked_queries": 3_000,
+            "took": 0.01,
+        }))
+        .into_response()
+    }
+}
+
 /// A stand-in for Pi-hole 6: the password [`PIHOLE_TOKEN`], one older session of
-/// Organizr and one of a browser, the logout, the live summary and the most blocked
-/// domains, as Pi-hole 6.6 answers them. [`PIHOLE_FULL_TOKEN`] gets the answer of a
+/// Organizr and one of a browser, the logout, the live summary, and the top lists of
+/// domains and clients, blocked or all, as Pi-hole 6.6 answers them. [`PIHOLE_FULL_TOKEN`] gets the answer of a
 /// Pi-hole whose sessions are all in use.
 pub async fn pihole() -> StandIn {
     StandIn::start(Router::new().fallback(pihole_api)).await
