@@ -43,14 +43,16 @@ The window **HealthChecks Settings** has four sections.
 4. Select **Save the services**.
 5. Select **Run the checks now**. Each service shows its result; make sure it's the one you expect.
 
-| Field | What to enter |
+| Column | What to enter |
 |---|---|
 | Name | Any name you like |
-| Id | The id of the check at Healthchecks |
+| Id of the check | The id of the check at Healthchecks |
 | Address inside the network | The address Organizr uses on your network, for example `http://sonarr:8989`. Tried first |
 | Address from the internet | Tried only when the inside address is empty or doesn't answer |
-| Check (switch) | Switched off, the service is left out of every run |
+| On (switch) | Switched off, the service is left out of every run |
 | API key (switch) | Sends Organizr's API key with each request. Switch it on only for a service behind Organizr's [forward auth](forward-auth.md). Off for a new service |
+
+**Run the checks now** stays grayed out while the list has changes you haven't saved. Select **Save the services** first.
 
 ### 📥 Import your checks from Healthchecks
 

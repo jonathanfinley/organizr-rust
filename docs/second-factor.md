@@ -50,7 +50,7 @@ After the removal, log in with the password only. Then set up a new second facto
 2. Open **Settings › User Management › Manage Users**, and select **Edit** in the row of the user (or click the row).
 3. Under **Second factor**, select **Remove second factor**, and confirm.
 
-The section shows only for a user who has a second factor. Only an Admin can remove the second factor of an Admin.
+The section shows only for a user who has a second factor. Only an Admin can remove the second factor of an Admin, or of a Co-Admin other than yourself (D-188). The removal ends every session of that user (D-146).
 
 ### 💻 Remove it with the command on the server
 
@@ -79,7 +79,8 @@ The setting **Ignore External 2FA on Local Subnet** (`ignoreTFALocal`, in **Sett
 - The secret is stored encrypted with the key of your install, like every other secret. See [Secrets](secrets.md). No page and no API route ever shows a stored secret.
 - **If that key is lost**, Organizr can't read the stored secret anymore, every code is refused, and the account can't log in until its second factor is removed as shown [above](#-lost-your-phone). This hits the Admin too. So keep [`secret.key`](secrets.md) safe.
 - A code works for the 30 seconds in which the app shows it, and for five 30-second steps before and after. So a phone clock that's two minutes off still works. This is the same tolerance as PHP Organizr.
-- A code can be used more than once within that window. Don't let anyone watch you type it.
+- **A code works for one login.** Organizr remembers the 30-second step of the code that a login used, and the next login of the account needs a code of a later step. A code of the same or an earlier step gets `422 "Wrong 2FA"`, like a wrong code. PHP Organizr takes the same code again and again within the window. The server keeps these steps in memory, so a restart forgets them (D-159).
+- **A login changes the account only after the code is right.** A login with the password from a recovery e-mail, or through a [login service](login-services.md) or [Plex](plex-login.md), stores its new password (and the Plex token) only once the code passed. A login without a code, or with a wrong one, leaves the account as it was (D-198).
 - A wrong code counts as a failed login. After **Max Login Attempts** (**Settings › System Settings › Login & Security**, section **Lockout and sessions**), the account and the client address are locked for **Login Lockout Seconds**.
 - A second factor imported from PHP Organizr keeps working with the same app entry.
 - A login through [OpenID Connect](openid-connect.md) doesn't ask for the code: the provider checks the person. A login with the [Plex button](plex-login.md) skips it when **Ignore 2FA if Plex OAuth** is on.
@@ -90,7 +91,7 @@ The setting **Ignore External 2FA on Local Subnet** (`ignoreTFALocal`, in **Sett
 |---|---|
 | `POST /api/v2/2fa/google` | Makes a new secret. The answer has `secret`, and `url`, a `data:` address of the QR code. Nothing is stored |
 | `POST /api/v2/2fa` | Checks `code` against `secret`. `type` is `google`. A wrong code gets status `401` |
-| `PUT /api/v2/2fa` | Saves `secret` as the second factor of the caller. `type` is `google`. Ends the caller's other sessions ([D-146](deviations.md)) |
-| `DELETE /api/v2/2fa` | Removes the second factor of the caller, and ends the caller's other sessions ([D-146](deviations.md)) |
-| `DELETE /api/v2/users/2fa/{id}` | Removes the second factor of the user with the id, and ends every session of that user ([D-146](deviations.md)). For an Admin or a Co-Admin; only an Admin for an Admin or another Co-Admin ([D-188](deviations.md)). Not in PHP Organizr ([D-129](deviations.md)) |
+| `PUT /api/v2/2fa` | Saves `secret` as the second factor of the caller. `type` is `google`. Needs the password of the account in `password`; an account that already has a second factor may send a current code in `code` instead ([D-186](deviations.md)). Ends the caller's other sessions ([D-146](deviations.md)) |
+| `DELETE /api/v2/2fa` | Removes the second factor of the caller. Needs `password` or a current `code` ([D-186](deviations.md)). Ends the caller's other sessions ([D-146](deviations.md)). An account without a second factor gets `204` and needs nothing |
+| `DELETE /api/v2/users/2fa/{id}` | Removes the second factor of the user with the id, and ends every session of that user ([D-146](deviations.md)). For an Admin or a Co-Admin; only an Admin for an Admin or another Co-Admin ([D-188](deviations.md)). For your own account it needs `password` or `code`, as `DELETE /api/v2/2fa` does. Not in PHP Organizr ([D-129](deviations.md)) |
 | `POST /api/v2/login` | Takes the code in the field `tfaCode`. Without it, an account with a second factor gets `422 "2FA Code Needed"` |

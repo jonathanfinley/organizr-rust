@@ -4,7 +4,7 @@
 
 The homepage is your dashboard: one page with live boxes ("items") for Plex, Sonarr, your downloaders, your calendars, your monitors and more. This page shows you how to switch it on, set up each item, and what every setting does.
 
-![The homepage on the modern layout, with a download queue, Plex streams and recently added items](images/homepage-modern.png)
+![The homepage on the modern layout, with the Weather and air item and the Pi-hole tiles](images/homepage-modern.png)
 
 ## 🧭 How homepage items work
 
@@ -461,7 +461,7 @@ The shared item's place is the tile `homepageOrderdownloader` on **Homepage Orde
 | API SOCKS › **Enable** / **Minimum Authentication** | `qBittorrentSocksEnabled` / `qBittorrentSocksAuth` | [API SOCKS](socks.md) |
 | Homepage Order | `homepageOrderqBittorrent` | |
 
-**Test:** **Test Connection** (`test/qbittorrent`).
+**Test:** **Test Connection** (`test/qbittorrent`). When qBittorrent refuses to list the torrents, the item shows an error instead of an empty queue, and the test fails.
 
 > [!CAUTION]
 > Organizr logs in to qBittorrent on every refresh. If qBittorrent bans an address after failed logins, a wrong password here gets Organizr's address banned.
@@ -609,7 +609,7 @@ Organizr talks to rTorrent with XML-RPC. It adds `/RPC2` to the address, unless 
 | Section › Label | Key | Notes |
 |---|---|---|
 | Enable › **Enable** / **Minimum Authentication** | `homepageOverseerrEnabled` / `homepageOverseerrAuth` | |
-| Enable › **Default Request Service** | `defaultRequestService` | Ombi or Overseerr. Not used by this interface (see [below](#-settings-that-do-nothing-yet)) |
+| Attention › **Default Request Service** | `defaultRequestService` | Ombi or Overseerr. Not used by this interface (see [below](#-settings-that-do-nothing-yet)) |
 | Connection › **URL** / **API Key/Token** | `overseerrURL` / `overseerrToken` | Same settings as on **System Settings › SSO** |
 | Connection › **Overseerr Fallback User** / **Overseerr Fallback Password** | `overseerrFallbackUser` / `overseerrFallbackPassword` | The single sign-on fallback account. Never your admin account |
 | Connection › **Disable Certificate Check** / **Use Custom Certificate** | `overseerrDisableCertCheck` / `overseerrUseCustomCertificate` | |
@@ -672,7 +672,7 @@ The Overseerr and Ombi items have a search button (🔍, "Request a Show or Movi
 3. Select a poster. Its details open.
 4. Select **Request**. A message confirms it, and the list reloads. A title that's already available or requested shows its state instead of the button.
 
-![The "Request a Show or Movie" dialog with search results as posters, one marked Available](images/request-search.png)
+![The "Request a Show or Movie" dialog over the homepage, with search results as posters, one marked Available](images/request-search.png)
 
 The button shows only when all of these are true: the item is on, you have its **Minimum Authentication** and its **Minimum Group to Request**, single sign-on for the service is on (**Settings › System Settings › SSO**), and your browser has the service's session from that sign-on.
 
@@ -688,7 +688,7 @@ The button shows only when all of these are true: the item is on, you have its *
 
 **Shows:** one calendar with the episodes of Sonarr and SickRage, the films of Radarr and CouchPotato, the albums of Lidarr, the episodes and films of a Trakt account, and the events of iCal calendars, for the days around today.
 
-The calendar has no **Enable** of its own: it shows when you can see at least one of its sources. Its settings appear in the forms of Sonarr, Radarr, Lidarr, CouchPotato, iCal and Trakt (SickRage shows all but the days). They're one set of settings: change them in one form and they change everywhere.
+The calendar has no **Enable** of its own: it shows when you can see at least one of its sources. Its settings appear in the forms of Sonarr, Radarr, Lidarr, CouchPotato, iCal and Trakt (SickRage shows all but the days, and Trakt has days of its own). They're one set of settings: change them in one form and they change everywhere.
 
 | Label | Key | Notes |
 |---|---|---|
@@ -715,7 +715,7 @@ Each event has a color for its state:
 | Over | An iCal event that is over. |
 
 > [!TIP]
-> A film's day is a day in the server's time zone. Set the container's `TZ` environment variable to your time zone, in your compose file:
+> A film or an album is on the day of release that Radarr or Lidarr names, in every time zone (D-207). Whether it's out yet compares that day with today in the server's time zone. Set the container's `TZ` environment variable to your time zone, in your compose file:
 >
 > ```yaml
 > services:
@@ -726,7 +726,7 @@ Each event has a color for its state:
 
 #### 🎨 Pictures of events
 
-An event shows the fan art of its series or film. When only Sonarr or Radarr has the picture, a browser can't load it without the API key, so the server fetches it, keeps it in the `cache` folder of the data folder, and serves it from `data/cache/`. The first time, the event shows without its picture for a moment. You can delete the `cache` folder at any time; the server fetches the pictures again.
+An event shows the fan art of its series or film. An album shows its cover, or else the fan art of its artist (D-207). When only Sonarr or Radarr has the picture, a browser can't load it without the API key, so the server fetches it, keeps it in the `cache` folder of the data folder, and serves it from `data/cache/`. The first time, the event shows without its picture for a moment. You can delete the `cache` folder at any time; the server fetches the pictures again.
 
 ### 📼 Sonarr, Radarr and Lidarr
 
@@ -1055,7 +1055,7 @@ A Netdata in Docker has a `system.net` that answers only zeros, so the item move
 
 #### 🔎 Pick from Netdata
 
-Set **Data** to **Pick from Netdata** to show any chart your Netdata measures. **Context** lists the contexts of your install, with their units. Save the **URL** first, so the list can load. Only an Admin gets the list, from `GET /homepage/netdata/contexts`. When Netdata doesn't answer, or has no v3 API, the list is empty and you can type a context.
+Set **Data** to **Pick from Netdata** to show any chart your Netdata measures. **Context** lists the contexts of your install, with their units. Save the **URL** first, so the list can load. Only an Admin gets the list, from `GET /api/v2/homepage/netdata/contexts`. When Netdata doesn't answer, or has no v3 API, the list is empty and you can type a context.
 
 **Dimensions** limits the chart to some parts of the context, for example `used|buffers`. **Mount or interface** limits it to one disk or interface. When several dimensions or instances answer, Organizr adds them up if the unit ends in `/s` (a rate), and averages them for everything else, such as percent, temperature and load.
 
@@ -1345,6 +1345,7 @@ An import brings your items' HTML as it is. Check each item afterwards:
 **Good to know:**
 
 - With **Prefer black hole download** on, each release has a button that makes Prowlarr send it to the download client you set up in Prowlarr. With it off, a release links to its page at the indexer, or its magnet link when the indexer gives one. Prowlarr's own download link holds its API key, so it isn't shown.
+- When Prowlarr refuses a release, the item shows Prowlarr's message, without its stack trace or the key. PHP Organizr says "Unknown error" (D-208).
 - The API key goes to Prowlarr in a header and stays on the server, as for Jackett.
 - PHP Organizr's defaults name these keys with a capital letter (`ProwlarrURL` and so on), but PHP reads and saves the names above. A value stored under an old name moves to the new name when the server starts (D-112).
 
@@ -1398,7 +1399,7 @@ These settings are in the forms, and this version stores them, but nothing reads
 
 ## 🔌 Routes without an item
 
-PHP Organizr has three more routes that help its pages. This version has them for scripts; its own pages don't use them.
+PHP Organizr has three more routes that help its pages. This version has them too. Its own pages use only the place search, for **Find a Place** in the [Weather-Air](#-weather-and-air) form; the other two are for scripts.
 
 | Route | What it does | Who can use it |
 |---|---|---|

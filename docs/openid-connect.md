@@ -37,7 +37,7 @@ https://organizr.example.com/api/v2/oidc/keycloak/callback
 ```
 
 > [!IMPORTANT]
-> **Behind a reverse proxy, list the proxy in [`ORGANIZR_TRUSTED_PROXIES`](reverse-proxy.md#-organizr_trusted_proxies).** Organizr builds the redirect address from the address the browser used, as PHP Organizr does. It only knows the browser used HTTPS when the proxy is trusted. Otherwise it sends `http://`, and the provider refuses the login because the address doesn't match.
+> **Behind a reverse proxy, list the proxy in [`ORGANIZR_TRUSTED_PROXIES`](reverse-proxy.md#-organizr_trusted_proxies)** (or in the setting **Trusted Proxies**). Organizr builds the redirect address from the address the browser used, as PHP Organizr does. It only knows the browser used HTTPS when the proxy is trusted. Otherwise it sends `http://`, and the provider refuses the login because the address doesn't match.
 
 ## 🦊 Authentik
 
@@ -168,9 +168,9 @@ What a link does:
 - A link to another provider, or to another account at the same provider, replaces the old link.
 - After the link, the account logs in through the provider by its subject, whatever **Link Existing Users** says.
 
-**To unlink:** enter the account's password in **Password of this account**, and select **Unlink from** next to the provider. The account then logs in with its password again. An account that a provider made has a random password that nobody knows: get a new one by e-mail first ([Forgot your password?](email.md#-a-new-password)).
+**To unlink:** enter the account's password in **Password of this account**, and select **Unlink from** next to the provider. The account then logs in with its password again, and its other sessions end (D-146). A wrong password counts like a failed login. An account that a provider made has a random password that nobody knows: get a new one by e-mail first ([Forgot your password?](email.md#-a-new-password)).
 
-**Imported links:** an account that PHP Organizr had linked (`auth_service` `oidc::<provider>`) keeps its link after the import. PHP stored no subject, so the first login through the provider stores it, as above. An imported Admin or Co-Admin account is taken that way only by its own e-mail address, and only when the provider says it checked that address (`email_verified`). A match of the user name alone doesn't do, because anyone with that name at the provider would get the account. Otherwise, log in with the password once and link the account on purpose (see below) (D-148, D-156).
+**Imported links:** an account that PHP Organizr had linked (`auth_service` `oidc::<provider>`) keeps its link after the import. PHP stored no subject, so the first login through the provider stores it, as above. An imported Admin or Co-Admin account is taken that way only by its own e-mail address, and only when the provider says it checked that address (`email_verified`). A match of the user name alone doesn't do, because anyone with that name at the provider would get the account. Otherwise, log in with the password once and link the account on purpose (see [Link an Admin account safely](#-link-an-admin-account-safely)) (D-148, D-156).
 
 ### 🎫 Second factor and session length
 
@@ -198,7 +198,7 @@ A failed login shows a **Login Failed** page with the reason and a link back to 
 | Failed to exchange authorization code | The provider refused the code or the client secret, or can't be reached |
 | Invalid ID token | The signature, issuer, audience or time of the ID token is wrong |
 | Invalid nonce | The ID token belongs to another login |
-| Failed to create or link user | No account fits and the settings make none; the user name or e-mail address is taken; or the account with that name or address is linked to another provider account, or another provider |
+| Failed to create or link user | No account fits and the settings make none; the user name or e-mail address is taken; the account with that name or address is linked to another provider account, or another provider; or an imported Admin or Co-Admin link matched without a checked e-mail address |
 | Another account is already linked to this account of the provider | A link names a provider account that another Organizr account is already linked to |
 | The link must be finished in the session that started it | The browser came back from a link without the session that started it |
 | The provider refused the login | The provider sent an error, for example `access_denied` |

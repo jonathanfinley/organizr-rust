@@ -20,7 +20,12 @@ Checked against the code in November 2026:
 - **TLS with `ring`.** rustls, reqwest, lettre, ldap3 and suppaftp use the `ring` provider, not `aws-lc-rs` (D-85, D-87).
 - **The interface** uses fewer packages than section 5 lists: no TanStack Query, svelte-dnd-action, Event Calendar, Embla or CodeMirror. It adds `@lucide/svelte`, `@internationalized/date`, `clsx`, `tailwind-merge`, `tailwind-variants`, `tw-animate-css` and the Fontsource fonts of the modern themes. `web/package.json` is the list that counts.
 - **No network-share check.** The server does not detect an NFS or SMB share at start-up (section 3.1 planned it). Put a SQLite data folder on a local disk, or use PostgreSQL.
-- **The commands of the binary** are `serve`, `import`, `restore`, `move-to-postgres`, `check` and `healthcheck`. There is no `reset-password`.
+- **The crates** are the ten of section 4, but some work sits elsewhere than section 4 planned:
+  - `auth` holds passwords, sessions, the API key, the second factor, login limits, registration, recovery, the set-up code, OIDC and the sealed secrets. The login backends (Plex, Emby, Jellyfin, LDAP, FTP) and single sign-on are modules of `integrations`. Forward auth and the lock screen are handlers of `api`. There is no auth proxy (D-96).
+  - `plugins` holds the mail plugin, the health checks and the WebAssembly host (feature `wasm-plugins`). There is no `Plugin` trait; the other bundled plugins (invites, chat, bookmarks, speed test, Plex Libraries) are handlers of `api`, with their tables, where they have any, in `db`.
+  - The dependencies run `settings` ← `db` ← `auth`; `domain` ← `db` and `auth`; `integrations` and `settings` ← `plugins`; all of them ← `api` ← `server`. `domain`, `settings` and `integrations` depend on no crate of the workspace. `import` uses `auth`, `db`, `domain` and `settings`, and `api` only in its tests.
+- **The commands of the binary** are `serve`, `import`, `restore`, `move-to-postgres`, `check`, `reset-second-factor` and `healthcheck`. There is no `reset-password`.
+- **`parity/side-by-side`** starts PHP Organizr and this version on a copy of a live install and compares their GET answers, a check for the move from PHP.
 - **Custom pages** in `data/pages` are not served, and custom routes are WebAssembly extensions (D-75, D-82). Custom JavaScript runs only with `ORGANIZR_CUSTOM_JS=1` (D-93), not with a switch in the settings.
 - **Themes** are never downloaded: the 11 marketplace themes are built in (D-92).
 - **Plex Libraries** is written new from the plex.tv API, because the marketplace plugin has no license (D-121). Shuck Stop is dropped (D-116).

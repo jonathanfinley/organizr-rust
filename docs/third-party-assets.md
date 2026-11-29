@@ -8,7 +8,7 @@ Organizr ships pictures, fonts and translations that other people made. This pag
 
 | Files | Source | How they get here |
 |---|---|---|
-| Pictures in `web/public/plugins/images/` | Organizr 2.1.5000, the PHP application that this project replaces | `web/tools/import-organizr-assets.py` for the folders `tabs`, `categories`, `groups`, `homepage` and `organizr`; copied by hand for the rest (see below) |
+| Pictures in `web/public/plugins/images/` | Organizr 2.1.5000, the PHP application that this project replaces, and one logo from the dashboard icons of homarr-labs | `web/tools/import-organizr-assets.py` for the folders `tabs`, `categories`, `groups`, `homepage` and `organizr`; copied by hand for the rest (see below) |
 | Language files in `web/public/langpack/` | Organizr 2.1.5000 | `web/tools/import-organizr-langpacks.py` |
 | Icon fonts in `web/src/icons/` | Organizr 2.1.5000, which bundles them from their projects | `web/tools/import-organizr-assets.py` |
 | Fonts of the modern themes | The npm packages of Fontsource | `web/package.json`, bundled by the build |
@@ -18,11 +18,11 @@ A tab, a category or a group of an old install names its picture by path or icon
 
 ## 🌄 Pictures
 
-The folder `web/public/plugins/images` holds 216 files:
+The folder `web/public/plugins/images` holds 217 files:
 
 | Place | Files | What they are |
 |---|---|---|
-| `tabs/` | 168 | Logos of applications and services, for tabs |
+| `tabs/` | 169 | Logos of applications and services: 168 for tabs, and the Netronome logo of the homepage item |
 | `categories/` | 1 | The picture of the category "Unsorted" |
 | `groups/` | 22 | Pictures for groups of users |
 | `homepage/` | 7 | Stand-in pictures of the homepage, such as "Poster coming soon" (`no-list.png`) |
@@ -30,7 +30,9 @@ The folder `web/public/plugins/images` holds 216 files:
 | `plugins/` | 7 | The card pictures of the seven built-in plugins: Bookmark, Chat, Health Checks, Invites, PHP Mailer, Plex Libraries and Speed Test |
 | `bookmark.png`, `default_user.png`, `login-register.jpg` | 3 | The bookmark picture, the picture of a user without one, and the default wallpaper of the login page and the lock screen |
 
-All of them come from Organizr 2.1.5000. The six plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)).
+All of them but one come from Organizr 2.1.5000. The six plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)).
+
+The one exception is `tabs/netronome.png`, the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It isn't offered as a tab picture. It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128).
 
 The pictures come with Organizr, which is published under the GNU General Public License, version 3. A logo of an application or a service is a trademark of its owner. Organizr uses it only to show a link to that application or service.
 
@@ -53,6 +55,8 @@ The folder `web/src/icons` holds five icon fonts. For each font, the import scri
 | Material Design Icons 1.8.36 | `materialize::<name>` | materialdesignicons.com | Community icons: SIL OFL 1.1. Icons by Google: Apache 2.0 |
 | Simple Line Icons | `simpleline::<name>` | Simple Line Icons by Sabbir Ahmed and others | MIT |
 | Weather Icons | `weathericon::<name>` | Weather Icons by Erik Flowers | Font: SIL OFL 1.1. Code: MIT |
+
+Besides tab and category pictures, the Weather Icons font also draws the sky of the Weather and air homepage item: its current weather, the hours and the days (`web/src/pages/homepage/weatherCodes.ts`).
 
 The script also copies the icon list of PHP Organizr, with the names of the icons to show, to `crates/api/src/handlers/icons.json`. The route `GET /icon` sends it.
 
@@ -97,7 +101,8 @@ Do this only when the reference version of Organizr changes:
    python web/tools/import-organizr-langpacks.py
    ```
 
-3. Run the tests of the web interface and of the server (see [CONTRIBUTING](../CONTRIBUTING.md)).
-4. Commit the changed files.
+3. Put back what the script removed. It empties `web/public/plugins/images` before it copies, and writes the two picture lists from what it copied. Run `git status`: the folder `plugins/`, the three loose files and `tabs/netronome.png` show as deleted. Bring each one back with `git restore <path>`, and put their lines back into `crates/import/src/bundled_images.txt` (`git diff` shows them). Leave `netronome.png` out of `crates/api/src/handlers/bundled_tab_images.txt`: it isn't offered as a tab picture.
+4. Run the tests of the web interface and of the server (see [CONTRIBUTING](../CONTRIBUTING.md)).
+5. Commit the changed files.
 
 The fonts of the modern themes and Lucide update with the other web libraries (see [Releases and images](releases.md)).

@@ -65,6 +65,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The menu shows the response time of a tab's ping only when Show Ping Time (Tab Editor › Tab Options › Ping and sounds) is on and the user has the level of Minimum Authentication for Time Display, as in PHP Organizr. Before, it showed the time to everyone the ping was shown to, whatever these settings said.
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".
 - The settings of a plugin open in a wide window, as in PHP Organizr: ten of the twelve columns of a wide screen. The table of the HealthChecks services fits in it without scrolling to the side.
+- The long lists of the Tautulli item, such as Movie Libraries, show a thin scroll bar, as in PHP Organizr. Before, the scroll bar was hidden, so nothing showed that a list went on.
+- The files in a backup zip carry the date of their last change, and only a file of 2 GiB or more is stored as ZIP64. Before, every file was dated 1980-01-01, and simple unzip tools, such as the one of BusyBox, showed wrong sizes.
 - Album covers in the poster rows of the homepage show as in PHP Organizr: a square cover with a darkened copy of it above and below, instead of a cover stretched to the shape of a poster.
 - The network charts of the Netdata item work with a Netdata in Docker. Such a Netdata either has no `system.net` or a `system.net` that answers only zeros, so Network In showed nothing. The item now moves on to `system.ip` (D-201).
 - A Netdata chart without a number says why and never shows 0. Network Out showed 0 when Netdata had no number (D-201).
@@ -150,6 +152,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - `ORGANIZR_SESSION_COOKIE_HOST_ONLY=1` makes the session cookie one for the host of Organizr alone, for installs without forward auth on other hosts.
 - An OpenID Connect login comes back to Organizr once: a copy of its login cookie is refused until the cookie expires.
 - The approval of an extension also names the level of callers that the dialog showed, and a call of an extension ends after 30 seconds, also while it waits.
+- The image runs on a newer build of its distroless base, with the fixed `libzstd` for CVE-2026-124851.
 - The weekly scan of the published images files the vulnerabilities that have a fix in the Security tab, once the repository is public. See [Releases and images](docs/releases.md#-the-weekly-scan).
 - OpenID Connect links an existing account by e-mail address only when the provider says it checked the address; a missing `email_verified` no longer counts (D-192).
 - A member who is not an Admin can have only 10 invite e-mails sent in 24 hours (D-193).

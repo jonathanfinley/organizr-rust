@@ -15,6 +15,8 @@ Every built-in plugin starts switched off. You switch one on from its card:
 3. Point at the card **Bookmark**, and select the plug button. The card moves to **Active**.
 4. Open **Settings › Plugins › Active**, point at the card **Bookmark**, and select the panel button. The window **Bookmark Settings** opens.
 
+The settings window of a plugin is wide: on a larger screen it takes most of the width, as in PHP Organizr, so long tables fit. On a phone it keeps the usual width of a window.
+
 ![Settings › Plugins › Inactive, the pointer on a plugin card showing its plug button](images/plugin-card-buttons.png)
 
 | Button | Where | What it does |

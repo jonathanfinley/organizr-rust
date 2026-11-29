@@ -20,7 +20,7 @@ A layout is the frame around every page: the top bar and the menu. Organizr has 
 | Starts on | Installs that you update or import from PHP | New installs |
 
 ![The homepage on the OG Organizr layout](images/homepage-og.png)
-![The homepage on the modern layout, with a download queue, Plex streams and recently added items](images/homepage-modern.png)
+![The homepage on the modern layout, with the Weather and air item and the Pi-hole tiles](images/homepage-modern.png)
 
 A new install starts on the modern layout. An install that you update, or that you import from PHP Organizr, stays on the OG Organizr layout, so nobody sees a change until someone picks one.
 
@@ -103,7 +103,7 @@ The Admin sets the default look of the install. Anyone who is logged in can pick
 3. Choose **Default layout**. The theme of that layout shows below it, with a sample of its colors:
    - For OG Organizr: **Theme**.
    - For Modern: **Modern theme** and **Modern color set**. The OG **Theme** shows too, under the heading **OG Organizr**, for the people who pick the OG layout.
-4. Select **Save** at the top of the panel. That one button saves the look and the colors of the section together.
+4. Select **Save** at the top of the panel. That one button saves the look and the colors of the section together. It stays grayed out until you change something. After a change it wiggles to remind you. If you try to leave the page before you save, Organizr holds you back once with a note. Leave again and your changes are thrown away.
 
 Only the Admin can change the default layout, modern theme and color set. A Co-Admin sees them but can't change them. A Co-Admin can still change the OG **Theme** and the colors, and save them, as in PHP Organizr.
 

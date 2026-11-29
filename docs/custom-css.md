@@ -157,7 +157,7 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-item-<kind>` | Both | One kind of item, for example `.org-item-healthchecks`, `.org-item-calendar`, `.org-item-monitorr`, `.org-item-uptimekuma` or `.org-item-customhtml`. The kinds are listed below the table |
 | `.org-item-title` | Both | The title of an item, with the line after it |
 | `.org-count` | Both | The number in the title, for example the number of health checks |
-| `.org-cards` | Both | A list of small cards: health checks, Monitorr, Uptime Kuma |
+| `.org-cards` | Both | A list of small cards: health checks, Monitorr, Uptime Kuma, PromPage, and the streams of Plex, Emby and Jellyfin |
 | `.org-card` | Both | One card. Its left edge shows the state |
 | `.org-card-row` | Both | The name, the picture and the icon of a card |
 | `.org-card-icon` | Both | The icon of the state |
@@ -165,10 +165,10 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-card-more` | Both | The times of a health check, which a click shows |
 | `.org-tone-success`, `.org-tone-warning`, `.org-tone-error`, `.org-tone-info`, `.org-tone-primary` | Both | The state of a card. Each sets the variable `--org-state`, which colors the edge and the icon |
 | `.org-fill` | Both | A box filled with the color of its state, with `.org-tone-success`, `.org-tone-warning`, `.org-tone-error`, `.org-tone-info`, `.org-tone-primary` or `.org-tone-neutral` |
-| `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint and Speedtest items |
+| `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint, Speedtest and Netronome items |
 | `.org-adguard-card` | Both | A card of numbers in the AdGuard Home item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
 | `.org-pihole-card` | Both | A tile of numbers in the Pi-hole item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
-| `.org-speedtest-icon` | Both | The icon of a card in the Speedtest item. The item sets its color itself, so change it with `color` or `background-color` |
+| `.org-speedtest-icon` | Both | The icon of a card in the Speedtest and Netronome items. The item sets its color itself, so change it with `color` or `background-color` |
 | `.org-netdata` | Both | The row of charts in the Netdata item |
 | `.org-netdata-chart` | Both | One chart of the Netdata item, with `.org-netdata-ring`, `.org-netdata-gauge` or `.org-netdata-number` for its display |
 | `.org-netdata-error` | Both | A chart without a number, which shows its title and the reason |
@@ -185,6 +185,33 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-weather-cell` | Both | One hour or one day in such a row |
 | `.org-weather-icon-large` | Both | The big icon of the weather now |
 | `.org-weather-aqi-1` to `.org-weather-aqi-6` | Both | The badge of the air quality category, from Good (1) to Hazardous or Extremely Poor (6) |
+| `.org-posters` | Both | A row of posters that scrolls sideways: recently added and playlists of Plex, Emby and Jellyfin, the requests of Overseerr and Ombi, and the most watched of JellyStat |
+| `.org-poster` | Both | One poster in such a row |
+| `.org-poster-picture` | Both | The picture of a poster of Plex, Emby, Jellyfin or JellyStat |
+| `.org-poster-music` | Both | On `.org-poster` for music: the square cover in the middle of the poster |
+| `.org-poster-shade`, `.org-poster-shade-top`, `.org-poster-shade-bottom` | Both | The darkened copies of an album cover above and below it |
+| `.org-poster-corner` | Both | The colored corner of a request poster. Its color, `--org-state`, says how far the request is |
+| `.org-row-buttons` | Both | The arrow and filter buttons beside the title of a row of posters |
+| `.org-row-menu` | Both | The filter menu that the filter button opens |
+| `.org-caret` | Both | The small arrow on the filter button |
+| `.org-plain` | Both | On `.org-item-title` of a row of posters: a title without the line after it |
+| `.org-stream` | Both | One card of what's playing now in Plex, Emby or Jellyfin |
+| `.org-stream-picture` | Both | The picture of that card |
+| `.org-stream-buttons` | Both | The buttons over that picture |
+| `.org-stream-progress` | Both | The thin line that shows how much was watched |
+| `.org-stream-info` | Both | The list of details in the window that a stream opens |
+| `.org-stats` | Both | The cards of the Tautulli item |
+| `.org-stat` | Both | One card of statistics, for example Popular Movies or the libraries |
+| `.org-stat-picture` | Both | The picture of that card |
+| `.org-stat-rank`, `.org-stat-count` | Both | The place and the count of a row of that card |
+| `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items |
+| `.org-queue-pause` | Both | The button that pauses or resumes the whole SABnzbd queue |
+| `.org-queue-empty` | Both | The text "Nothing in queue" or "Nothing in history" of a downloader |
+| `.org-combined` | Both | The item that holds several downloaders as tabs |
+| `.org-tabs` | Both | The tabs of that item |
+| `.org-tab-panel` | Both | The part under the tabs that shows one downloader |
+| `.org-tab-count` | Both | The number of entries on a tab |
+| `.org-search-results` | Both | The grid of posters that **Search My Media** and **Request a Show or Movie** find |
 
 On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-pihole-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.
 
@@ -198,6 +225,7 @@ The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, 
 |---|---|---|
 | `.org-calendar` | Both | The calendar |
 | `.org-calendar-bar` | Both | The bar with the month and the buttons |
+| `.org-calendar-buttons` | Both | A group of buttons in that bar: back and forward with **Today**, or **Refresh** and **Filter** with the views |
 | `.org-calendar-grid` | Both | The table of the month, week or day view |
 | `.org-calendar-other` | Both | A day outside the month that the calendar shows |
 | `.org-today` | Both | Today, in the table |

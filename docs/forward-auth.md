@@ -39,7 +39,7 @@ After the login, Organizr sends the browser back to the address it wanted (see [
   >
   > With `ORGANIZR_SESSION_COOKIE_HOST_ONLY=1` the cookie is for the Organizr host alone, and forward auth for applications on other hosts can't work. See [Configuration](configuration.md).
 
-- **A trusted proxy.** The proxy is listed in [`ORGANIZR_TRUSTED_PROXIES`](reverse-proxy.md#-organizr_trusted_proxies). Organizr believes the forwarding headers (`X-Forwarded-For`, `X-Forwarded-Proto`) only from a listed proxy. Without the entry, every caller seems to come from the proxy's address. List only your proxy there, not a whole range: allow lists and local-network rules are only as safe as this setting.
+- **A trusted proxy.** The proxy is listed in [`ORGANIZR_TRUSTED_PROXIES`](reverse-proxy.md#-organizr_trusted_proxies), or in the setting **Trusted Proxies** (**Settings › System Settings › Login & Security**, section **Hosts and proxies**). Organizr believes the forwarding headers (`X-Forwarded-For`, `X-Forwarded-Proto`) only from a listed proxy. Without the entry, every caller seems to come from the proxy's address. List only your proxy there, not a whole range: allow lists and local-network rules are only as safe as this setting.
 
 ## 🎯 Choose the level
 
@@ -225,11 +225,14 @@ You can add a list of addresses to the question:
 - **Host names count only in the path, and only when the check comes from one of your trusted proxies.** A list in the query takes addresses only, because a visitor can add one, and its host names would make Organizr look them up. A visitor who reaches Organizr without your proxy writes the path too, so a check that doesn't come from a proxy in `ORGANIZR_TRUSTED_PROXIES` also takes only the addresses of the path. Organizr remembers what a host name stands for for one minute (D-141).
 - The short form reads a deny list from the query: `blacklist`, or `type=deny` with `ips`. **An allow list in the query counts, with a group in the path, only when it's clearly the proxy's own query**: a proxy in `ORGANIZR_TRUSTED_PROXIES` sends `X-Forwarded-Uri` (the address the visitor asked for), and that address has another query. Some proxies (Caddy among them) send the visitor's query along with the check, and a visitor could then name their own address. An allow list in the path, in the long form, always counts (D-136, D-157).
 - Prefer addresses. A host name lets in every address its DNS answers with (IPv4 and IPv6), so whoever controls that DNS name (a dynamic-DNS name, for example) controls who passes.
+- **Behind a proxy that isn't trusted, nobody passes an allow list by address.** Organizr then sees the proxy's address for every visitor, so that address never passes an allow list, and the check goes on with the level. A deny list still counts (D-170).
 - The caller's address is only as reliable as [`ORGANIZR_TRUSTED_PROXIES`](reverse-proxy.md#-organizr_trusted_proxies). List only your proxy there.
 
 ## 🔙 After the login
 
 Someone sent to the login page arrives with the address they wanted in `return`. After the login, Organizr sends the browser there.
+
+When Organizr writes the redirect itself (for Traefik), it encodes the address as one value, for example `?return=https%3A%2F%2Fsonarr.example.com%2Fseries`, so an `&` in it can't be read as part of the login page's query. The login page reads both forms, so the plain `?return=` of the nginx examples works too (D-171).
 
 Organizr follows that address only when it belongs to this site: the Organizr host itself, or a host that shares the login cookie with it. A link with another site in `return` leads nowhere, so nobody can use your login page to bounce people to a look-alike site. PHP Organizr follows every address.
 

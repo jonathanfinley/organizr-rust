@@ -136,4 +136,6 @@ The script contains no `$` on purpose: nginx reads `$` in `sub_filter` as the st
 ## 🔧 Good to know
 
 - **A slow app doesn't block the login.** Organizr waits for each application at most one minute, divided by the number of applications switched on.
+- **Use full addresses** for the applications, such as `http://ombi:5000`. An address that is only a path, such as `/ombi`, works only when Organizr is reached at a host in **Allowed Hosts** (or `ORGANIZR_ALLOWED_HOSTS`); otherwise Organizr sends nothing to it, and the log asks for the full address (D-137, D-154). See [Configuration](configuration.md).
+- **Cookies hidden from scripts stay hidden.** A cookie that the application marks `HttpOnly` gets `HttpOnly` also when Organizr is reached over plain HTTP. `Secure` is sent only over HTTPS (D-178).
 - **Certificates:** Organizr checks the certificate of an application it reaches by a **name** over HTTPS. It does **not** check the certificate of an application it reaches by an **IP address** over HTTPS, because no authority signs certificates for addresses. Use names if the connection crosses a network you don't trust.

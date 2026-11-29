@@ -24,6 +24,7 @@ The move never changes your old install. You can run both side by side, and swit
 > - **The donation history** of the Donate item shows only the payments that this version marked, not the ones from before the move (D-152).
 > - **Invites for Emby** make an Emby user only while the invites plugin is set to Emby (D-149).
 > - **A new password, a new e-mail address, a change of the second factor or an unlinked provider ends the account's other sessions** (D-146).
+> - **Changing your own password or e-mail address, your second factor, or linking an OpenID Connect provider asks for your current password** (or, for the second factor, a code of it). A script that logs in as a user and changes that account's password or address sends the current password in the field `currentPassword`; a script with the API key doesn't (D-185 to D-187).
 > - **Scripts** that call `GET /plugins/bookmark/setup/…`, `GET /plugins/plexlibraries/setup/tab` or the test e-mail route from another site are refused (D-144).
 >
 > [Deviations](deviations.md) has the reason for each.
@@ -179,7 +180,7 @@ The forward auth routes of PHP Organizr work as before, also the old forms such 
 - **Custom HTML items** run in a closed frame. A script in an item can't reach Organizr's page or its cookies. If an item needs that, switch on **Trust custom HTML 01** (with the number of the item) in its settings. Trust only HTML you wrote: a trusted item runs with the session of everyone who opens the homepage. See [Homepage](homepage.md).
 - Links in custom HTML to the pop-ups of PHP, such as `#new-request`, open the matching search or page.
 - Test each item with its **Test Connection** button, in **Settings › Tab Editor › Homepage Items**. See [Homepage](homepage.md).
-- **Service addresses that are only a path**, such as `/sonarr`, work only on the hosts you list in [`ORGANIZR_ALLOWED_HOSTS`](configuration.md), for example `organizr.example.com,192.168.1.10:8080`. Add the names you reach Organizr at, or enter full addresses, such as `http://sonarr:8989`. The **Test Connection** button says so for such an address. This is for the addresses of items, login services and single sign-on, not for tabs (D-137, D-154).
+- **Service addresses that are only a path**, such as `/sonarr`, work only on the hosts you list in [`ORGANIZR_ALLOWED_HOSTS`](configuration.md#-environment-variables) or in **Allowed Hosts** on **Settings › System Settings › Login & Security**, for example `organizr.example.com,192.168.1.10:8080`. Add the names you reach Organizr at, or enter full addresses, such as `http://sonarr:8989`. The **Test Connection** button says so for such an address. This is for the addresses of items, login services and single sign-on, not for tabs (D-137, D-154).
 
 ## 🔀 6. Things that work differently
 

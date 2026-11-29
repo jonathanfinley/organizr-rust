@@ -50,6 +50,8 @@ These fields are used when the person picks **Make an Emby user**.
 | Emby server address | `embyURL` | The address of your Emby server |
 | Emby User to be used as template for new users | `INVITES-EmbyTemplate` | The new user copies this user's policy |
 
+While your sign-in uses Emby Local or Emby All, only the Admin can change **Emby server address**. A Co-Admin sees it but can't change it, because that login can open an Admin account (D-132).
+
 The Komga and Nextcloud sections are explained under [Extras after a share](#-extras-after-a-share).
 
 ## 🚀 Use it
@@ -94,7 +96,7 @@ A code works once. When Plex refuses the share, the code stays usable, and the p
 
 - Codes the **Invites** page makes are random. If you make one through the API with a code of your own, make it long and random: a short, made-up code is easy to guess.
 - Wrong codes count like failed logins, **per address**. When the count reaches **Max Login Attempts** (`loginAttempts`), that address can't use any code for the time in **Login Lockout Seconds** (`loginLockout`). Both are in **Settings › System Settings › Login & Security**.
-- Behind a reverse proxy that Organizr doesn't trust, every visitor seems to come from the proxy's address. Then one person guessing codes locks *everybody* out of invites. The same happens to a household behind one router. Set `ORGANIZR_TRUSTED_PROXIES` (see [Reverse proxy](reverse-proxy.md)).
+- Behind a reverse proxy that Organizr doesn't trust, every visitor seems to come from the proxy's address. Then one person guessing codes locks *everybody* out of invites. The same happens to a household behind one router. Tell Organizr which proxies to trust: set `ORGANIZR_TRUSTED_PROXIES`, or **Trusted Proxies** in **Settings › System Settings › Login & Security**, section **Hosts and proxies** (see [Reverse proxy](reverse-proxy.md)).
 
 ## 🎁 Extras after a share
 
@@ -147,6 +149,7 @@ The invite counts as used even when Nextcloud makes no user, for example because
 | Plex username or email not supplied | The Plex account field is empty |
 | User has joined Plex, but has no access yet: … | The new Plex account exists, but the share failed. The code stays usable: use it again with **I have a Plex account** |
 | Emby URL/Token not set | **Emby server address** or **Emby API key** is empty |
+| Invites are not set up for Emby | The person picked **Make an Emby user**, but **Media Server** isn't **Emby**. No user is made, and the code stays usable (D-149) |
 | User is locked out | This address sent too many wrong codes. Wait for the **Login Lockout Seconds** to pass (see [Keep invites safe](#-keep-invites-safe)) |
 | Maximum number of invites reached | The user has as many invites as **Maximum number of invites permitted for users.** allows |
 | Too many invite e-mails in the last 24 hours | With e-mail on, a user below Admin made 10 invites in the last 24 hours. Wait, or ask an Admin to make the invite (D-193) |

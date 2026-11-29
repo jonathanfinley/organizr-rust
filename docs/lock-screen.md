@@ -21,6 +21,9 @@ Wrong passwords on the lock screen count like failed logins (see [Wrong password
 
 This is the behavior of PHP Organizr.
 
+> [!NOTE]
+> **Inactivity Lock** (Settings › System Settings › Login & Security, section **Lockout and sessions**) isn't built yet: the screen doesn't lock by itself after a time without activity. Lock it yourself (see [Settings that could be removed](unused-settings.md)).
+
 ## 🔒 Lock and unlock
 
 1. Open the user menu, and select **Lock Screen**.
@@ -37,7 +40,7 @@ Wrong passwords on the lock screen count as failed logins of the account, from t
 
 ## 👥 Lock someone else's account
 
-An Admin or a Co-Admin can lock and unlock another user's account. Only an Admin can do this for an Admin account.
+An Admin or a Co-Admin can lock and unlock another user's account. Only an Admin can do this for an Admin account, or for another Co-Admin (D-188).
 
 1. Open **Settings › User Management › Manage Users**.
 2. Flip the switch in the **Locked** column of the user.
@@ -48,5 +51,5 @@ An Admin or a Co-Admin can lock and unlock another user's account. Only an Admin
 |---|---|---|
 | `POST /api/v2/users/lock` | Each user | Lock your own account |
 | `POST /api/v2/users/unlock` | Each user | Unlock your own account, with the field `password` |
-| `POST /api/v2/users/lock/{id}` | Admin and Co-Admin | Lock the account with that id |
-| `POST /api/v2/users/unlock/{id}` | Admin and Co-Admin | Unlock the account with that id |
+| `POST /api/v2/users/lock/{id}` | Admin and Co-Admin | Lock the account with that id. A Co-Admin gets `401 "Only admins can lock or unlock admins"` for an Admin or another Co-Admin |
+| `POST /api/v2/users/unlock/{id}` | Admin and Co-Admin | Unlock the account with that id, with the same limit |

@@ -60,6 +60,7 @@ After someone changes their password on the service, **the old one keeps working
 - Names that differ only by spaces, letter case or wide letters count as one name, since a service may take `robin `, `ro bin` and `robin` for the same person (D-199).
 - A name with an invisible character, such as a soft hyphen or a zero-width space, is refused without asking the service, and counts as a failed login (D-199).
 - A login with an empty password is refused without asking the LDAP or FTP server. Many servers treat an empty password as an anonymous login.
+- Organizr checks only a few passwords at once (as many as the server has processors, from 2 to 16). A login that waits more than 10 seconds for its turn gets `503 "The server is busy, try again"`, so a flood of logins can't use up the server's memory (D-140).
 
 > [!NOTE]
 > PHP Organizr had an **Auth proxy** section that logged people in from a header of a proxy. This version doesn't do that, so the section isn't shown. To put a login in front of your apps, use [Forward auth](forward-auth.md); to log in through Authentik and similar, use [OpenID Connect](openid-connect.md).

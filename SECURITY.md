@@ -54,12 +54,12 @@ This is a project run in spare time, so please be patient. Please give us a reas
 A quick list for anyone running Organizr. Each item links to the page with the details.
 
 - [ ] 🌐 **HTTPS through a reverse proxy.** Port 8080 speaks plain HTTP. Don't forward it from your router; put a TLS proxy in front ([Reverse proxy](docs/reverse-proxy.md)), and remove the published port or bind it to `127.0.0.1`.
-- [ ] 🎯 **Narrow trusted proxies.** Set `ORGANIZR_TRUSTED_PROXIES` to the address of your proxy only, not a whole range such as `172.16.0.0/12`. Allow lists, local-network rules and lockouts depend on it ([Reverse proxy](docs/reverse-proxy.md)).
+- [ ] 🎯 **Narrow trusted proxies.** Set `ORGANIZR_TRUSTED_PROXIES` (or **Trusted Proxies** in **Settings › System Settings › Login & Security**) to the address of your proxy only, not a whole range such as `172.16.0.0/12`. Allow lists, local-network rules and lockouts depend on it ([Reverse proxy](docs/reverse-proxy.md)).
 - [ ] 🚪 **Apps behind forward auth are reachable only through the proxy.** Remove their published ports ([Forward auth](docs/forward-auth.md)).
 - [ ] 🔑 **Keep `secret.key` safe and backed up**, in a different place from your backups. Without it, stored secrets are gone and accounts with a second factor can't log in ([Secrets](docs/secrets.md)).
 - [ ] 📱 **A second factor for every Admin** ([Second factor](docs/second-factor.md)).
 - [ ] 📜 **Leave `ORGANIZR_CUSTOM_JS` off** unless you really need custom scripts. When it's on, the scripts run for every user, Admins included ([Appearance](docs/appearance.md)).
 - [ ] 🧱 **Trust custom HTML only when you wrote it yourself.** Trusted HTML runs with the full rights of whoever views it ([Homepage](docs/homepage.md)).
 - [ ] 🧩 **Review extension permissions** before you approve an extension, and install only extensions whose author you trust ([Extensions](docs/extensions.md)).
-- [ ] 🍪 **Share your domain only with apps you trust.** The Organizr login cookie goes to every site under it ([Single sign-on](docs/single-sign-on.md)).
+- [ ] 🍪 **Share your domain only with apps you trust.** The Organizr login cookie goes to every site under it ([Single sign-on](docs/single-sign-on.md)). Without forward auth for apps on other hosts, set `ORGANIZR_SESSION_COOKIE_HOST_ONLY=1` to keep the cookie on the Organizr host ([Configuration](docs/configuration.md)).
 - [ ] 🔄 **Keep the image updated**: `docker compose pull && docker compose up -d` ([Installation](docs/installation.md)).

@@ -9,7 +9,7 @@
 > [!WARNING]
 > **This is beta software, and it may include bugs.** There is no release yet: the image tag `develop` holds the newest state, and it can change at any time. Back up your data before you update, keep your PHP install until you're happy with this one, and report what you find in [Issues](https://github.com/tronyx/organizr-rust/issues).
 
-![The homepage on the modern layout, with a download queue, Plex streams and recently added items](docs/images/homepage-modern.png)
+![The homepage on the modern layout, with the Weather and air item and the Pi-hole tiles](docs/images/homepage-modern.png)
 
 ## ✨ Features
 
@@ -22,7 +22,7 @@
 - 💾 **Backups and restore**, also on a schedule, with no cron table: the scheduler runs inside the server.
 - 🧳 **Import from PHP Organizr**: users with their passwords and second factors, tabs, settings, pictures and plugin data, in one command that never changes the old install.
 - 🗄 **SQLite or PostgreSQL**, with a one-way move from SQLite to PostgreSQL when you outgrow it.
-- 🧰 **Handy commands**: `import`, `move-to-postgres`, `check` (ask all your services at once), `restore` and `healthcheck`. See [Configuration](docs/configuration.md#-commands).
+- 🧰 **Handy commands**: `import`, `move-to-postgres`, `check` (ask all your services at once), `restore`, `reset-second-factor` and `healthcheck`. See [Configuration](docs/configuration.md#-commands).
 - 🔒 **Safe by default**: no shell in the image, runs as a non-root user, encrypts the secrets it stores, and trusts no proxy headers until you say so.
 
 ## 🚀 Quick start

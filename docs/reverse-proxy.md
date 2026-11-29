@@ -24,15 +24,19 @@ The proxy must send three headers with each request:
 
 | Header | Why |
 |---|---|
-| `Host` | The name of Organizr that the browser used. Organizr completes the addresses of tabs with it |
+| `Host` | The name of Organizr that the browser used. Organizr completes the addresses of tabs with it, and, on the hosts in **Allowed Hosts**, service addresses that are only a path, such as `/sonarr` (see [Configuration](configuration.md)) |
 | `X-Forwarded-Proto` | `https` when the browser used HTTPS. Organizr then makes `https://` addresses and secure cookies |
 | `X-Forwarded-For` | The address of the browser. Organizr uses it for the log, the local network rules, the login lockout and forward auth |
 
-Organizr believes `X-Forwarded-Proto` and `X-Forwarded-For` only from a proxy that you name in `ORGANIZR_TRUSTED_PROXIES`. So a caller can't simply claim another address. Other headers such as `X-Real-IP`, `Forwarded` or `CF-Connecting-IP` aren't read.
+Organizr believes `X-Forwarded-Proto` and `X-Forwarded-For` only from a proxy that you name in `ORGANIZR_TRUSTED_PROXIES` (or in the setting **Trusted Proxies**). So a caller can't simply claim another address. Other headers such as `X-Real-IP`, `Forwarded` or `CF-Connecting-IP` aren't read.
+
+Organizr also limits slow clients itself. A client has 30 seconds to send the headers of a request, and a request body may pause for at most one minute. At most 4,096 connections are open at once (fewer when the process may open fewer files); a further client waits until one closes. Uploads and restores that keep sending take as long as they need (D-200).
 
 ## 🔒 ORGANIZR_TRUSTED_PROXIES
 
 `ORGANIZR_TRUSTED_PROXIES` holds the addresses or networks of your proxies, separated by commas. IPv4 and IPv6 both work, and so do networks such as `172.30.0.0/24`. Host names don't. A wrong entry stops Organizr at start with `the list of trusted proxies is not valid`.
+
+You can also set the list in the web interface: **Settings › System Settings › Login & Security**, section **Hosts and proxies**, field **Trusted Proxies**. Only an Admin can change it, and a change counts at once, without a restart. A field with a wrong entry isn't saved. When `ORGANIZR_TRUSTED_PROXIES` names any entry, the variable wins, and the page shows its value read-only (D-155).
 
 ```yaml
 services:
@@ -108,7 +112,7 @@ On the shared network, the proxy reaches Organizr by its service name: `http://o
 
 ### ❓ What happens without it
 
-Without `ORGANIZR_TRUSTED_PROXIES`, Organizr trusts no proxy, and every request seems to come from the proxy itself:
+Without `ORGANIZR_TRUSTED_PROXIES` or **Trusted Proxies**, Organizr trusts no proxy, and every request seems to come from the proxy itself:
 
 | You notice | Why |
 | --- | --- |
@@ -116,6 +120,7 @@ Without `ORGANIZR_TRUSTED_PROXIES`, Organizr trusts no proxy, and every request 
 | The login cookie is sent without `Secure` | Same reason |
 | The log shows the proxy's address for every caller | Organizr ignores `X-Forwarded-For` |
 | A few wrong passwords lock **everybody** out | The lockout counts per address, and everyone shares the proxy's |
+| Forward auth allow lists let nobody in by address | The proxy's address never passes an allow list, since every visitor behind it shares it. Host names in the lists aren't looked up either (D-141, D-170) |
 | The local network rules apply to nobody, or to everybody | A proxy that sends `X-Forwarded-For` makes nobody local. One that sends none makes the whole internet local, so **Ignore External 2FA on Local Subnet** would skip the second factor for everyone |
 
 Organizr writes this warning to its log once, when a request with `X-Forwarded-For` comes from an address that isn't trusted:

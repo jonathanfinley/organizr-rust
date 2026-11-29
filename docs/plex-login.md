@@ -52,7 +52,7 @@ The **Log in with Plex** button works with every choice, also **Organizr DB**: o
 | Setting | What it does |
 |---|---|
 | **Strict Plex Friends** | On: only accounts that have a share of the server in **Plex Machine ID** can log in. Off: every Plex friend of the owner passes, also one who only has a share of another server of the owner |
-| **Ignore 2FA if Plex OAuth** | On: a login with the **Log in with Plex** button skips the Organizr [second factor](second-factor.md). Plex has its own second factor |
+| **Ignore 2FA if Plex OAuth** | On: a login with the **Log in with Plex** button skips the Organizr [second factor](second-factor.md). Plex has its own second factor. Only an Admin can change it (D-132) |
 
 ## 👤 Who gets which account
 
@@ -61,17 +61,18 @@ When Plex says yes, Organizr picks the Organizr account like this:
 1. Organizr checks that the Plex account is on the share list (or is the owner).
 2. It looks for an Organizr account with the same user name as the Plex account, or else the same e-mail address.
 3. If there isn't one, it makes a new account in the group for new users.
-4. It stores the user's Plex token, encrypted. [Single sign-on](single-sign-on.md) uses it.
+4. If the account has a [second factor](second-factor.md), it asks for the code (unless **Ignore 2FA if Plex OAuth** applies).
+5. Only then does it store the user's Plex token, encrypted. [Single sign-on](single-sign-on.md) uses it. A login that stops at the code changes nothing on the account (D-198).
 
 > [!IMPORTANT]
 > **Plex logins never take over an Admin or Co-Admin account**, except for the owner named in **Plex Admin Username or Email**. Anyone can create a Plex account with any free name, so a Plex login that matches the name or e-mail address of another Admin or Co-Admin fails. And no Plex login ever changes the password of an Admin or Co-Admin account: it stays the one set in Organizr.
 
 ### 🔐 What happens to passwords
 
-- **After a login with the Plex password**, that password also becomes the password of the (non-Admin) Organizr account. So the user can still log in when plex.tv is down, as long as **Authentication Type** allows Organizr passwords.
+- **After a login with the Plex password**, that password also becomes the password of the (non-Admin) Organizr account. So the user can still log in when plex.tv is down, as long as **Authentication Type** allows Organizr passwords. A new password ends the account's other sessions (D-146).
 - After a user changes their password at Plex, **the old one keeps working in Organizr** (with **Organizr DB + Backend**) until they log in once with the new one.
 - **An account made by the button** gets a random password that nobody knows. The user can set their own with **Forgot your password?** on the login page, if your install sends [e-mail](email.md).
-- An Organizr account with a [second factor](second-factor.md) asks for its code after Plex has said yes, unless **Ignore 2FA if Plex OAuth** applies.
+- An Organizr account with a [second factor](second-factor.md) asks for its code after Plex has said yes, unless **Ignore 2FA if Plex OAuth** applies. The password and the Plex token are stored only after the code is right, so someone who knows only the Plex password can't change the Organizr account (D-198).
 
 ## 🔑 Other login services
 

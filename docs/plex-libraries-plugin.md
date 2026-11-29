@@ -22,6 +22,8 @@ Not sure which button is which? See [the plugin card buttons](bookmark-plugin.md
 
 ## ⚙️ Settings
 
+The window **Plex Libraries Settings** has three sections: **About** (a short note on what the plugin does), **Options** and **Tab**.
+
 | Section | Label | Key | Default | What it does |
 |---|---|---|---|---|
 | — | (the card's plug button) | `PLEXLIBRARIES-enabled` | Off | Switches the plugin on |

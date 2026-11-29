@@ -34,7 +34,7 @@ docker compose logs organizr | grep "set-up code"
 The container runs as the user `65532`, not as root. The log says:
 
 ```text
-Error: cannot write to the data folder /config. The user that runs Organizr must be able to write to it.
+Error: cannot write to the data folder /config. The user that runs Organizr must be able to write to it. In the container image that is the user 65532: give it the folder on the host, for example with `chown -R 65532:65532 /path/on/the/host`.
 ```
 
 A folder of the host that you mount as `/config` must belong to that user:
@@ -83,10 +83,10 @@ The data folder is probably on a network share (NFS, SMB). SQLite needs a local 
 
 ### 🔓 The tabs open http:// addresses, but the site uses HTTPS
 
-Organizr doesn't believe your proxy's headers. Add the proxy's address to `ORGANIZR_TRUSTED_PROXIES`, and re-create the container (`docker compose up -d`). The log has this warning when the setting is missing:
+Organizr doesn't believe your proxy's headers. Add the proxy's address to `ORGANIZR_TRUSTED_PROXIES`, and re-create the container (`docker compose up -d`). Or, while that variable is empty, enter it in **Trusted Proxies** on **Settings › System Settings › Login & Security** (Admins only); it counts at once. The log has this warning, once, when the setting is missing:
 
 ```text
-a request with an X-Forwarded-For header came from an address that is not a trusted proxy, so the header was ignored.
+a request with an X-Forwarded-For header came from an address that is not a trusted proxy, so the header was ignored. If this address is your reverse proxy, add it to ORGANIZR_TRUSTED_PROXIES.
 ```
 
 See [Trusted proxies](reverse-proxy.md#-organizr_trusted_proxies).
@@ -161,6 +161,14 @@ Custom JavaScript runs only when the container has `ORGANIZR_CUSTOM_JS=1`. See [
 1. Open the item's settings and select **Test Connection**. The page shows whether the service answered, or what's wrong. See [Homepage](homepage.md).
 2. Check the address of the service. Organizr asks the service from inside its container, so `localhost` is Organizr's own container, not your server. Use the service's container name, or the server's address.
 3. Run `docker compose exec organizr organizr check` to ask all your services at once. See [Checking your services](checking-your-services.md).
+
+### 🥧 Pi-hole says it has no free login sessions
+
+Pi-hole 6 keeps a small number of login sessions. Organizr logs out after each refresh and test, but other apps (or an older Organizr) may have used them up. They end 30 minutes after their last use, or delete them in Pi-hole under **Settings › Web interface / API**. See [Pi-hole](homepage.md#-pi-hole).
+
+### 📉 Netdata says it answered without the v3 API
+
+The Netdata item reads the v3 API of Netdata 2.x only. Update Netdata. See [Netdata](homepage.md#-netdata).
 
 ## 🛟 Recovery
 

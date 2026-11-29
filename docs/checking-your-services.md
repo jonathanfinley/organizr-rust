@@ -38,7 +38,7 @@ The command reads your settings: the Plex token of the owner, the id of the Plex
 | Download clients | SABnzbd, qBittorrent, Deluge, rTorrent, uTorrent and JDownloader |
 | Indexers | Jackett and Prowlarr |
 | Monitors | Healthchecks, Uptime Kuma, AdGuard Home, Netdata, Monitorr, Speedtest Tracker, Netronome, OctoPrint and UniFi |
-| Other | The weather service |
+| Other | The weather service, Open-Meteo: the weather, the air quality and the pollen, each one that's on in the item |
 
 NZBGet, Transmission, Pi-hole and PromPage aren't checked yet. Use their **Test Connection** button instead.
 
@@ -46,7 +46,7 @@ Good to know:
 
 - Each question is the one the homepage item asks. The command only reads.
 - It changes no setting and stores nothing. Each application just sees one more login of the owner.
-- An application without an address gets no line in the report.
+- A homepage application without an address gets no line in the report. The weather gets none without a latitude.
 - Plex, Emby, Jellyfin, Overseerr and Ombi also need their key, because their address also serves a login.
 - Trakt needs the Trakt login in the settings. When the Trakt access token has expired, the command skips Trakt: the homepage asks Trakt for new tokens, and the command stores nothing.
 - The report holds no token, no password, no address and no account name.
@@ -83,7 +83,7 @@ ok       qBittorrent takes the login and gives its torrents
 ```
 
 - If any question fails, the command ends with an error, so a script can rely on it.
-- When plex.tv doesn't know the token, the command stops there: the other questions need the token's account.
+- When plex.tv doesn't know the token, the command skips the other login questions, because they need the token's account. The homepage questions are still asked.
 - The questions about a fallback user are asked only when the settings hold a fallback user and its password.
 
 ## 🔧 When a question fails
@@ -101,7 +101,9 @@ docker compose exec -e ORGANIZR_LOG=debug organizr /usr/local/bin/organizr check
 | An application gives a session for the Plex token | The address of the application, and whether it lets Plex accounts log in. The owner must be able to log in to the application with Plex |
 | An application gives a session for the fallback user | The name and the password of the fallback user. For Overseerr, the name is an e-mail address |
 | An application of the homepage gives its data | The address and the key of the application in the settings of [the homepage](homepage.md). For qBittorrent, the user name, the password and the API version. For Deluge, rTorrent, uTorrent, JDownloader and UniFi, the user name and the password |
-| AdGuard Home gives its statistics | The homepage asks AdGuard Home without a login, so AdGuard Home must answer without one |
+| AdGuard Home gives its statistics | The address, and the user name and the password of AdGuard Home when it asks for a login |
+| Netdata gives the load of the processors | Netdata must have the v3 API (Netdata 2.x). For a Netdata that asks for one, the Netdata token |
+| The weather service gives the pollen | `skipped` with `Europe only` is normal outside Europe: Open-Meteo has no pollen data there |
 | Trakt gives the calendar of the account | The Trakt login. Log in again in the settings of [the homepage](homepage.md) |
 
 > [!TIP]

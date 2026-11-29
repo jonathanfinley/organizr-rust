@@ -6,7 +6,7 @@ Organizr sends e-mail through an SMTP server that you name in the settings: new 
 
 ## 🚀 Set up e-mail
 
-1. Log in as an Admin. Only an Admin changes the mail server, the plugin's switch and the password-reset e-mail, because the reset e-mail carries a new password of any account (D-197). A Co-Admin can still read the settings, change the other e-mail texts and send test e-mails.
+1. Log in as an Admin. Only an Admin changes the mail server (host, port, login, encryption, sender and **Verify Certificate**), the plugin's switch and the password-reset e-mail, because the reset e-mail carries a new password of any account (D-197). A Co-Admin can still read the settings, change the other e-mail texts, the layout and **Domain Link Override**, and send test and group e-mails. The page shows the Admin-only fields to a Co-Admin as fields they can't change.
 2. Open **Settings › Plugins › Inactive**. Point at the **PHP Mailer** card, and select the button with the plug. The plugin moves to **Active**.
 3. Open **Settings › Plugins › Active**. Point at the **PHP Mailer** card, and select the button with the panel. The window **PHP Mailer Settings** opens.
 4. In the section **Host**, enter your mail server in **SMTP Host** and its port in **SMTP Port**.
@@ -49,7 +49,7 @@ The keys are those of the PHP Organizr mail plugin, so an imported install keeps
 | Welcome | Someone made an account, and **Send Welcome E-Mail** is on | The template **New Registration** |
 | Invite | An invite of the [invites plugin](invites-plugin.md) goes out by e-mail | The template **Invite User** |
 | Login from a new device | A user logged in from a browser that has no other session of the account | Fixed |
-| Test | An Admin selected **Send** next to **Send Test** | Fixed |
+| Test | An Admin or a Co-Admin selected **Send** next to **Send Test** | Fixed |
 | A message from an Admin | A call of `POST /api/v2/plugins/php-mailer/email/send` | From the request |
 
 The section **Templates** also has **Custom template 1** to **4**. They are kept for PHP Organizr; this version doesn't send them.
@@ -72,9 +72,9 @@ The text of an e-mail is HTML. A value that comes from a person, such as a user 
 
 Someone who forgot their password selects **Forgot your password?** on the login page and enters the e-mail address of their account. The link only shows when the **PHP Mailer** plugin is on.
 
-1. Organizr e-mails a new password to that address.
+1. Organizr e-mails a new password to the address that the account has stored (not to the text as typed, which may differ in letter case) (D-160).
 2. The new password works for 24 hours.
-3. The old password keeps working until the person logs in with the new one. From that login on, the new password is the account's password, and every session from before ends, in case somebody else had one (D-146).
+3. The old password keeps working until the person logs in with the new one. From that login on, the new password is the account's password, and every session from before ends, in case somebody else had one (D-146). For an account with a [second factor](second-factor.md), this happens only once the code is right: a login with the new password but no code, or a wrong one, changes nothing (D-198).
 4. A login with the old password, or a new password for the account, ends the password from the e-mail. It doesn't work after that.
 
 > [!TIP]
@@ -105,7 +105,7 @@ Check the address after the set-up, and change it if people reach Organizr by an
 
 | Route | Who | What it does |
 |---|---|---|
-| `POST /api/v2/users/recover` | Everybody | Sends a new password to the address in `email` |
-| `GET /api/v2/plugins/php-mailer/email/test` | Admin, Co-Admin | Sends a test e-mail to the caller's address |
+| `POST /api/v2/users/recover` | Everybody | Sends a new password to the account whose address is in `email`, at its stored address |
+| `GET /api/v2/plugins/php-mailer/email/test` | Admin, Co-Admin | Sends a test e-mail to the caller's address. A request from another site gets `401`; Organizr's own pages and scripts with the API key work (D-144) |
 | `POST /api/v2/plugins/php-mailer/email/send` | Admin, Co-Admin | Sends `subject` and `body` to the addresses in `bcc`, separated by commas. No recipient sees the others |
 | `GET /api/v2/plugins/php-mailer/email/list` | Admin, Co-Admin | The name and e-mail address of each user |

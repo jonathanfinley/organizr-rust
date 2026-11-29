@@ -24,7 +24,7 @@ Thanks for wanting to help! This page shows you how to build Organizr from sourc
 | `crates/plugins` | `organizr-plugins`: the built-in plugins and the WebAssembly host for extensions |
 | `crates/api` | `organizr-api`: the router, the PHP-compatible envelope and every handler |
 | `crates/import` | `organizr-import`: the importer of PHP installs |
-| `crates/server` | `organizr`, the binary: `serve`, `import`, `restore`, `move-to-postgres`, `check`, `healthcheck` |
+| `crates/server` | `organizr`, the binary: `serve`, `import`, `restore`, `move-to-postgres`, `check`, `healthcheck`, `reset-second-factor` |
 | `crates/testkit` | `organizr-testkit`: test helpers, the engine runner and the parity replay |
 | `web/` | The Svelte 5 interface, its unit tests (`src/**/*.test.ts`) and browser tests (`e2e/`) |
 | `parity/` | The PHP reference container, the recorder and the recorded cases |
@@ -192,6 +192,8 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
 | `build` | On request, each push to `main`, and a pull request to `main` that changes the image | Builds, tests and publishes the image. See [Releases and images](docs/releases.md) |
 | `scan` | Mondays, and on request | Scans the published images for vulnerabilities, and files the ones with a fix in the Security tab |
 | `sync-wiki` | Each push to `develop` that changes `docs/` | Copies `docs/` to the wiki |
+
+GitHub Actions minutes are limited. When you ran the checks above on your own machine, you can put `[skip ci]` in the message of the last commit of a push: GitHub then starts no workflow for that push.
 
 ## 📝 Commits and branches
 
