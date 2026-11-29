@@ -49,6 +49,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 - A Pi-hole address that ends in `/admin`, as Pi-hole 5 addresses did, works with Pi-hole 6. Before, the test said "Login failed" (D-203).
 - When Pi-hole refuses the connection, the error says that Pi-hole 6 serves its API on the port of its web interface (D-203).
+- With an app password, the Pi-hole item no longer stops with "Login failed" after a few minutes. Pi-hole doesn't let an app password remove old sessions, so each refresh left one open until all 16 were in use. Organizr now logs out after each refresh and each Test Connection (D-204).
+- When all of Pi-hole's sessions are in use, the error says so and when they end, instead of "Login failed" (D-204).
 - The Weather and air item works again. BreezoMeter, which it asked, shut its API down in 2024 (D-202).
 - The menu shows the response time of a tab's ping only when Show Ping Time (Tab Editor › Tab Options › Ping and sounds) is on and the user has the level of Minimum Authentication for Time Display, as in PHP Organizr. Before, it showed the time to everyone the ping was shown to, whatever these settings said.
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".

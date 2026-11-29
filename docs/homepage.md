@@ -959,9 +959,10 @@ How Organizr reads the time of an event, first match wins:
 
 **Good to know:**
 
-- Organizr logs in on every refresh and removes its older sessions. It only asks an address that has a password in the same place in the list. The answer names each install by the address of its API.
+- Organizr logs in on every refresh, reads the numbers and logs out again, so it holds no Pi-hole session between refreshes. It only asks an address that has a password in the same place in the list. The answer names each install by the address of its API.
 - The numbers are Pi-hole's live summary, the same that Pi-hole's own dashboard shows.
 - "the server refused the connection: nothing answers at that port" means Pi-hole doesn't listen on the port of the address. Pi-hole 6 has no separate web server any more, so a port set for Pi-hole 5 (such as `WEB_PORT` in Docker) no longer applies; Pi-hole 6 reads `FTLCONF_webserver_port`.
+- "Pi-hole has no free login sessions" means all 16 sessions of Pi-hole are in use. They end 30 minutes after their last use, or you can delete them in Pi-hole under **Settings › Web interface / API**.
 
 ### 🚫 AdGuard Home
 
