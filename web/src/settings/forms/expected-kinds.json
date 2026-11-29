@@ -898,12 +898,14 @@
     "homepageWeatherAndAirAuth": "select",
     "homepageWeatherAndAirLatitude": "text",
     "homepageWeatherAndAirLongitude": "text",
+    "homepageWeatherAndAirPlace": "text",
     "homepageWeatherAndAirWeatherHeader": "text",
     "homepageWeatherAndAirWeatherHeaderToggle": "switch",
     "homepageWeatherAndAirWeatherEnabled": "switch",
     "homepageWeatherAndAirAirQualityEnabled": "switch",
     "homepageWeatherAndAirPollenEnabled": "switch",
     "homepageWeatherAndAirUnits": "select",
+    "homepageWeatherAndAirAqiScale": "select",
     "homepageWeatherAndAirRefresh": "select"
   },
   "homepage-utorrent": {

@@ -1533,6 +1533,49 @@ describe('SettingsForm, the buttons, fields and texts', () => {
     expect(changes(sent)).toEqual([['POST test/unifi/site', undefined]]);
   });
 
+  it('fills the place, the latitude and the longitude from a search, and enables Save', async () => {
+    const page: FormPage = {
+      id: 'places',
+      title: 'Places',
+      sections: [
+        {
+          id: 'where',
+          title: 'Where',
+          entries: [
+            {
+              kind: 'place-search',
+              label: 'Find a Place',
+              path: 'homepage/weather/coordinates',
+              latitude: 'lat',
+              longitude: 'lon',
+              place: 'name',
+              wide: true,
+            },
+            { key: 'lat', kind: 'text', label: 'Latitude' },
+            { key: 'lon', kind: 'text', label: 'Longitude' },
+            { key: 'name', kind: 'text', label: 'Place Name' },
+          ],
+        },
+      ],
+    };
+    await show(page, {
+      'GET config': { data: { lat: '', lon: '', name: '' } },
+      'POST homepage/weather/coordinates': {
+        data: [{ label: 'Rome, Lazio, Italy', latitude: 41.89, longitude: 12.51 }],
+      },
+    });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await fireEvent.input(screen.getByLabelText('Find a Place'), { target: { value: 'Rome' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Rome, Lazio, Italy' }));
+
+    expect(screen.getByLabelText('Latitude')).toHaveValue('41.89');
+    expect(screen.getByLabelText('Longitude')).toHaveValue('12.51');
+    expect(screen.getByLabelText('Place Name')).toHaveValue('Rome, Lazio, Italy');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('says why a button does nothing, and sends nothing', async () => {
     const { sent } = await show(KINDS, { 'GET config': { data: KIND_CONFIG } });
     const before = sent.length;

@@ -30,6 +30,15 @@ export const WEATHER_AIR: HomepageItemForm = {
         title: 'Connection',
         entries: [
           {
+            kind: 'place-search',
+            label: 'Find a Place',
+            path: 'homepage/weather/coordinates',
+            latitude: 'homepageWeatherAndAirLatitude',
+            longitude: 'homepageWeatherAndAirLongitude',
+            place: 'homepageWeatherAndAirPlace',
+            wide: true,
+          },
+          {
             key: 'homepageWeatherAndAirLatitude',
             kind: 'text',
             label: 'Latitude',
@@ -42,10 +51,10 @@ export const WEATHER_AIR: HomepageItemForm = {
             help: 'Please enter full longitude including minus if needed',
           },
           {
-            kind: 'button',
-            label: '',
-            text: 'Need Help With Coordinates?',
-            action: { kind: 'open', url: 'https://www.latlong.net/' },
+            key: 'homepageWeatherAndAirPlace',
+            kind: 'text',
+            label: 'Place Name',
+            help: 'Shown on the card. The search fills it in.',
           },
         ],
       },
@@ -81,7 +90,7 @@ export const WEATHER_AIR: HomepageItemForm = {
             key: 'homepageWeatherAndAirPollenEnabled',
             kind: 'switch',
             label: 'Enable Pollen',
-            help: 'Toggles the view module for Pollen',
+            help: 'Toggles the view module for Pollen. Pollen data is only available in Europe.',
           },
           {
             key: 'homepageWeatherAndAirUnits',
@@ -90,6 +99,15 @@ export const WEATHER_AIR: HomepageItemForm = {
             choices: [
               { label: 'Imperial', value: 'imperial' },
               { label: 'Metric', value: 'metric' },
+            ],
+          },
+          {
+            key: 'homepageWeatherAndAirAqiScale',
+            kind: 'select',
+            label: 'Air Quality Index',
+            choices: [
+              { label: 'US AQI', value: 'us' },
+              { label: 'European AQI', value: 'european' },
             ],
           },
           {

@@ -39,6 +39,7 @@
   import { ADMIN } from '../lib/types';
   import { unsaved } from '../lib/unsaved.svelte';
   import FieldInput from './FieldInput.svelte';
+  import PlaceSearch from './PlaceSearch.svelte';
   import { choicesOf, loadLists, withValue, type LoadedLists } from './lists';
   import type {
     ButtonEntry,
@@ -158,7 +159,12 @@
 
   /** Whether the caller works with the entry: a field, a button or a part. */
   function isWorking(entry: Entry): boolean {
-    return isField(entry) || entry.kind === 'button' || entry.kind === 'part';
+    return (
+      isField(entry) ||
+      entry.kind === 'button' ||
+      entry.kind === 'place-search' ||
+      entry.kind === 'part'
+    );
   }
 
   /**
@@ -655,6 +661,16 @@
       {#if entry.title}<h3>{entry.title}</h3>{/if}
       <p>{entry.body}</p>
     </div>
+  {:else if entry.kind === 'place-search'}
+    <span class="org-form-label">{entry.label}</span>
+    <PlaceSearch
+      path={entry.path}
+      onpick={(place) => {
+        form[entry.latitude] = String(place.latitude);
+        form[entry.longitude] = String(place.longitude);
+        form[entry.place] = place.label;
+      }}
+    />
   {:else if entry.kind === 'socks'}
     <div class="org-notice">
       <h3>API SOCKS</h3>

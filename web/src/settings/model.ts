@@ -162,6 +162,22 @@ export interface SocksEntry {
   wide?: boolean;
 }
 
+/** A search box that finds a place and writes its name and coordinates to three settings. */
+export interface PlaceSearchEntry {
+  kind: 'place-search';
+  label: string;
+  /** The API route of the search. */
+  path: string;
+  /** The key of the setting for the latitude. */
+  latitude: string;
+  /** The key of the setting for the longitude. */
+  longitude: string;
+  /** The key of the setting for the name of the place. */
+  place: string;
+  /** The search takes the whole row. */
+  wide?: boolean;
+}
+
 /** A heading above the entries that follow it, such as the folding boxes of the templates. */
 export interface HeadingEntry {
   kind: 'heading';
@@ -188,7 +204,14 @@ export interface PartEntry {
 
 /** Anything a section can hold. */
 export type Entry =
-  SettingField | ButtonEntry | NoticeEntry | AboutEntry | SocksEntry | HeadingEntry | PartEntry;
+  | SettingField
+  | ButtonEntry
+  | NoticeEntry
+  | AboutEntry
+  | SocksEntry
+  | PlaceSearchEntry
+  | HeadingEntry
+  | PartEntry;
 
 /** A titled group of entries. */
 export interface Section {
