@@ -91,6 +91,19 @@ describe('Weather', () => {
     expect(air.querySelector('.org-weather-aqi-2')).toBeTruthy();
   });
 
+  it('shows the pollutants when the chosen index is missing', async () => {
+    answer({
+      weather: false,
+      air: { ...AIR, usAqi: null, pm2_5: 9.7, pm10: null, ozone: null, nitrogenDioxide: null },
+      pollen: false,
+    });
+    render(Weather, { title: '' });
+    const air = await screen.findByRole('region', { name: 'Air quality' });
+    expect(air.textContent).toContain('PM2.5 9.7 µg/m³');
+    expect(air.querySelector('.badge')).toBeNull();
+    expect(screen.queryByText(/The weather service gave no data/)).toBeNull();
+  });
+
   it('shows the pollen when the check found some', async () => {
     answer({ weather: false, air: false, pollen: [{ kind: 'grass', value: 12 }] });
     render(Weather, { title: '' });

@@ -69,7 +69,6 @@
   const category = $derived(
     aqi === null || aqi === undefined ? undefined : aqiCategory(scale, aqi),
   );
-  const nothing = $derived(!weather && !category && !pollen);
   const pollutants = $derived<[string, Value][]>(
     air
       ? [
@@ -80,6 +79,11 @@
         ]
       : [],
   );
+  // The section shows when the answer has the index or any pollutant.
+  const showAir = $derived(
+    category !== undefined || pollutants.some(([, value]) => value !== null && value !== undefined),
+  );
+  const nothing = $derived(!weather && !showAir && !pollen);
 
   const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
 
@@ -190,14 +194,16 @@
         </div>
       </section>
     {/if}
-    {#if category}
+    {#if showAir}
       <section class="card bg-base-200" aria-label="Air quality">
         <div class="card-body gap-1 p-3">
           <h3 class="font-medium">Air quality</h3>
-          <p class="flex items-center gap-2">
-            <span class="text-2xl font-semibold">{Math.round(aqi ?? 0)}</span>
-            <span class="badge org-weather-aqi-{category.level}">{category.name}</span>
-          </p>
+          {#if category}
+            <p class="flex items-center gap-2">
+              <span class="text-2xl font-semibold">{Math.round(aqi ?? 0)}</span>
+              <span class="badge org-weather-aqi-{category.level}">{category.name}</span>
+            </p>
+          {/if}
           <ul class="text-sm">
             {#each pollutants as [name, value] (name)}
               {#if decimal(value)}
