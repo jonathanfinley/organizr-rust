@@ -1,10 +1,11 @@
-//! Pi-hole 6: the statistics of the last 24 hours of one or more installs, for the
-//! homepage, and the login that the connection test checks.
+//! Pi-hole 6: the statistics of one or more installs, for the homepage, and the login
+//! that the connection test checks.
 //!
 //! As in the PHP application 2.1.5000, Organizr logs in to the API of each install with
-//! its password (the app password of Pi-hole), removes the older sessions of Organizr,
-//! and asks for the summary and the blocked domains of the last 24 hours. The `api.php`
-//! of Pi-hole 5 is not asked any more, as in PHP.
+//! its password (the app password of Pi-hole) and removes the older sessions of
+//! Organizr. Then it asks for the live summary, which Pi-hole's own dashboard shows, and
+//! the 5 most blocked domains. The `api.php` of Pi-hole 5 is not asked any more, as in
+//! PHP.
 
 use std::time::Duration;
 
@@ -21,11 +22,27 @@ const TIME_LIMIT: Duration = Duration::from_secs(10);
 /// Pi-hole that have it.
 const USER_AGENT: &str = "Organizr";
 
-/// The 24 hours of the statistics, in seconds.
-const DAY: i64 = 24 * 60 * 60;
+/// How many of the most blocked domains Pi-hole is asked for.
+const DOMAIN_COUNT: u32 = 5;
 
-/// How many blocked domains Pi-hole is asked for, as in PHP.
-const DOMAIN_COUNT: u32 = 1000;
+/// What a refused connection adds: Pi-hole 6 has no web server of its own any more, so
+/// the port of Pi-hole 5 often no longer answers.
+const PORT_HINT: &str =
+    "Pi-hole 6 serves its API on the port of its web interface (often 80, 8080 or 443)";
+
+/// The address of the API of an install: the completed address of the settings without
+/// a slash at the end, and without the `/admin` that the addresses of Pi-hole 5 had. The
+/// API of Pi-hole 6 is at the root, `/api`.
+pub fn api_base(address: &str) -> &str {
+    let address = address.trim_end_matches('/');
+    let cut = address.len().saturating_sub("/admin".len());
+    match address.get(cut..) {
+        Some(end) if end.eq_ignore_ascii_case("/admin") => {
+            address.get(..cut).unwrap_or(address).trim_end_matches('/')
+        }
+        _ => address,
+    }
+}
 
 /// The installs of the settings: each address with its token. The addresses and the
 /// tokens come with commas between them, and belong together by their place. An
@@ -43,7 +60,15 @@ async fn send(request: RequestBuilder) -> Result<Option<Value>, String> {
         .timeout(TIME_LIMIT)
         .send()
         .await
-        .map_err(without_address)?;
+        .map_err(|error| {
+            let refused = error.is_connect();
+            let text = without_address(error);
+            if refused && text.contains("refused the connection") {
+                format!("{text}. {PORT_HINT}")
+            } else {
+                text
+            }
+        })?;
     if !response.status().is_success() {
         tracing::warn!(status = %response.status(), "Pi-hole refused the request");
         return Ok(None);
@@ -55,6 +80,7 @@ async fn send(request: RequestBuilder) -> Result<Option<Value>, String> {
 /// of Organizr, as PHP does. The id of the new session, or `None` when Pi-hole refused
 /// the password.
 pub async fn log_in(http: &Outbound, base: &str, password: &str) -> Result<Option<String>, String> {
+    let base = api_base(base);
     let url = format!("{base}/api/auth");
     let request = http
         .keyed_client_for(&url)
@@ -101,22 +127,20 @@ async fn remove_older_sessions(http: &Outbound, base: &str, sid: &str) -> Result
     Ok(())
 }
 
-/// The statistics of each install, by its address. The address is the completed address
-/// of the settings, without a slash at the end, as PHP names it. An install that refused
-/// a request has what it sent: an install that refused the login has only an empty list
-/// of blocked domains, as in PHP.
+/// The statistics of each install, by the address of its API (see [`api_base`]): the
+/// queries and the blocked queries of the last 24 hours, the share that was blocked, the
+/// clients, the number of domains on the blocklists, and the 5 most blocked domains with
+/// their counts. An install that refused the password has an empty object.
 ///
-/// `now` is the time in seconds since 1970. Fails when an install has no password, or
-/// cannot be reached; the text names the host of an install without a password, and no
-/// address otherwise.
+/// Fails when an install has no password, or cannot be reached; the text names the host
+/// of an install without a password, and no address otherwise.
 pub async fn statistics(
     http: &Outbound,
     installs: &[(String, &str)],
-    now: i64,
 ) -> Result<Map<String, Value>, String> {
     let mut all = Map::new();
     for (address, password) in installs {
-        let base = address.trim_end_matches('/');
+        let base = api_base(address);
         if password.is_empty() {
             return Err(format!(
                 "{}: Missing API Token",
@@ -124,39 +148,99 @@ pub async fn statistics(
             ));
         }
         let Some(sid) = log_in(http, base, password).await? else {
-            all.insert(base.to_owned(), json!({ "domains_being_blocked": [] }));
+            all.insert(base.to_owned(), json!({}));
             continue;
         };
-        let range = format!("from={}&until={now}", now - DAY);
-        let url = format!("{base}/api/stats/database/summary?{range}");
-        let summary = send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await?;
-        let mut stats = match summary {
-            Some(Value::Object(stats)) => stats,
-            _ => Map::new(),
-        };
-        let url = format!(
-            "{base}/api/stats/database/top_domains?{range}&blocked=true&count={DOMAIN_COUNT}"
-        );
-        let domains: Vec<Value> = send(http.keyed_client_for(&url).get(&url).header("sid", &sid))
+        let url = format!("{base}/api/stats/summary");
+        let summary = send(http.keyed_client_for(&url).get(&url).header("sid", &sid))
             .await?
-            .as_ref()
-            .and_then(|answer| answer.get("domains"))
-            .and_then(Value::as_array)
-            .map_or_else(Vec::new, |domains| {
-                domains
-                    .iter()
-                    .filter_map(|domain| domain.get("domain").cloned())
-                    .collect()
-            });
-        stats.insert("domains_being_blocked".to_owned(), Value::Array(domains));
-        all.insert(base.to_owned(), Value::Object(stats));
+            .unwrap_or(Value::Null);
+        let url = format!("{base}/api/stats/top_domains?blocked=true&count={DOMAIN_COUNT}");
+        let top = send(http.keyed_client_for(&url).get(&url).header("sid", &sid))
+            .await?
+            .unwrap_or(Value::Null);
+        all.insert(base.to_owned(), read_statistics(&summary, &top));
     }
     Ok(all)
 }
 
+/// The statistics of one install from the live summary and the most blocked domains of
+/// Pi-hole 6. A number that Pi-hole did not send is left out.
+pub fn read_statistics(summary: &Value, top: &Value) -> Value {
+    let mut stats = Map::new();
+    for (name, pointer) in [
+        ("sum_queries", "/queries/total"),
+        ("sum_blocked", "/queries/blocked"),
+        ("percent_blocked", "/queries/percent_blocked"),
+        ("total_clients", "/clients/total"),
+        ("domains_being_blocked", "/gravity/domains_being_blocked"),
+    ] {
+        if let Some(number) = summary.pointer(pointer).filter(|value| value.is_number()) {
+            stats.insert(name.to_owned(), number.clone());
+        }
+    }
+    let domains: Vec<Value> = top
+        .get("domains")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let domain = entry.get("domain").and_then(Value::as_str)?;
+            let count = entry.get("count").and_then(Value::as_u64).unwrap_or(0);
+            Some(json!({ "domain": domain, "count": count }))
+        })
+        .collect();
+    stats.insert("top_blocked".to_owned(), Value::Array(domains));
+    Value::Object(stats)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{host_of, installs};
+    use serde_json::json;
+
+    use super::{api_base, host_of, installs, read_statistics};
+
+    #[test]
+    fn the_api_is_at_the_root_also_for_an_address_of_pi_hole_5() {
+        assert_eq!(api_base("http://192.0.2.7:8080"), "http://192.0.2.7:8080");
+        assert_eq!(api_base("http://192.0.2.7:8080/"), "http://192.0.2.7:8080");
+        assert_eq!(api_base("http://192.0.2.7/admin"), "http://192.0.2.7");
+        assert_eq!(api_base("http://192.0.2.7/admin/"), "http://192.0.2.7");
+        assert_eq!(api_base("http://192.0.2.7/Admin"), "http://192.0.2.7");
+        assert_eq!(
+            api_base("http://pi.example/dns/admin"),
+            "http://pi.example/dns"
+        );
+        assert_eq!(
+            api_base("http://pi.example/administration"),
+            "http://pi.example/administration"
+        );
+    }
+
+    #[test]
+    fn statistics_come_from_the_live_summary() {
+        let summary = json!({
+            "queries": {"total": 281_670, "blocked": 10_908, "percent_blocked": 3.87},
+            "clients": {"active": 9, "total": 14},
+            "gravity": {"domains_being_blocked": 120_000, "last_update": 1},
+        });
+        let top = json!({"domains": [{"domain": "ads.example.com", "count": 50}]});
+        assert_eq!(
+            read_statistics(&summary, &top),
+            json!({
+                "sum_queries": 281_670,
+                "sum_blocked": 10_908,
+                "percent_blocked": 3.87,
+                "total_clients": 14,
+                "domains_being_blocked": 120_000,
+                "top_blocked": [{"domain": "ads.example.com", "count": 50}],
+            })
+        );
+        assert_eq!(
+            read_statistics(&json!(null), &json!(null)),
+            json!({"top_blocked": []})
+        );
+    }
 
     #[test]
     fn address_and_token_belong_together_by_their_place() {

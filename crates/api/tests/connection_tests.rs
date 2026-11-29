@@ -334,6 +334,15 @@ async fn pihole_names_the_host_that_failed() {
         let none = test(database, "pihole", &[]).await;
         assert_eq!(none.status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(none.message(), json!("Pihole URL is not defined"));
+        // An address of Pi-hole 5, with /admin, logs in at the root of Pi-hole 6.
+        let before = pihole.seen().len();
+        let admin = vec![
+            ("piholeURL", json!(format!("{}/admin", pihole.url()))),
+            ("piholeToken", json!(PIHOLE_TOKEN)),
+        ];
+        let good = test(database, "pihole", &admin).await;
+        assert_eq!(good.status, StatusCode::OK, "{}", good.body);
+        assert_eq!(pihole.seen()[before].path, "/api/auth");
     })
     .await;
 }

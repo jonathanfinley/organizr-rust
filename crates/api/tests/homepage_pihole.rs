@@ -43,15 +43,22 @@ async fn statistics_of_each_install_come_by_its_address() {
         assert_eq!(one["sum_queries"], json!(12000));
         assert_eq!(one["sum_blocked"], json!(3000));
         assert_eq!(one["percent_blocked"], json!(25));
+        assert_eq!(one["total_clients"], json!(14));
+        // The number of domains on the blocklists, as Pi-hole names it.
+        assert_eq!(one["domains_being_blocked"], json!(120_000));
         assert_eq!(
-            one["domains_being_blocked"],
-            json!(["ads.example.com", "tracker.example.net"])
+            one["top_blocked"],
+            json!([
+                {"domain": "ads.example.com", "count": 50},
+                {"domain": "tracker.example.net", "count": 20},
+            ])
         );
         assert_eq!(data["data"][second.url()]["sum_queries"], json!(12000));
         assert_eq!(data["options"], json!({"combine": true, "title": true}));
 
         // The login with the password, then the older session of Organizr is removed,
-        // and then the statistics of the last 24 hours are asked with the session.
+        // and then the live summary and the 5 most blocked domains are asked with the
+        // session.
         let seen = first.seen();
         let steps: Vec<(&str, &str)> = seen
             .iter()
@@ -68,40 +75,21 @@ async fn statistics_of_each_install_come_by_its_address() {
                 ("POST", "/api/auth"),
                 ("GET", "/api/auth/sessions"),
                 ("DELETE", "/api/auth/session/1"),
-                ("GET", "/api/stats/database/summary"),
-                ("GET", "/api/stats/database/top_domains"),
+                ("GET", "/api/stats/summary"),
+                ("GET", "/api/stats/top_domains"),
             ]
         );
         assert_eq!(seen[0].json(), json!({"password": PIHOLE_TOKEN}));
         assert_eq!(seen[0].header("user-agent"), Some("Organizr"));
         assert_eq!(seen[3].header("sid"), Some(PIHOLE_SID));
-        let range = |path: &str| -> (i64, i64) {
-            let field = |name: &str| {
-                path.split(['?', '&'])
-                    .find_map(|part| part.strip_prefix(&format!("{name}=")))
-                    .and_then(|value| value.parse::<i64>().ok())
-                    .expect("the field is a number")
-            };
-            (field("from"), field("until"))
-        };
-        let (from, until) = range(&seen[3].path);
-        assert_eq!(until - from, 86_400);
-        assert!(
-            seen[4].path.contains("&blocked=true&count=1000"),
-            "{}",
-            seen[4].path
-        );
+        assert_eq!(seen[4].path, "/api/stats/top_domains?blocked=true&count=5");
 
-        // A password that Pi-hole refuses gives only an empty list of blocked domains,
-        // as in PHP, and no further request.
+        // A password that Pi-hole refuses gives no numbers, and no further request.
         let app = installed_app_with(database, &settings("wrong,wrong"));
         let before = first.seen().len();
         let answer = call(&app, As::Admin, "GET", PATH, None).await;
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-        assert_eq!(
-            answer.data()["data"][first.url()],
-            json!({"domains_being_blocked": []})
-        );
+        assert_eq!(answer.data()["data"][first.url()], json!({}));
         assert_eq!(first.seen().len(), before + 1);
 
         // An install without a password is an error that names its host.
@@ -109,6 +97,28 @@ async fn statistics_of_each_install_come_by_its_address() {
         let answer = call(&app, As::Admin, "GET", PATH, None).await;
         assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(answer.message(), json!("127.0.0.1: Missing API Token"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_address_of_pi_hole_5_with_admin_asks_the_api_at_the_root() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let pihole = homepage_services::pihole().await;
+        let settings = vec![
+            ("homepagePiholeEnabled", json!(true)),
+            ("piholeURL", json!(format!("{}/admin/", pihole.url()))),
+            ("piholeToken", json!(PIHOLE_TOKEN)),
+        ];
+        let app = installed_app_with(database, &settings);
+        let answer = call(&app, As::Admin, "GET", PATH, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(
+            answer.data()["data"][pihole.url()]["sum_queries"],
+            json!(12000)
+        );
+        assert_eq!(pihole.seen()[0].path, "/api/auth");
     })
     .await;
 }
@@ -131,6 +141,14 @@ async fn install_that_cannot_be_reached_gives_an_error_without_its_address() {
             answer.body
         );
         assert!(!answer.body.contains("127.0.0.1"), "{}", answer.body);
+        // Nothing answers at the port: the text names where Pi-hole 6 answers.
+        assert!(
+            answer
+                .body
+                .contains("Pi-hole 6 serves its API on the port of its web interface"),
+            "{}",
+            answer.body
+        );
 
         // The item has the checks of every item.
         let guest = call(&app, As::Guest, "GET", PATH, None).await;

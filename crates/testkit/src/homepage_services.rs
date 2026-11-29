@@ -584,22 +584,28 @@ async fn pihole_api(
         ("DELETE", path) if path.starts_with("/api/auth/session/") => {
             StatusCode::NO_CONTENT.into_response()
         }
-        ("GET", "/api/stats/database/summary") => axum::Json(json!({
-            "sum_queries": 12_000,
-            "sum_blocked": 3_000,
-            "percent_blocked": 25.0,
-            "total_clients": 14,
-            "took": 0.02,
+        ("GET", "/api/stats/summary") => axum::Json(json!({
+            "queries": {
+                "total": 12_000,
+                "blocked": 3_000,
+                "percent_blocked": 25.0,
+                "unique_domains": 900,
+                "forwarded": 8_000,
+                "cached": 1_000,
+            },
+            "clients": {"active": 9, "total": 14},
+            "gravity": {"domains_being_blocked": 120_000, "last_update": 1_795_961_685},
+            "took": 0.01,
         }))
         .into_response(),
-        ("GET", "/api/stats/database/top_domains") => axum::Json(json!({
+        ("GET", "/api/stats/top_domains") => axum::Json(json!({
             "domains": [
                 {"domain": "ads.example.com", "count": 50},
                 {"domain": "tracker.example.net", "count": 20},
             ],
             "total_queries": 12_000,
             "blocked_queries": 3_000,
-            "took": 0.02,
+            "took": 0.01,
         }))
         .into_response(),
         _ => StatusCode::NOT_FOUND.into_response(),
@@ -607,7 +613,8 @@ async fn pihole_api(
 }
 
 /// A stand-in for Pi-hole 6: the password [`PIHOLE_TOKEN`], one older session of
-/// Organizr and one of a browser, and the statistics of the last 24 hours.
+/// Organizr and one of a browser, the live summary and the most blocked domains, as
+/// Pi-hole 6.6 answers them.
 pub async fn pihole() -> StandIn {
     StandIn::start(Router::new().fallback(pihole_api)).await
 }
