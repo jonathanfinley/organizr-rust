@@ -43,6 +43,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - A custom Netdata chart that names another install in `netdata` gets only its own `token` key, never the token of the item (D-201).
 - The Weather and air homepage item gets its data from Open-Meteo, which needs no API key. It shows the weather now, the next 8 hours and 5 days from today with weather icons, the US or European air quality index with PM2.5, PM10, ozone and NO₂, and the pollen in Europe. A new **Air Quality Index** setting picks the index (D-202).
 - **Find a Place** in the Weather-Air settings searches for a city or postcode and fills **Latitude**, **Longitude** and the new **Place Name**, which the card shows (D-202).
+- The Weather and air item uses the full width of the homepage. The weather now, the air quality and the pollen are tiles in one row, the next hours and the days are two tiles under them, and the text is larger. Its title looks like that of the other items.
 - The Pi-hole item shows four colored tiles, as the AdGuard Home item does: Total Queries, Queries Blocked, Percent Blocked and Domains on Blocklist. Under them it lists the 5 most blocked domains with their counts, instead of every blocked domain. The numbers are Pi-hole's live summary, so they no longer lag by up to a minute (D-203).
 - The Pi-hole item also lists the top 5 clients by blocked queries, the top 5 permitted domains and the top 5 clients by all queries, next to the top blocked domains. The four lists are as wide as the tiles above them (D-205).
 

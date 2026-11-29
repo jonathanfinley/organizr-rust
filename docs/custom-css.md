@@ -179,7 +179,9 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-netdata-value` | Both | The value inside a chart |
 | `.org-netdata-units` | Both | The unit under the value |
 | `.org-netdata-limits` | Both | The 0 and the top of the scale under a gauge |
-| `.org-weather-row` | Both | A row of the next hours or the next days in the weather item |
+| `.org-weather-tile` | Both | A tile of the weather item: the weather now, the air quality, the pollen, the next hours or the days |
+| `.org-weather-heading` | Both | The small heading at the top of such a tile |
+| `.org-weather-row` | Both | A row of the next hours or the days in the weather item. Its cells spread over the width of the tile, and the row scrolls sideways when the tile is too narrow |
 | `.org-weather-cell` | Both | One hour or one day in such a row |
 | `.org-weather-icon-large` | Both | The big icon of the weather now |
 | `.org-weather-aqi-1` to `.org-weather-aqi-6` | Both | The badge of the air quality category, from Good (1) to Hazardous or Extremely Poor (6) |

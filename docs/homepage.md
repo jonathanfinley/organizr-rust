@@ -1206,7 +1206,7 @@ Organizr finds out which kind of controller it talks to:
 
 ### ⛅ Weather and air
 
-**Shows:** the weather now, for the next 8 hours and for 5 days from today, the air quality and the pollen for one place, from [Open-Meteo](https://open-meteo.com/). Open-Meteo needs no API key.
+**Shows:** the weather now, for the next 8 hours and for 5 days from today, the air quality and the pollen for one place, from [Open-Meteo](https://open-meteo.com/). Open-Meteo needs no API key. The weather now, the air quality and the pollen are tiles in one row, and the hours and the days are two tiles under them that spread over the full width. On a narrower screen the tiles stack.
 
 1. Open **Settings › Tab Editor › Homepage Items** and select **Weather-Air**.
 2. In **Connection**, type a city or a postcode in **Find a Place** and select **Search**.
