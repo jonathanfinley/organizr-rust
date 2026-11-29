@@ -81,7 +81,15 @@ async fn calendar_holds_the_events_of_each_application_that_the_caller_sees() {
             ["Sonarr-0-1", "Lidarr-0-1", "Radarr-0-1"]
         );
         let film = &all.data()["events"][2];
+        // The day as Radarr writes it, in the time zone of every test machine.
         assert_eq!(film["start"], "2020-01-07");
+        assert_eq!(film["details"]["ratings"], json!(7.2));
+        let album = &all.data()["events"][1];
+        assert_eq!(album["start"], "2020-01-06");
+        assert_eq!(
+            album["details"]["image"],
+            "https://art.example.net/album.jpg"
+        );
         assert_eq!(film["details"]["image"], "https://art.example.net/film.jpg");
         assert_eq!(
             film["details"]["href"],

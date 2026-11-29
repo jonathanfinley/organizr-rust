@@ -222,7 +222,7 @@ async fn events_of(
                 };
                 radarr_events(&entries, number, links, releases, now, &zone)
             }
-            Kind::Lidarr => lidarr_events(&entries, number, links, now),
+            Kind::Lidarr => lidarr_events(&entries, number, links, now, &zone),
         };
         if let Some(cache) = state.picture_cache() {
             for picture in pictures {

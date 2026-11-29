@@ -279,10 +279,14 @@ async fn prowlarr_download_hands_a_release_to_prowlarr() {
         assert_eq!(seen.header("x-api-key"), Some(PROWLARR_KEY));
         assert_eq!(seen.json(), json!({"guid": PROWLARR_GUID, "indexerId": 5}));
 
-        // Prowlarr does not know the release.
+        // Prowlarr does not know the release: its own message, without its stack trace.
         let answer = download(json!({"guid": "unknown", "indexerId": 5})).await;
         assert_eq!(answer.status, StatusCode::BAD_REQUEST);
-        assert_eq!(answer.message(), json!("Unknown error"));
+        assert_eq!(
+            answer.message(),
+            json!("Couldn't find requested release in cache, try searching again")
+        );
+        assert!(!answer.body.contains("NzbDrone"), "{}", answer.body);
         assert_eq!(answer.data(), json!({"content": false}));
 
         let asked = service.seen().len();

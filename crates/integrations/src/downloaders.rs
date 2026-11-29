@@ -21,6 +21,10 @@ pub enum DownloaderError {
     /// The client did not start a session: the name or the password is wrong.
     #[error("the download client gave no session")]
     NoSession,
+    /// The client answered a request with an error status, for example 403 for a
+    /// session that may not list the torrents.
+    #[error("the download client refused the request (status {0})")]
+    Refused(u16),
 }
 
 fn unreachable(error: reqwest::Error) -> DownloaderError {
@@ -266,6 +270,9 @@ pub async fn qbittorrent(
         .send()
         .await
         .map_err(unreachable)?;
+    if !response.status().is_success() {
+        return Err(DownloaderError::Refused(response.status().as_u16()));
+    }
     match response.json::<Value>().await {
         Ok(Value::Array(torrents)) => Ok(torrents),
         _ => Ok(Vec::new()),
@@ -273,7 +280,8 @@ pub async fn qbittorrent(
 }
 
 /// The torrents without the ones that the settings hide: the ones that only upload,
-/// and the ones that are complete and paused.
+/// and the ones that are complete and paused. qBittorrent 5 says "stopped" where 4 said
+/// "paused", and "forcedUP" for a torrent that seeds by force.
 pub fn shown_torrents(
     torrents: Vec<Value>,
     hide_seeding: bool,
@@ -281,10 +289,10 @@ pub fn shown_torrents(
 ) -> Vec<Value> {
     let mut hidden: Vec<&str> = Vec::new();
     if hide_seeding {
-        hidden.extend(["uploading", "stalledUP", "queuedUP"]);
+        hidden.extend(["uploading", "stalledUP", "queuedUP", "forcedUP"]);
     }
     if hide_completed {
-        hidden.push("pausedUP");
+        hidden.extend(["pausedUP", "stoppedUP"]);
     }
     torrents
         .into_iter()
@@ -368,6 +376,9 @@ mod tests {
                 "queuedUP",
                 "pausedUP",
                 "pausedDL",
+                "stoppedUP",
+                "stoppedDL",
+                "forcedUP",
             ]
             .iter()
             .map(|state| json!({"name": state, "state": state}))
@@ -380,8 +391,18 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        assert_eq!(names(false, false).len(), 6);
-        assert_eq!(names(true, false), ["downloading", "pausedUP", "pausedDL"]);
+        assert_eq!(names(false, false).len(), 9);
+        // qBittorrent 5 names a paused torrent "stopped", and seeds by force.
+        assert_eq!(
+            names(true, false),
+            [
+                "downloading",
+                "pausedUP",
+                "pausedDL",
+                "stoppedUP",
+                "stoppedDL"
+            ]
+        );
         assert_eq!(
             names(false, true),
             [
@@ -389,9 +410,11 @@ mod tests {
                 "uploading",
                 "stalledUP",
                 "queuedUP",
-                "pausedDL"
+                "pausedDL",
+                "stoppedDL",
+                "forcedUP"
             ]
         );
-        assert_eq!(names(true, true), ["downloading", "pausedDL"]);
+        assert_eq!(names(true, true), ["downloading", "pausedDL", "stoppedDL"]);
     }
 }

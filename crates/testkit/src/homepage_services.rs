@@ -251,9 +251,10 @@ async fn radarr_calendar(headers: HeaderMap) -> Response {
             "year": 2020,
             "studio": "Studio",
             "genres": ["Drama"],
-            "ratings": {"value": 7.2},
-            // At noon, so the day is the same in the time zone of every test machine.
-            "physicalRelease": "2020-01-07T12:00:00Z",
+            // Radarr 4 and later rate a film by each source.
+            "ratings": {"imdb": {"value": 8.1, "votes": 900}, "tmdb": {"value": 7.2, "votes": 50}},
+            // Radarr sends a day as midnight UTC.
+            "physicalRelease": "2020-01-07T00:00:00Z",
             "images": [{
                 "coverType": "fanart",
                 "url": "/MediaCover/5/fanart.jpg",
@@ -289,11 +290,17 @@ async fn lidarr_calendar(headers: HeaderMap) -> Response {
             "releaseDate": "2020-01-06T00:00:00Z",
             "genres": ["Rock"],
             "statistics": {"percentOfTracks": 100.0},
+            "images": [{
+                "coverType": "cover",
+                "url": "/MediaCover/Albums/1/cover.jpg",
+                "remoteUrl": "https://art.example.net/album.jpg",
+            }],
+            // Lidarr 3 sends no pictures of the artist with the calendar.
             "artist": {
                 "artistName": "The Band",
                 "foreignArtistId": "abc-123",
                 "ratings": {"value": 9},
-                "images": [{"coverType": "fanart", "url": "http://art.example.net/band.jpg"}],
+                "images": [],
             },
         }]),
     )
@@ -373,6 +380,10 @@ pub const QBITTORRENT_LOGIN: (&str, &str) = ("admin", "the password of qBittorre
 
 const QBITTORRENT_SESSION: &str = "SID=made-up-qbittorrent-session";
 
+/// A password that the qBittorrent stand-in takes, with a session that may not list the
+/// torrents: the list answers 403.
+pub const QBITTORRENT_NO_LIST: &str = "made-up-password-without-the-list";
+
 async fn qbittorrent_login(body: axum::body::Bytes) -> Response {
     let body = String::from_utf8_lossy(&body).into_owned();
     // The password comes as a field of a form, with `+` for a space.
@@ -386,6 +397,15 @@ async fn qbittorrent_login(body: axum::body::Bytes) -> Response {
             [(
                 header::SET_COOKIE,
                 format!("{QBITTORRENT_SESSION}; HttpOnly; SameSite=Strict; path=/"),
+            )],
+            "Ok.",
+        )
+            .into_response()
+    } else if field("password") == QBITTORRENT_NO_LIST {
+        (
+            [(
+                header::SET_COOKIE,
+                "SID=made-up-session-without-the-list; path=/",
             )],
             "Ok.",
         )
@@ -418,12 +438,16 @@ async fn qbittorrent_torrents(headers: HeaderMap) -> Response {
         torrent("The.Show.S02E03", "downloading", 0.4),
         torrent("An.Old.Film", "stalledUP", 1.0),
         torrent("A.Finished.Film", "pausedUP", 1.0),
+        // qBittorrent 5 names a stopped torrent "stopped", and seeds by force.
+        torrent("A.Stopped.Film", "stoppedUP", 1.0),
+        torrent("A.Forced.Film", "forcedUP", 1.0),
     ]))
     .into_response()
 }
 
 /// A stand-in for qBittorrent with the second version of its API: one torrent that
-/// downloads, one that uploads, and one that is complete and paused.
+/// downloads, one that uploads, one that is complete and paused, and one of each of the
+/// states of qBittorrent 5 for a complete torrent: stopped and seeding by force.
 pub async fn qbittorrent() -> StandIn {
     StandIn::start(
         Router::new()
@@ -2066,10 +2090,12 @@ async fn prowlarr_grab(headers: HeaderMap, body: axum::body::Bytes) -> Response 
     {
         axum::Json(prowlarr_release()).into_response()
     } else {
+        // As Prowlarr 3 answers, with the stack trace of its server.
         (
             StatusCode::NOT_FOUND,
             axum::Json(json!({
                 "message": "Couldn't find requested release in cache, try searching again",
+                "description": "NzbDrone.Core.Exceptions.NotFoundException at Prowlarr.Api.V1.Search",
             })),
         )
             .into_response()

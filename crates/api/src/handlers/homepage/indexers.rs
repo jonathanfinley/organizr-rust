@@ -251,7 +251,9 @@ pub async fn prowlarr_download(
         .await
         .map_err(|error| unreachable(kind, error))?;
     if !reply.is_success || reply.body.is_empty() {
-        return Err(failed("Unknown error", None));
+        let message = indexers::prowlarr_error(&reply.body, install.key)
+            .unwrap_or_else(|| "Unknown error".to_owned());
+        return Err(failed(&message, None));
     }
     // The PHP application sends the answer of Prowlarr as text.
     let text = indexers::text_without_key(&reply.body, install.key);

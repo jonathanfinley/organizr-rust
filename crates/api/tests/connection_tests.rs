@@ -12,7 +12,7 @@ use organizr_db::Database;
 use organizr_testkit::engines::on_each_engine;
 use organizr_testkit::homepage_services::{
     self, ARR_KEY, NZBGET_LOGIN, OVERSEERR_KEY, PIHOLE_FULL_TOKEN, PIHOLE_TOKEN, PLEX_SERVER_TOKEN,
-    QBITTORRENT_LOGIN, SABNZBD_KEY, TAUTULLI_KEY, TRANSMISSION_LOGIN,
+    QBITTORRENT_LOGIN, QBITTORRENT_NO_LIST, SABNZBD_KEY, TAUTULLI_KEY, TRANSMISSION_LOGIN,
 };
 use organizr_testkit::http::{Answer, As, call, request, send};
 use organizr_testkit::{installed_app_with, seed};
@@ -270,6 +270,13 @@ async fn download_clients_answer_for_the_right_login_only() {
         succeeded(&test(database, "qbittorrent", &settings(QBITTORRENT_LOGIN.1)).await);
         let wrong = test(database, "qbittorrent", &settings("wrong")).await;
         assert_eq!(wrong.status, StatusCode::CONFLICT);
+        // A list that qBittorrent refuses fails the test.
+        let no_list = test(database, "qbittorrent", &settings(QBITTORRENT_NO_LIST)).await;
+        assert_eq!(no_list.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            no_list.message(),
+            json!("the download client refused the request (status 403)")
+        );
         let none = test(database, "qbittorrent", &[]).await;
         assert_eq!(none.message(), json!("qBittorrent URL is not defined"));
 

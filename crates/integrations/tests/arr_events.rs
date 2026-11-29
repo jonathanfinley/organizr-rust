@@ -181,7 +181,8 @@ fn film() -> Value {
         "year": 2026,
         "studio": "Studio",
         "genres": ["Drama"],
-        "ratings": {"value": 7.2},
+        // Radarr 4 and later rate a film by each source.
+        "ratings": {"imdb": {"value": 8.1, "votes": 900}, "tmdb": {"value": 7.2, "votes": 50}},
         "alternateTitles": [{"title": "Der Film"}, {"title": "Le Film"}],
         "inCinemas": "2026-10-01T00:00:00Z",
         "digitalRelease": "2026-11-20T00:00:00Z",
@@ -363,7 +364,7 @@ fn lidarr_album_becomes_an_event_with_the_answer_of_lidarr() {
         album(json!(0), "2026-12-01T00:00:00Z"),
     ];
 
-    let made = lidarr_events(&entries, 0, links, now());
+    let made = lidarr_events(&entries, 0, links, now(), &TimeZone::UTC);
 
     let states: Vec<&str> = made
         .events
@@ -374,7 +375,8 @@ fn lidarr_album_becomes_an_event_with_the_answer_of_lidarr() {
     let event = &made.events[0];
     assert_eq!(event["id"], "Lidarr-0-1");
     assert_eq!(event["title"], "The Band");
-    assert_eq!(event["start"], "2026-11-01T00:00:00Z");
+    // The day of the release, without the made-up midnight of UTC.
+    assert_eq!(event["start"], "2026-11-01");
     assert_eq!(
         event["className"],
         "inline-popups bg-calendar calendar-item musicID--"
@@ -388,4 +390,92 @@ fn lidarr_album_becomes_an_event_with_the_answer_of_lidarr() {
     assert_eq!(details["href"], "https://lidarr.example.com/artist/abc-123");
     assert_eq!(details["ratings"], 9);
     assert_eq!(made.pictures, []);
+}
+
+#[test]
+fn radarr_rating_comes_from_tmdb_then_imdb_then_the_old_value() {
+    let rating = |ratings: Value| {
+        let mut entry = film();
+        entry["ratings"] = ratings;
+        radarr(&[entry], ALL)[0]["details"]["ratings"].clone()
+    };
+    assert_eq!(rating(json!({"imdb": {"value": 8.1}})), json!(8.1));
+    assert_eq!(
+        rating(json!({"tmdb": {"value": 0}, "imdb": {"value": 8.1}})),
+        json!(8.1)
+    );
+    // Radarr 3 and PHP Organizr: one value.
+    assert_eq!(rating(json!({"value": 6.5})), json!(6.5));
+    assert_eq!(rating(json!({})), json!(0));
+}
+
+#[test]
+fn radarr_and_lidarr_keep_the_day_of_release_west_of_utc() {
+    // Radarr and Lidarr send a day of release as midnight UTC. Six hours west of UTC
+    // that is the evening before, and the release must still be on its own day.
+    let west = TimeZone::fixed(jiff::tz::offset(-6));
+    let links = Links {
+        base: "",
+        frame: "",
+        show_link: true,
+    };
+    let mut entry = film();
+    entry["inCinemas"] = json!("2026-11-10T00:00:00Z");
+    let events = radarr_events(&[entry], 0, links, ALL, now(), &west).events;
+    let starts: Vec<&str> = events
+        .iter()
+        .filter_map(|event| event["start"].as_str())
+        .collect();
+    assert_eq!(starts, ["2026-11-20", "2026-11-10"]);
+    // Released today, there: not "coming".
+    assert_eq!(events[1]["downloadFilter"], "text-danger");
+
+    let album = json!({
+        "title": "Today",
+        "releaseDate": "2026-11-11T00:00:00Z",
+        "statistics": {"percentOfTracks": 0},
+        "artist": {"artistName": "The Band", "images": []},
+    });
+    let made = lidarr_events(&[album], 0, links, now(), &west);
+    assert_eq!(made.events[0]["start"], "2026-11-11");
+    // Tomorrow, there: still coming.
+    assert_eq!(made.events[0]["downloadFilter"], "text-info");
+}
+
+#[test]
+fn lidarr_picture_is_the_cover_of_the_album() {
+    // Lidarr 3 sends no pictures of the artist with the calendar, and the cover of the
+    // album has a public address.
+    let album = json!({
+        "title": "The Album",
+        "releaseDate": "2026-11-01T00:00:00Z",
+        "statistics": {"percentOfTracks": 0},
+        "images": [
+            {"coverType": "disc", "url": "/MediaCover/Albums/1/disc.jpg", "remoteUrl": "https://images.example.net/disc.jpg"},
+            {"coverType": "cover", "url": "/MediaCover/Albums/1/cover.jpg", "remoteUrl": "https://images.example.net/cover.jpg"},
+        ],
+        "artist": {"artistName": "The Band", "images": []},
+    });
+    let links = Links {
+        base: "",
+        frame: "",
+        show_link: true,
+    };
+    let made = lidarr_events(
+        std::slice::from_ref(&album),
+        0,
+        links,
+        now(),
+        &TimeZone::UTC,
+    );
+    assert_eq!(
+        made.events[0]["details"]["image"],
+        "https://images.example.net/cover.jpg"
+    );
+
+    // Without a cover and without pictures of the artist: the picture of no picture.
+    let mut bare = album;
+    bare["images"] = json!([]);
+    let made = lidarr_events(&[bare], 0, links, now(), &TimeZone::UTC);
+    assert_eq!(made.events[0]["details"]["image"], NO_PICTURE);
 }

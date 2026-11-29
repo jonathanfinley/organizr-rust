@@ -7,6 +7,7 @@
 use std::time::Duration;
 
 use jiff::Timestamp;
+use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use serde_json::{Map, Value, json};
 
@@ -174,6 +175,17 @@ fn moment(value: &Value) -> Timestamp {
             format!("{text}T00:00:00Z").parse::<Timestamp>()
         })
         .unwrap_or(Timestamp::UNIX_EPOCH)
+}
+
+/// The day of a release that Radarr or Lidarr sends as midnight UTC, such as
+/// `2026-12-16T00:00:00Z`: the date as written, in every time zone. A text that has no
+/// date is read as [`moment`] reads it.
+fn release_day(value: &Value, zone: &TimeZone) -> Date {
+    value
+        .as_str()
+        .and_then(|text| text.get(..10))
+        .and_then(|day| day.parse::<Date>().ok())
+        .unwrap_or_else(|| moment(value).to_zoned_datetime(zone.clone()).date())
 }
 
 /// Whether PHP takes the value for true in a loose comparison with `"1"`.
@@ -412,6 +424,18 @@ fn or_else(child: &Value, field: &str, default: Value) -> Value {
         .unwrap_or(default)
 }
 
+/// The rating of a film: of The Movie Database, else of the Internet Movie Database,
+/// else the single value of Radarr 3, else 0. Radarr 4 and later rate a film by each
+/// source.
+fn radarr_rating(ratings: &Value) -> Value {
+    ["/tmdb/value", "/imdb/value", "/value"]
+        .into_iter()
+        .filter_map(|pointer| ratings.pointer(pointer))
+        .find(|value| value.as_f64().is_some_and(|rating| rating > 0.0))
+        .cloned()
+        .unwrap_or_else(|| json!(0))
+}
+
 /// The `details` of the event of a film.
 fn radarr_details(child: &Value, picture: &str, href: &str, links: Links<'_>) -> Value {
     let has_file = is_true(&child["hasFile"]);
@@ -425,7 +449,7 @@ fn radarr_details(child: &Value, picture: &str, href: &str, links: Links<'_>) ->
         "overview": child["overview"],
         "runtime": child["runtime"],
         "image": picture,
-        "ratings": or_else(&child["ratings"], "value", json!(0)),
+        "ratings": radarr_rating(&child["ratings"]),
         "videoQuality": of_file(has_file, quality["quality"].get("name")),
         "audioChannels": of_file(has_file, media.get("audioChannels")),
         "audioCodec": of_file(has_file, media.get("audioFormat")),
@@ -498,7 +522,7 @@ pub fn radarr_events(
             count += 1;
 
             let id = written(&child["tmdbId"]);
-            let day = moment(release).to_zoned_datetime(zone.clone()).date();
+            let day = release_day(release, zone);
             let has_file = is_true(&child["hasFile"]);
             let state = if has_file {
                 "text-success"
@@ -527,12 +551,45 @@ pub fn radarr_events(
     out
 }
 
+/// The picture of an album: its cover, else the last fanart of its artist, else none.
+/// Lidarr 3 sends no pictures of the artist with the calendar.
+fn lidarr_picture(album: &Value) -> String {
+    let public = |image: &Value| {
+        [text(&image["remoteUrl"]), text(&image["url"])]
+            .into_iter()
+            .find(|address| address.contains("://"))
+            .map(|address| address.replace("http://", "https://"))
+    };
+    let images = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let cover = images(&album["images"])
+        .iter()
+        .filter(|image| text(&image["coverType"]) == "cover")
+        .find_map(public);
+    cover
+        .or_else(|| {
+            images(album.pointer("/artist/images").unwrap_or(&Value::Null))
+                .iter()
+                .rev()
+                .filter(|image| text(&image["coverType"]) == "fanart")
+                .find_map(public)
+        })
+        .unwrap_or_else(|| NO_PICTURE.to_owned())
+}
+
 /// The events of a Lidarr calendar.
-pub fn lidarr_events(entries: &[Value], number: usize, links: Links<'_>, now: Timestamp) -> Events {
+pub fn lidarr_events(
+    entries: &[Value],
+    number: usize,
+    links: Links<'_>,
+    now: Timestamp,
+    zone: &TimeZone,
+) -> Events {
     let mut out = Events::default();
+    let today = now.to_zoned_datetime(zone.clone()).date();
     for (index, child) in entries.iter().enumerate() {
         let artist = &child["artist"];
-        let not_released = now < moment(&child["releaseDate"]);
+        let day = release_day(&child["releaseDate"], zone);
+        let not_released = today < day;
         let (ratings, statistics) = (&artist["ratings"], &child["statistics"]);
         let complete = match &statistics["percentOfTracks"] {
             Value::Number(percent) => percent.as_f64() == Some(100.0),
@@ -546,15 +603,7 @@ pub fn lidarr_events(entries: &[Value], number: usize, links: Links<'_>, now: Ti
         } else {
             "text-danger"
         };
-        let picture = artist["images"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .rfind(|image| text(&image["coverType"]) == "fanart")
-            .map_or_else(
-                || NO_PICTURE.to_owned(),
-                |image| text(&image["url"]).replace("http://", "https://"),
-            );
+        let picture = lidarr_picture(child);
         let details = json!({
             "seasonCount": "",
             "status": "",
@@ -579,7 +628,7 @@ pub fn lidarr_events(entries: &[Value], number: usize, links: Links<'_>, now: Ti
         for (key, value) in [
             ("id", json!(format!("Lidarr-{number}-{}", index + 1))),
             ("title", artist["artistName"].clone()),
-            ("start", child["releaseDate"].clone()),
+            ("start", json!(day.strftime("%Y-%m-%d").to_string())),
             (
                 "className",
                 json!("inline-popups bg-calendar calendar-item musicID--"),

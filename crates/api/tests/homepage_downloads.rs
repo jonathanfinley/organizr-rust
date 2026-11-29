@@ -11,7 +11,7 @@
 use axum::http::StatusCode;
 use organizr_testkit::engines::on_each_engine;
 use organizr_testkit::homepage_services::{
-    self, NZBGET_LOGIN, QBITTORRENT_LOGIN, SABNZBD_KEY, TRANSMISSION_LOGIN,
+    self, NZBGET_LOGIN, QBITTORRENT_LOGIN, QBITTORRENT_NO_LIST, SABNZBD_KEY, TRANSMISSION_LOGIN,
 };
 use organizr_testkit::http::{As, call};
 use organizr_testkit::{installed_app_with, seed};
@@ -187,7 +187,13 @@ async fn qbittorrent_torrents_come_without_the_ones_that_the_settings_hide() {
         assert_eq!(content["historyItems"], json!(false));
         assert_eq!(
             names(content),
-            ["The.Show.S02E03", "An.Old.Film", "A.Finished.Film"]
+            [
+                "The.Show.S02E03",
+                "An.Old.Film",
+                "A.Finished.Film",
+                "A.Stopped.Film",
+                "A.Forced.Film"
+            ]
         );
         assert_eq!(content["queueItems"][0]["progress"], json!(0.4));
         let seen = service.seen();
@@ -226,6 +232,15 @@ async fn qbittorrent_torrents_come_without_the_ones_that_the_settings_hide() {
         assert_eq!(
             refused.message(),
             json!("qBittorrent Connect Function - Error: Could not get session ID")
+        );
+
+        // A list that qBittorrent refuses is an error, not an empty queue.
+        let no_list = installed_app_with(database, &settings(QBITTORRENT_NO_LIST, &[]));
+        let refused = call(&no_list, As::Admin, "GET", path, None).await;
+        assert_eq!(refused.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            refused.message(),
+            json!("the download client refused the request (status 403)")
         );
 
         let guest = call(&app, As::Guest, "GET", path, None).await;

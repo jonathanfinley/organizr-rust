@@ -79,6 +79,19 @@ async fn reply(request: reqwest::RequestBuilder) -> Result<Reply, String> {
     Ok(Reply { is_success, body })
 }
 
+/// The text of an error that Prowlarr answers: the `message` of an object, or the
+/// `errorMessage` of the first entry of a list, without the key. Never the
+/// `description`, which holds the stack trace of the server of Prowlarr.
+pub fn prowlarr_error(body: &str, key: &str) -> Option<String> {
+    let answer: Value = serde_json::from_str(body).ok()?;
+    let message = answer
+        .get("message")
+        .or_else(|| answer.get(0).and_then(|first| first.get("errorMessage")))
+        .and_then(Value::as_str)
+        .filter(|message| !message.trim().is_empty())?;
+    Some(text_without_key(message, key))
+}
+
 impl Install<'_> {
     fn base(&self) -> &str {
         self.url.trim_end_matches('/')
@@ -271,5 +284,30 @@ mod tests {
         assert_eq!(reply("<html>").json(KEY), None);
         assert_eq!(reply("5").json(KEY), None);
         assert_eq!(reply("").json(KEY), None);
+    }
+
+    #[test]
+    fn prowlarr_error_is_its_message_without_the_stack_trace_or_the_key() {
+        use super::prowlarr_error;
+        let not_found = r#"{"message":"Couldn't find requested release in cache, try searching again","description":"at Prowlarr.Api.V1"}"#;
+        assert_eq!(
+            prowlarr_error(not_found, KEY).as_deref(),
+            Some("Couldn't find requested release in cache, try searching again")
+        );
+        // Prowlarr lists what is wrong with a release.
+        let invalid = r#"[{"propertyName":"IndexerId","errorMessage":"'Indexer Id' must be greater than '0'."}]"#;
+        assert_eq!(
+            prowlarr_error(invalid, KEY).as_deref(),
+            Some("'Indexer Id' must be greater than '0'.")
+        );
+        let keyed = format!(r#"{{"message":"no {KEY}"}}"#);
+        assert!(
+            !prowlarr_error(&keyed, KEY)
+                .unwrap_or_default()
+                .contains(KEY)
+        );
+        for nothing in ["", "Unauthorized", "{}", "[]", r#"{"message":" "}"#] {
+            assert_eq!(prowlarr_error(nothing, KEY), None, "{nothing}");
+        }
     }
 }
