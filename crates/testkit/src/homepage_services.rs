@@ -537,6 +537,10 @@ pub async fn transmission() -> StandIn {
 /// The password (the app password) of the Pi-hole stand-in.
 pub const PIHOLE_TOKEN: &str = "made-up-pihole-token";
 
+/// A password that the Pi-hole stand-in answers as Pi-hole does when all its sessions
+/// are in use: with 429.
+pub const PIHOLE_FULL_TOKEN: &str = "made-up-pihole-full";
+
 /// The session id that the Pi-hole stand-in gives for its password.
 pub const PIHOLE_SID: &str = "made-up-pihole-sid";
 
@@ -557,6 +561,20 @@ async fn pihole_api(
                 "took": 0.01,
             }))
             .into_response();
+        }
+        if asked.get("password").and_then(Value::as_str) == Some(PIHOLE_FULL_TOKEN) {
+            return (
+                StatusCode::TOO_MANY_REQUESTS,
+                axum::Json(json!({
+                    "error": {
+                        "key": "api_seats_exceeded",
+                        "message": "API seats exceeded",
+                        "hint": "increase webserver.api.max_sessions",
+                    },
+                    "took": 0.01,
+                })),
+            )
+                .into_response();
         }
         return (
             StatusCode::UNAUTHORIZED,
@@ -584,6 +602,7 @@ async fn pihole_api(
         ("DELETE", path) if path.starts_with("/api/auth/session/") => {
             StatusCode::NO_CONTENT.into_response()
         }
+        ("DELETE", "/api/auth") => StatusCode::NO_CONTENT.into_response(),
         ("GET", "/api/stats/summary") => axum::Json(json!({
             "queries": {
                 "total": 12_000,
@@ -613,8 +632,9 @@ async fn pihole_api(
 }
 
 /// A stand-in for Pi-hole 6: the password [`PIHOLE_TOKEN`], one older session of
-/// Organizr and one of a browser, the live summary and the most blocked domains, as
-/// Pi-hole 6.6 answers them.
+/// Organizr and one of a browser, the logout, the live summary and the most blocked
+/// domains, as Pi-hole 6.6 answers them. [`PIHOLE_FULL_TOKEN`] gets the answer of a
+/// Pi-hole whose sessions are all in use.
 pub async fn pihole() -> StandIn {
     StandIn::start(Router::new().fallback(pihole_api)).await
 }

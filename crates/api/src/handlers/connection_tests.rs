@@ -523,7 +523,10 @@ async fn pi_hole(test: &Test<'_>) -> Outcome {
             Some("Missing API Token".to_owned())
         } else {
             match pihole::log_in(http, base, password).await {
-                Ok(Some(_)) => None,
+                Ok(Some(sid)) => {
+                    pihole::log_out(http, base, &sid).await;
+                    None
+                }
                 Ok(None) => Some("Login failed".to_owned()),
                 Err(error) => Some(error),
             }

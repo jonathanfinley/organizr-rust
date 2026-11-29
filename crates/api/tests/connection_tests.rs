@@ -11,8 +11,8 @@ use axum::http::StatusCode;
 use organizr_db::Database;
 use organizr_testkit::engines::on_each_engine;
 use organizr_testkit::homepage_services::{
-    self, ARR_KEY, NZBGET_LOGIN, OVERSEERR_KEY, PIHOLE_TOKEN, PLEX_SERVER_TOKEN, QBITTORRENT_LOGIN,
-    SABNZBD_KEY, TAUTULLI_KEY, TRANSMISSION_LOGIN,
+    self, ARR_KEY, NZBGET_LOGIN, OVERSEERR_KEY, PIHOLE_FULL_TOKEN, PIHOLE_TOKEN, PLEX_SERVER_TOKEN,
+    QBITTORRENT_LOGIN, SABNZBD_KEY, TAUTULLI_KEY, TRANSMISSION_LOGIN,
 };
 use organizr_testkit::http::{Answer, As, call, request, send};
 use organizr_testkit::{installed_app_with, seed};
@@ -326,11 +326,22 @@ async fn pihole_names_the_host_that_failed() {
         assert_eq!(good.message(), Value::Null);
         assert_eq!(pihole.seen()[0].path, "/api/auth");
         assert_eq!(pihole.seen()[0].json(), json!({"password": PIHOLE_TOKEN}));
+        // The test logs out again, so it keeps no session of Pi-hole.
+        let last = pihole.seen().last().cloned().expect("a request");
+        assert_eq!((last.method.as_str(), last.path.as_str()), ("DELETE", "/api/auth"));
         let wrong = test(database, "pihole", &settings("wrong")).await;
         assert_eq!(wrong.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(wrong.message(), json!("127.0.0.1: Login failed"));
         let missing = test(database, "pihole", &settings("")).await;
         assert_eq!(missing.message(), json!("127.0.0.1: Missing API Token"));
+        let full = test(database, "pihole", &settings(PIHOLE_FULL_TOKEN)).await;
+        assert_eq!(full.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            full.message(),
+            json!(
+                "127.0.0.1: Pi-hole has no free login sessions. They end 30 minutes after their last use, or delete them in Pi-hole under Settings › Web interface / API"
+            )
+        );
         let none = test(database, "pihole", &[]).await;
         assert_eq!(none.status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(none.message(), json!("Pihole URL is not defined"));

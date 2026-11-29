@@ -9,7 +9,7 @@
 
 use axum::http::StatusCode;
 use organizr_testkit::engines::on_each_engine;
-use organizr_testkit::homepage_services::{self, PIHOLE_SID, PIHOLE_TOKEN};
+use organizr_testkit::homepage_services::{self, PIHOLE_FULL_TOKEN, PIHOLE_SID, PIHOLE_TOKEN};
 use organizr_testkit::http::{As, call};
 use organizr_testkit::{installed_app_with, seed};
 use serde_json::{Value, json};
@@ -57,8 +57,9 @@ async fn statistics_of_each_install_come_by_its_address() {
         assert_eq!(data["options"], json!({"combine": true, "title": true}));
 
         // The login with the password, then the older session of Organizr is removed,
-        // and then the live summary and the 5 most blocked domains are asked with the
-        // session.
+        // then the live summary and the 5 most blocked domains are asked with the
+        // session, and then Organizr logs out. A session of an app password may not
+        // remove other sessions, so without the logout each refresh would keep one.
         let seen = first.seen();
         let steps: Vec<(&str, &str)> = seen
             .iter()
@@ -77,12 +78,14 @@ async fn statistics_of_each_install_come_by_its_address() {
                 ("DELETE", "/api/auth/session/1"),
                 ("GET", "/api/stats/summary"),
                 ("GET", "/api/stats/top_domains"),
+                ("DELETE", "/api/auth"),
             ]
         );
         assert_eq!(seen[0].json(), json!({"password": PIHOLE_TOKEN}));
         assert_eq!(seen[0].header("user-agent"), Some("Organizr"));
         assert_eq!(seen[3].header("sid"), Some(PIHOLE_SID));
         assert_eq!(seen[4].path, "/api/stats/top_domains?blocked=true&count=5");
+        assert_eq!(seen[5].header("sid"), Some(PIHOLE_SID));
 
         // A password that Pi-hole refuses gives no numbers, and no further request.
         let app = installed_app_with(database, &settings("wrong,wrong"));
@@ -119,6 +122,30 @@ async fn an_address_of_pi_hole_5_with_admin_asks_the_api_at_the_root() {
             json!(12000)
         );
         assert_eq!(pihole.seen()[0].path, "/api/auth");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_pi_hole_without_free_sessions_says_so() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let pihole = homepage_services::pihole().await;
+        let settings = vec![
+            ("homepagePiholeEnabled", json!(true)),
+            ("piholeURL", json!(pihole.url())),
+            ("piholeToken", json!(PIHOLE_FULL_TOKEN)),
+        ];
+        let app = installed_app_with(database, &settings);
+        let answer = call(&app, As::Admin, "GET", PATH, None).await;
+        assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            answer.message(),
+            json!(
+                "Pi-hole has no free login sessions. They end 30 minutes after their last use, or delete them in Pi-hole under Settings › Web interface / API"
+            )
+        );
+        assert_eq!(pihole.seen().len(), 1);
     })
     .await;
 }

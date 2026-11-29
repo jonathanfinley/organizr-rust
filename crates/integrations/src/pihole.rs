@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-use reqwest::RequestBuilder;
+use reqwest::{RequestBuilder, StatusCode};
 use serde_json::{Map, Value, json};
 
 use crate::http::{Outbound, without_address};
@@ -52,9 +52,18 @@ pub fn installs<'a>(addresses: &'a str, tokens: &'a str) -> Vec<(&'a str, &'a st
     addresses.split(',').zip(tokens.split(',')).collect()
 }
 
+/// The error when Pi-hole answers the login with 429: all its sessions are in use.
+pub const NO_FREE_SESSIONS: &str = "Pi-hole has no free login sessions. They end 30 minutes after their last use, or delete them in Pi-hole under Settings › Web interface / API";
+
 /// The answer of Pi-hole to a request, or `None` when it refused the request. Fails
 /// when the install cannot be reached; the text names no address.
 async fn send(request: RequestBuilder) -> Result<Option<Value>, String> {
+    Ok(answer(request).await?.ok())
+}
+
+/// The answer of Pi-hole to a request, or the status with which it refused the request.
+/// Fails when the install cannot be reached; the text names no address.
+async fn answer(request: RequestBuilder) -> Result<Result<Value, StatusCode>, String> {
     let response = request
         .header(reqwest::header::USER_AGENT, USER_AGENT)
         .timeout(TIME_LIMIT)
@@ -71,14 +80,16 @@ async fn send(request: RequestBuilder) -> Result<Option<Value>, String> {
         })?;
     if !response.status().is_success() {
         tracing::warn!(status = %response.status(), "Pi-hole refused the request");
-        return Ok(None);
+        return Ok(Err(response.status()));
     }
-    Ok(Some(response.json().await.unwrap_or(Value::Null)))
+    Ok(Ok(response.json().await.unwrap_or(Value::Null)))
 }
 
 /// Logs in to the install at `base` with its password, and removes the older sessions
 /// of Organizr, as PHP does. The id of the new session, or `None` when Pi-hole refused
-/// the password.
+/// the password. Fails with [`NO_FREE_SESSIONS`] when all sessions of Pi-hole are in
+/// use. Call [`log_out`] when done, since a session of an app password may not remove
+/// other sessions.
 pub async fn log_in(http: &Outbound, base: &str, password: &str) -> Result<Option<String>, String> {
     let base = api_base(base);
     let url = format!("{base}/api/auth");
@@ -86,10 +97,13 @@ pub async fn log_in(http: &Outbound, base: &str, password: &str) -> Result<Optio
         .keyed_client_for(&url)
         .post(&url)
         .json(&json!({ "password": password }));
-    let answer = send(request).await?;
-    let Some(sid) = answer
+    let reply = match answer(request).await? {
+        Err(StatusCode::TOO_MANY_REQUESTS) => return Err(NO_FREE_SESSIONS.to_owned()),
+        reply => reply.ok(),
+    };
+    let Some(sid) = reply
         .as_ref()
-        .and_then(|answer| answer.pointer("/session/sid"))
+        .and_then(|reply| reply.pointer("/session/sid"))
         .and_then(Value::as_str)
         .filter(|sid| !sid.is_empty())
         .map(str::to_owned)
@@ -98,6 +112,16 @@ pub async fn log_in(http: &Outbound, base: &str, password: &str) -> Result<Optio
     };
     remove_older_sessions(http, base, &sid).await?;
     Ok(Some(sid))
+}
+
+/// Ends the session `sid` of the install at `base`. Pi-hole keeps only 16 sessions, and
+/// a session of an app password may not remove the others, so Organizr ends each one it
+/// opens. A logout that fails is only logged: the session ends by itself later.
+pub async fn log_out(http: &Outbound, base: &str, sid: &str) {
+    let url = format!("{}/api/auth", api_base(base));
+    if let Err(error) = send(http.keyed_client_for(&url).delete(&url).header("sid", sid)).await {
+        tracing::warn!(%error, "Pi-hole could not be logged out");
+    }
 }
 
 /// Removes every session of Organizr but the current one. Pi-hole keeps only a few
@@ -152,13 +176,12 @@ pub async fn statistics(
             continue;
         };
         let url = format!("{base}/api/stats/summary");
-        let summary = send(http.keyed_client_for(&url).get(&url).header("sid", &sid))
-            .await?
-            .unwrap_or(Value::Null);
+        let summary = send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await;
         let url = format!("{base}/api/stats/top_domains?blocked=true&count={DOMAIN_COUNT}");
-        let top = send(http.keyed_client_for(&url).get(&url).header("sid", &sid))
-            .await?
-            .unwrap_or(Value::Null);
+        let top = send(http.keyed_client_for(&url).get(&url).header("sid", &sid)).await;
+        log_out(http, base, &sid).await;
+        let summary = summary?.unwrap_or(Value::Null);
+        let top = top?.unwrap_or(Value::Null);
         all.insert(base.to_owned(), read_statistics(&summary, &top));
     }
     Ok(all)
