@@ -21,8 +21,13 @@ use serde_json::{Value, json};
 const COORDINATES: &str = "/homepage/weather/coordinates";
 const SCRAPE: &str = "/homepage/scrape";
 
+fn with_open_meteo(database: &Database, api: &str) -> Router {
+    let state = state_with(database, installed_settings(&[])).with_open_meteo(api);
+    router(state).expect("the route table is valid")
+}
+
 #[tokio::test]
-async fn search_for_coordinates_finds_nothing_and_is_for_an_admin() {
+async fn the_search_is_for_an_admin_and_needs_a_query() {
     on_each_engine(async |database| {
         seed::installed(database).await;
         let app = installed_app(database);
@@ -31,7 +36,7 @@ async fn search_for_coordinates_finds_nothing_and_is_for_an_admin() {
         let guest = call(&app, As::Guest, "POST", COORDINATES, query.clone()).await;
         assert_eq!(guest.status, StatusCode::UNAUTHORIZED);
         let user = seed::logged_in(database, &app, "uma", 4).await;
-        let answer = call(&app, As::User(&user), "POST", COORDINATES, query.clone()).await;
+        let answer = call(&app, As::User(&user), "POST", COORDINATES, query).await;
         assert_eq!(answer.status, StatusCode::UNAUTHORIZED);
 
         for none in [json!({}), json!({"query": ""}), json!({"query": null})] {
@@ -39,11 +44,75 @@ async fn search_for_coordinates_finds_nothing_and_is_for_an_admin() {
             assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY);
             assert_eq!(answer.message(), json!("Query was not supplied"));
         }
-        // The answer of the PHP application for a search that Mapbox refuses.
-        let answer = call(&app, As::Admin, "POST", COORDINATES, query).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn the_search_finds_places() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::open_meteo().await;
+        let app = with_open_meteo(database, &service.url());
+
+        let answer = call(
+            &app,
+            As::Admin,
+            "POST",
+            COORDINATES,
+            Some(json!({"query": "Berlin"})),
+        )
+        .await;
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
         assert_eq!(answer.json()["response"]["result"], "success");
-        assert_eq!(answer.data(), Value::Null);
+        let places = answer.data();
+        assert_eq!(places[0]["label"], "Berlin, Germany");
+        assert!(places[0]["latitude"].is_number(), "{places}");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_search_without_results_is_an_empty_list() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::open_meteo().await;
+        let app = with_open_meteo(database, &service.url());
+
+        let answer = call(
+            &app,
+            As::Admin,
+            "POST",
+            COORDINATES,
+            Some(json!({"query": "nowhere"})),
+        )
+        .await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(answer.data(), json!([]));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_search_that_cannot_reach_the_service_is_an_error() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let away = with_open_meteo(database, "http://127.0.0.1:1");
+
+        let answer = call(
+            &away,
+            As::Admin,
+            "POST",
+            COORDINATES,
+            Some(json!({"query": "Berlin"})),
+        )
+        .await;
+        assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            answer.message(),
+            json!("The place search cannot be reached")
+        );
+        assert!(!answer.body.contains("127.0.0.1"));
     })
     .await;
 }

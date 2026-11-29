@@ -8,6 +8,7 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use organizr_domain::GroupLevel;
 use organizr_integrations::scrape::{self, ScrapeError};
+use organizr_integrations::weather;
 use organizr_integrations::youtube;
 use serde_json::{Value, json};
 
@@ -23,10 +24,12 @@ use crate::state::AppState;
 /// of a place, for the settings of the weather item.
 ///
 /// The PHP application asks Mapbox, with a key of the author of PHP Organizr that
-/// every install shares. This application has no such key, and the settings of PHP
-/// have no place for a key of the Admin. So the search finds nothing: the answer is
-/// the one of the PHP application for a search that Mapbox refuses.
+/// every install shares. This application asks the search of Open-Meteo, which needs no
+/// key. The answer is the list of the places that it finds, each with a label, a
+/// latitude and a longitude. A search that finds nothing, or that Open-Meteo refuses,
+/// is an empty list.
 pub async fn coordinates(
+    State(state): State<AppState>,
     Extension(caller): Extension<Caller>,
     data: ApiData,
 ) -> Result<Envelope<Value>, Refusal> {
@@ -34,7 +37,18 @@ pub async fn coordinates(
     if data.field("query").is_none_or(is_nothing_in_php) {
         return Err(Refusal::unprocessable("Query was not supplied"));
     }
-    Ok(Envelope::success(Value::Null))
+    let query = data.text("query").unwrap_or_default();
+    let http = state.outbound().ok_or_else(no_requests)?;
+    let places = weather::search(http, state.open_meteo(), &query)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "the place search cannot be reached");
+            Refusal::Request(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "The place search cannot be reached".to_owned(),
+            )
+        })?;
+    Ok(Envelope::success(json!(places)))
 }
 
 fn no_video() -> Refusal {
