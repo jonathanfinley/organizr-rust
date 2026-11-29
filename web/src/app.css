@@ -3996,7 +3996,7 @@
 
 .org-weather-aqi-2 {
   background-color: color-mix(in oklab, var(--color-success) 55%, var(--color-warning));
-  color: var(--color-success-content);
+  color: var(--color-warning-content);
 }
 
 .org-weather-aqi-3 {

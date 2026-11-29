@@ -40,7 +40,7 @@ function documentedKinds(): string[] {
 describe('the names of docs/custom-css.md', () => {
   it('are classes that the interface uses', () => {
     const classes = new Set(
-      [...doc.matchAll(/`\.(org-[a-z-]*[a-z])/g)].map((match) => match[1] ?? ''),
+      [...doc.matchAll(/`\.(org-[a-z0-9-]*[a-z0-9])/g)].map((match) => match[1] ?? ''),
     );
     const missing = [...classes].filter((name) => {
       const kind = /^org-item-([a-z]+)$/.exec(name)?.[1];
