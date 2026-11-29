@@ -25,6 +25,12 @@ pub enum DownloaderError {
     /// session that may not list the torrents.
     #[error("the download client refused the request (status {0})")]
     Refused(u16),
+    /// qBittorrent answered the login of API version 1 with 404: it is 4.2 or later,
+    /// which has only version 2.
+    #[error(
+        "qBittorrent has no API version 1 at this address: choose API version V2 in the qBittorrent settings"
+    )]
+    NoFirstApi,
 }
 
 fn unreachable(error: reqwest::Error) -> DownloaderError {
@@ -258,6 +264,9 @@ pub async fn qbittorrent(
         .send()
         .await
         .map_err(unreachable)?;
+    if query.first_api && response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err(DownloaderError::NoFirstApi);
+    }
     let cookie = session_cookie(response.headers()).ok_or(DownloaderError::NoSession)?;
 
     let url = format!("{}{list}", client.base());

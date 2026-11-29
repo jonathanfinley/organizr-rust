@@ -234,6 +234,15 @@ async fn qbittorrent_torrents_come_without_the_ones_that_the_settings_hide() {
             json!("qBittorrent Connect Function - Error: Could not get session ID")
         );
 
+        // qBittorrent 4.2 and later have no API version 1: the error names the fix.
+        let first = installed_app_with(
+            database,
+            &settings(QBITTORRENT_LOGIN.1, &[("qBittorrentApiVersion", json!("1"))]),
+        );
+        let old = call(&first, As::Admin, "GET", path, None).await;
+        assert_eq!(old.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(old.message(), json!("qBittorrent has no API version 1 at this address: choose API version V2 in the qBittorrent settings"));
+
         // A list that qBittorrent refuses is an error, not an empty queue.
         let no_list = installed_app_with(database, &settings(QBITTORRENT_NO_LIST, &[]));
         let refused = call(&no_list, As::Admin, "GET", path, None).await;

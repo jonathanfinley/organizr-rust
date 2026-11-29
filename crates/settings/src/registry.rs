@@ -375,7 +375,8 @@ settings! {
     qbittorrent_sort_order: Text = "qBittorrentSortOrder", "eta".to_owned();
     qbittorrent_reverse_sorting: Flag = "qBittorrentReverseSorting", false;
     qbittorrent_combine: Flag = "qBittorrentCombine", false;
-    qbittorrent_api_version: TextNumber<u32> = "qBittorrentApiVersion", 1;
+    /// Version 2 where PHP has 1: qBittorrent has no version 1 since 4.2 (D-206).
+    qbittorrent_api_version: TextNumber<u32> = "qBittorrentApiVersion", 2;
     qbittorrent_disable_cert_check: Flag = "qBittorrentDisableCertCheck", false;
     qbittorrent_use_custom_certificate: Flag = "qBittorrentUseCustomCertificate", false;
     qbittorrent_refresh: TextNumber<u64> = "qBittorrentRefresh", 60_000;
@@ -1233,8 +1234,12 @@ mod tests {
 
     /// Settings whose default differs from PHP, each with the default here.
     fn changed_defaults() -> Vec<(&'static str, Value)> {
-        // PHP ships a token of a third party as the default (D-12).
-        vec![("breezometerToken", json!(""))]
+        vec![
+            // PHP ships a token of a third party as the default (D-12).
+            ("breezometerToken", json!("")),
+            // qBittorrent has no API version 1 since 4.2, of 2019 (D-206).
+            ("qBittorrentApiVersion", json!("2")),
+        ]
     }
 
     #[test]

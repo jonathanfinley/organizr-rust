@@ -58,7 +58,9 @@ pub fn transmission_permissions() -> Permissions {
 fn failed(error: &DownloaderError) -> Refusal {
     tracing::warn!(%error, "a download client gave no usable answer");
     match error {
-        DownloaderError::Unreachable(_) | DownloaderError::Refused(_) => {
+        DownloaderError::Unreachable(_)
+        | DownloaderError::Refused(_)
+        | DownloaderError::NoFirstApi => {
             Refusal::Request(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
         }
         DownloaderError::NoSession => {

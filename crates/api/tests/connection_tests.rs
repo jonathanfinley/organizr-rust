@@ -270,6 +270,18 @@ async fn download_clients_answer_for_the_right_login_only() {
         succeeded(&test(database, "qbittorrent", &settings(QBITTORRENT_LOGIN.1)).await);
         let wrong = test(database, "qbittorrent", &settings("wrong")).await;
         assert_eq!(wrong.status, StatusCode::CONFLICT);
+        // qBittorrent 4.2 and later have no API version 1: the test names the fix.
+        let mut first = settings(QBITTORRENT_LOGIN.1);
+        first.retain(|(key, _)| *key != "qBittorrentApiVersion");
+        first.push(("qBittorrentApiVersion", json!("1")));
+        let old = test(database, "qbittorrent", &first).await;
+        assert_eq!(old.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(old.message(), json!("qBittorrent has no API version 1 at this address: choose API version V2 in the qBittorrent settings"));
+        // Without the setting, version 2 is the default.
+        let mut default = settings(QBITTORRENT_LOGIN.1);
+        default.retain(|(key, _)| *key != "qBittorrentApiVersion");
+        succeeded(&test(database, "qbittorrent", &default).await);
+
         // A list that qBittorrent refuses fails the test.
         let no_list = test(database, "qbittorrent", &settings(QBITTORRENT_NO_LIST)).await;
         assert_eq!(no_list.status, StatusCode::INTERNAL_SERVER_ERROR);

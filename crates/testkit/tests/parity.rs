@@ -727,6 +727,13 @@ async fn config_routes_answer_like_php() {
             )
             // PHP ships a token of a third party as a default.
             .deviation("D-12", all, &format!("{data}/breezometerToken"), json!(""))
+            // qBittorrent has no version 1 of its API since 4.2.
+            .deviation(
+                "D-206",
+                all,
+                &format!("{data}/qBittorrentApiVersion"),
+                json!("2"),
+            )
             // PHP raises this version when it changes the table of the invites.
             .deviation(
                 "D-69",
