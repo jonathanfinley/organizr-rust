@@ -365,11 +365,13 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 
 ## 📥 Downloaders
 
-Every downloader form has the same shape: **Enable** (Enable, Minimum Authentication), **Connection** (URL, the login or key, **Disable Certificate Check**, **Use Custom Certificate**, **Test Connection**) and **Options** (what to hide, **Refresh Seconds**, **Add to Combined Downloader**). A list of downloads is at most 300 pixels high and scrolls.
+Every downloader form has the same shape: **Enable** (Enable, Minimum Authentication), **Connection** (URL, the login or key, **Disable Certificate Check**, **Use Custom Certificate**, **Test Connection**) and **Options** (what to hide, **Refresh Seconds**, **Add to Combined Downloader**).
+
+Each downloader looks as in PHP Organizr: a header with its picture, and at the right the **Queue** and **History** tabs (SABnzbd and NZBGet) or a **Refresh** button that loads the queue at once. Below it, each download is a row with a bar that shows how much is done. A phone shows only the name and the bar (and, for SABnzbd, the pause button). A list of downloads is at most 300 pixels high and scrolls.
 
 ### 🧺 All downloaders in one box
 
-Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. The tabs follow the order of the downloaders on **Homepage Order**.
+Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. Inside it, SABnzbd and NZBGet keep their **Queue** and **History** tabs. The tabs follow the order of the downloaders on **Homepage Order**.
 
 | Downloader | Key of its **Add to Combined Downloader** |
 |---|---|

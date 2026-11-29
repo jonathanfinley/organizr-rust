@@ -1,7 +1,10 @@
 <script lang="ts">
   // The qBittorrent item: the torrents and how far each one is.
   import { itemData } from '../../lib/itemData.svelte';
+  import { percentOfShare, sizeText } from '../../lib/queue';
   import { durationText } from '../../lib/time';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Torrent {
     name?: string;
@@ -10,6 +13,9 @@
     progress?: number;
     /** Seconds until the torrent is complete. qBittorrent sends 8640000 for "not known". */
     eta?: number;
+    save_path?: string;
+    /** The size in bytes. */
+    total_size?: number;
   }
 
   interface Answer {
@@ -52,7 +58,7 @@
   const torrents = $derived(item.data?.content.queueItems ?? []);
 
   function percentOf(torrent: Torrent): number {
-    return Math.round(Math.min(Math.max(torrent.progress ?? 0, 0), 1) * 100);
+    return percentOfShare(torrent.progress);
   }
 
   function timeLeft(torrent: Torrent): string {
@@ -65,44 +71,43 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>qBittorrent: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="mb-2 text-lg font-semibold">
-    Torrents of qBittorrent <span class="badge badge-info">{torrents.length}</span>
-  </h2>
-  {#if torrents.length === 0}
-    <p class="org-queue-empty">Nothing in queue</p>
-  {:else}
-    <div class="overflow-x-auto">
-      <table class="table-sm table" aria-label="Torrents of qBittorrent">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">State</th>
-            <th scope="col">Done</th>
-            <th scope="col">Time left</th>
-          </tr>
-        </thead>
-        <tbody translate="no">
-          {#each torrents as torrent, index (index)}
-            <tr>
-              <td>{torrent.name ?? ''}</td>
-              <td>{STATES[torrent.state ?? ''] ?? torrent.state ?? ''}</td>
-              <td>
-                <progress
-                  class="progress w-24"
-                  value={percentOf(torrent)}
-                  max="100"
-                  aria-label="{percentOf(torrent)} percent of {torrent.name ?? 'the torrent'}"
-                ></progress>
-                {percentOf(torrent)} %
-              </td>
-              <td>{timeLeft(torrent)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-{/if}
+<DownloaderFrame kind="qbittorrent" count={torrents.length} onrefresh={() => void item.reload()}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>qBittorrent: {item.error}</span></div>
+    {:else if item.data}
+      {#if torrents.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Torrents of qBittorrent">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="org-wide">State</th>
+                <th scope="col" class="org-wide">Folder</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col" class="org-wide">Time left</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each torrents as torrent, index (index)}
+                <tr>
+                  <td class="org-queue-name">{torrent.name ?? ''}</td>
+                  <td class="org-wide">{STATES[torrent.state ?? ''] ?? torrent.state ?? ''}</td>
+                  <td class="org-wide">{torrent.save_path ?? ''}</td>
+                  <td class="org-wide">{sizeText(torrent.total_size, true)}</td>
+                  <td class="org-wide">{timeLeft(torrent)}</td>
+                  <td class="org-queue-done">
+                    <QueueBar percent={percentOf(torrent)} name={torrent.name || 'the torrent'} />
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
+</DownloaderFrame>

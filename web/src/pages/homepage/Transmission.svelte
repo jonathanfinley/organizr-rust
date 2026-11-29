@@ -1,7 +1,10 @@
 <script lang="ts">
   // The Transmission item: the torrents and how far each one is.
   import { itemData } from '../../lib/itemData.svelte';
+  import { percentOfShare, sizeText } from '../../lib/queue';
   import { durationText } from '../../lib/time';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Torrent {
     name?: string;
@@ -12,6 +15,9 @@
     /** Seconds until the torrent is complete. A negative number means "not known". */
     eta?: number;
     errorString?: string;
+    downloadDir?: string;
+    /** The size in bytes. */
+    totalSize?: number;
   }
 
   interface Answer {
@@ -42,7 +48,7 @@
   const torrents = $derived(content?.queueItems ?? []);
 
   function percentOf(torrent: Torrent): number {
-    return Math.round(Math.min(Math.max(torrent.percentDone ?? 0, 0), 1) * 100);
+    return percentOfShare(torrent.percentDone);
   }
 
   function stateOf(torrent: Torrent): string {
@@ -62,46 +68,45 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>Transmission: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="mb-2 text-lg font-semibold">
-    Torrents of Transmission <span class="badge badge-info">{torrents.length}</span>
-  </h2>
-  {#if content === null}
-    <p class="text-sm">Transmission gave no answer. Look at its address.</p>
-  {:else if torrents.length === 0}
-    <p class="org-queue-empty">Nothing in queue</p>
-  {:else}
-    <div class="overflow-x-auto">
-      <table class="table-sm table" aria-label="Torrents of Transmission">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">State</th>
-            <th scope="col">Done</th>
-            <th scope="col">Time left</th>
-          </tr>
-        </thead>
-        <tbody translate="no">
-          {#each torrents as torrent, index (index)}
-            <tr>
-              <td>{torrent.name ?? ''}</td>
-              <td>{stateOf(torrent)}</td>
-              <td>
-                <progress
-                  class="progress w-24"
-                  value={percentOf(torrent)}
-                  max="100"
-                  aria-label="{percentOf(torrent)} percent of {torrent.name ?? 'the torrent'}"
-                ></progress>
-                {percentOf(torrent)} %
-              </td>
-              <td>{timeLeft(torrent)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-{/if}
+<DownloaderFrame kind="transmission" count={torrents.length} onrefresh={() => void item.reload()}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>Transmission: {item.error}</span></div>
+    {:else if item.data}
+      {#if content === null}
+        <p class="org-queue-empty">Transmission gave no answer. Look at its address.</p>
+      {:else if torrents.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Torrents of Transmission">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="org-wide">State</th>
+                <th scope="col" class="org-wide">Folder</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col" class="org-wide">Time left</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each torrents as torrent, index (index)}
+                <tr>
+                  <td class="org-queue-name">{torrent.name ?? ''}</td>
+                  <td class="org-wide">{stateOf(torrent)}</td>
+                  <td class="org-wide">{torrent.downloadDir ?? ''}</td>
+                  <td class="org-wide">{sizeText(torrent.totalSize, true)}</td>
+                  <td class="org-wide">{timeLeft(torrent)}</td>
+                  <td class="org-queue-done">
+                    <QueueBar percent={percentOf(torrent)} name={torrent.name || 'the torrent'} />
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
+</DownloaderFrame>

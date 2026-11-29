@@ -1,18 +1,24 @@
 <script lang="ts">
   // The NZBGet item: the downloads in the queue, and the last downloads of the history.
   import { itemData } from '../../lib/itemData.svelte';
-  import QueueTabs from './QueueTabs.svelte';
+  import { sizeText } from '../../lib/queue';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Download {
     NZBName?: string;
     Status?: string;
     FileSizeMB?: number;
     RemainingSizeMB?: number;
+    Category?: string;
   }
 
   interface Done {
     Name?: string;
+    NZBName?: string;
     Status?: string;
+    FileSizeMB?: number;
+    Category?: string;
   }
 
   interface Answer {
@@ -41,7 +47,12 @@
       return 0;
     }
     const done = (size - (download.RemainingSizeMB ?? size)) / size;
-    return Math.round(Math.min(Math.max(done, 0), 1) * 100);
+    return Math.floor(Math.min(Math.max(done, 0), 1) * 100);
+  }
+
+  /** The size of a download as PHP Organizr writes it: megabytes in steps of 1000. */
+  function sizeOf(megabytes: number | undefined): string {
+    return megabytes === undefined ? '' : sizeText(megabytes * 1_000_000, true);
   }
 
   /** A status of NZBGet in words: `SUCCESS/ALL` becomes "Success, all". */
@@ -56,73 +67,85 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>NZBGet: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="sr-only">Downloads of NZBGet: {queue.length}</h2>
-  {#if content === null}
-    <p class="text-sm">NZBGet gave no answer. Look at its address, user name and password.</p>
-  {:else}
-    <QueueTabs name="NZBGet">
-      {#snippet queuePart()}
-        {#if queue.length === 0}
-          <p class="org-queue-empty">Nothing in queue</p>
-        {:else}
-          <div class="overflow-x-auto">
-            <table class="table-sm table" aria-label="Queue of NZBGet">
-              <thead>
+<DownloaderFrame kind="nzbget" count={queue.length}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>NZBGet: {item.error}</span></div>
+    {:else if item.data}
+      {#if content === null}
+        <p class="org-queue-empty">
+          NZBGet gave no answer. Look at its address, user name and password.
+        </p>
+      {:else if queue.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Queue of NZBGet">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="org-wide">State</th>
+                <th scope="col" class="org-wide">Category</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each queue as download, index (index)}
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Done</th>
+                  <td class="org-queue-name">{download.NZBName ?? ''}</td>
+                  <td class="org-wide">{statusText(download.Status)}</td>
+                  <td class="org-wide">
+                    <span class="org-queue-label">{download.Category || 'Not Set'}</span>
+                  </td>
+                  <td class="org-wide">{sizeOf(download.FileSizeMB)}</td>
+                  <td class="org-queue-done">
+                    <QueueBar
+                      percent={percentOf(download)}
+                      name={download.NZBName || 'the download'}
+                    />
+                  </td>
                 </tr>
-              </thead>
-              <tbody translate="no">
-                {#each queue as download, index (index)}
-                  <tr>
-                    <td>{download.NZBName ?? ''}</td>
-                    <td>{statusText(download.Status)}</td>
-                    <td>
-                      <progress
-                        class="progress w-24"
-                        value={percentOf(download)}
-                        max="100"
-                        aria-label="{percentOf(download)} percent of {download.NZBName ??
-                          'the download'}"
-                      ></progress>
-                      {percentOf(download)} %
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {/if}
-      {/snippet}
-      {#snippet historyPart()}
-        {#if history.length === 0}
-          <p class="org-queue-empty">Nothing in history</p>
-        {:else}
-          <div class="overflow-x-auto">
-            <table class="table-sm table" aria-label="History of NZBGet">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Result</th>
-                </tr>
-              </thead>
-              <tbody translate="no">
-                {#each history as done, index (index)}
-                  <tr>
-                    <td>{done.Name ?? ''}</td>
-                    <td>{statusText(done.Status)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {/if}
-      {/snippet}
-    </QueueTabs>
-  {/if}
-{/if}
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
+  {#snippet historyPart()}
+    {#if history.length === 0}
+      <p class="org-queue-empty">Nothing in history</p>
+    {:else}
+      <div class="overflow-x-auto">
+        <table class="org-queue-table" aria-label="History of NZBGet">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col" class="org-wide">Result</th>
+              <th scope="col" class="org-wide">Category</th>
+              <th scope="col" class="org-wide">Size</th>
+              <th scope="col">Done</th>
+            </tr>
+          </thead>
+          <tbody translate="no">
+            {#each history as done, index (index)}
+              {@const name = done.Name ?? done.NZBName ?? ''}
+              <tr>
+                <td class="org-queue-name">{name}</td>
+                <td class="org-wide">{statusText(done.Status)}</td>
+                <td class="org-wide">
+                  <span class="org-queue-label">{done.Category || 'Not Set'}</span>
+                </td>
+                <td class="org-wide">{sizeOf(done.FileSizeMB)}</td>
+                <td class="org-queue-done">
+                  <QueueBar percent={100} name={name || 'the download'} />
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+  {/snippet}
+</DownloaderFrame>

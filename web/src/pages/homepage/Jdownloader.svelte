@@ -2,6 +2,9 @@
   // The JDownloader item: the packages that download, and the packages that wait in
   // the link grabber.
   import { itemData } from '../../lib/itemData.svelte';
+  import { wholePercent } from '../../lib/queue';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Package {
     name?: string;
@@ -56,8 +59,7 @@
   const content = $derived(item.data?.content || null);
 
   function percentOf(entry: Package): number {
-    const percent = Number(entry.percentage);
-    return Number.isFinite(percent) ? Math.floor(Math.min(Math.max(percent, 0), 100)) : 0;
+    return wholePercent(entry.percentage);
   }
 
   /** The state of a package that downloads, as PHP Organizr names it. */
@@ -106,51 +108,48 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>JDownloader: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="mb-2 text-lg font-semibold">
-    Packages of JDownloader <span class="badge badge-info">{rows.length}</span>
-  </h2>
-  {#if content === null}
-    <p class="text-sm">JDownloader gave no answer. Look at its address and its login.</p>
-  {:else if rows.length === 0}
-    <p class="text-sm">There are no packages to show.</p>
-  {:else}
-    {#if state}
-      <p class="mb-2 text-sm">Downloads: {STATES[state] ?? state}</p>
+<DownloaderFrame kind="jdownloader" count={rows.length} onrefresh={() => void item.reload()}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>JDownloader: {item.error}</span></div>
+    {:else if item.data}
+      {#if content === null}
+        <p class="org-queue-empty">
+          JDownloader gave no answer. Look at its address and its login.
+        </p>
+      {:else if rows.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        {#if state}
+          <p class="org-queue-empty">Downloads: {STATES[state] ?? state}</p>
+        {/if}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Packages of JDownloader">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">State</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col" class="org-wide">Time left</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each rows as row, index (index)}
+                <tr>
+                  <td class="org-queue-name">{row.name}</td>
+                  <td>{row.state}</td>
+                  <td class="org-wide">{row.size}</td>
+                  <td class="org-wide">{row.timeLeft}</td>
+                  <td class="org-queue-done">
+                    <QueueBar percent={row.percent} name={row.name || 'the package'} />
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
     {/if}
-    <div class="overflow-x-auto">
-      <table class="table-sm table" aria-label="Packages of JDownloader">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">State</th>
-            <th scope="col">Size</th>
-            <th scope="col">Time left</th>
-            <th scope="col">Done</th>
-          </tr>
-        </thead>
-        <tbody translate="no">
-          {#each rows as row, index (index)}
-            <tr>
-              <td>{row.name}</td>
-              <td>{row.state}</td>
-              <td>{row.size}</td>
-              <td>{row.timeLeft}</td>
-              <td>
-                <progress
-                  class="progress w-24"
-                  value={row.percent}
-                  max="100"
-                  aria-label="{row.percent} percent of {row.name || 'the package'}"
-                ></progress>
-                {row.percent} %
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-{/if}
+  {/snippet}
+</DownloaderFrame>

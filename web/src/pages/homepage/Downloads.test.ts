@@ -74,13 +74,15 @@ describe('Sabnzbd', () => {
     const table = await screen.findByRole('table', { name: 'Downloads of SABnzbd' });
     const [, first] = within(table).getAllByRole('row') as [HTMLElement, HTMLElement];
     expect(first.textContent).toContain('The.Show.S02E03');
-    expect(first.textContent).toContain('40 %');
+    expect(first.textContent).toContain('40%');
     expect(first.textContent).toContain('0:10:00');
     // The history is the second tab, as in PHP Organizr.
     await fireEvent.click(screen.getByRole('tab', { name: 'History' }));
-    expect(screen.getByRole('list', { name: 'Last downloads of SABnzbd' }).textContent).toContain(
-      'An.Old.Film',
-    );
+    const history = screen.getByRole('table', { name: 'Last downloads of SABnzbd' });
+    expect(history.textContent).toContain('An.Old.Film');
+    expect(history.textContent).toContain('4 GB');
+    // As in PHP Organizr: the picture of SABnzbd as the title, and no head row to see.
+    expect(screen.getByRole('heading', { name: 'Downloads of SABnzbd: 2' })).toBeTruthy();
     // A user sees the queue and cannot stop it.
     expect(screen.queryByRole('button', { name: 'Pause all of SABnzbd' })).toBeNull();
   });
@@ -105,6 +107,33 @@ describe('Sabnzbd', () => {
     ]);
     // The queue is loaded again after each change.
     await waitFor(() => expect(sent.filter((request) => request.method === 'GET')).toHaveLength(3));
+  });
+
+  it('has a button for each download that can pause or resume, and a gray picture when paused', async () => {
+    stubApi(launch(0));
+    await session.load();
+    const done = {
+      nzo_id: 'nzo_three',
+      filename: 'A.Done.Film',
+      status: 'Completed',
+      percentage: '100',
+      timeleft: '0:00:00',
+    };
+    const queue = structuredClone(QUEUE);
+    queue.content.queueItems.queue.paused = true;
+    queue.content.queueItems.queue.slots.push(done);
+    stubApi({ 'GET homepage/sabnzbd/queue': { data: queue } });
+    render(Sabnzbd);
+
+    expect(await screen.findByRole('button', { name: 'Pause The.Show.S02E03' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resume A.Film' })).toBeTruthy();
+    // A download that is complete has nothing to pause, and no time left.
+    const table = screen.getByRole('table', { name: 'Downloads of SABnzbd' });
+    const last = within(table).getAllByRole('row').at(-1) as HTMLElement;
+    expect(within(last).queryByRole('button')).toBeNull();
+    expect(last.textContent).not.toContain('0:00:00');
+    expect(screen.getByRole('button', { name: 'Resume all of SABnzbd' })).toBeTruthy();
+    expect(document.querySelector('.org-downloader-paused')).not.toBeNull();
   });
 
   it('says so when SABnzbd gave no answer', async () => {
@@ -141,12 +170,24 @@ describe('Qbittorrent', () => {
       HTMLElement,
     ];
     expect(first.textContent).toContain('Downloading');
-    expect(first.textContent).toContain('40 %');
+    expect(first.textContent).toContain('40%');
     expect(first.textContent).toContain('1 h 2 min');
     expect(second.textContent).toContain('Uploading');
-    expect(second.textContent).toContain('100 %');
+    expect(second.textContent).toContain('100%');
     // A state without a word shows as it came.
     expect(third.textContent).toContain('someNewState');
+  });
+
+  it('loads the torrents again with its Refresh button', async () => {
+    const sent = stubApi({
+      'GET homepage/qbittorrent/queue': {
+        data: { content: { queueItems: [], historyItems: false } },
+      },
+    });
+    render(Qbittorrent);
+
+    await fireEvent.click(await screen.findByRole('button', { name: 'Refresh qBittorrent' }));
+    await waitFor(() => expect(sent.filter((request) => request.method === 'GET')).toHaveLength(2));
   });
 
   it('says so when there are no torrents', async () => {
@@ -188,9 +229,9 @@ describe('Nzbget', () => {
     const queue = await screen.findByRole('table', { name: 'Queue of NZBGet' });
     const rows = within(queue).getAllByRole('row');
     expect(rows[1]?.textContent).toContain('Downloading');
-    expect(rows[1]?.textContent).toContain('75 %');
+    expect(rows[1]?.textContent).toContain('75%');
     // A download without a size is at the start.
-    expect(rows[2]?.textContent).toContain('0 %');
+    expect(rows[2]?.textContent).toContain('0%');
     await fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     const history = screen.getByRole('table', { name: 'History of NZBGet' });
     expect(history.textContent).toContain('An.Old.Film');
@@ -240,7 +281,7 @@ describe('Transmission', () => {
     const table = await screen.findByRole('table', { name: 'Torrents of Transmission' });
     const rows = within(table).getAllByRole('row');
     expect(rows[1]?.textContent).toContain('Downloading');
-    expect(rows[1]?.textContent).toContain('40 %');
+    expect(rows[1]?.textContent).toContain('40%');
     expect(rows[1]?.textContent).toContain('1 h 2 min');
     expect(rows[2]?.textContent).toContain('Uploading');
     expect(rows[3]?.textContent).toContain('Error: No data');
@@ -290,11 +331,11 @@ describe('Deluge', () => {
     const table = await screen.findByRole('table', { name: 'Torrents of Deluge' });
     const rows = within(table).getAllByRole('row');
     expect(rows[1]?.textContent).toContain('Downloading');
-    expect(rows[1]?.textContent).toContain('40 %');
+    expect(rows[1]?.textContent).toContain('40%');
     expect(rows[1]?.textContent).toContain('1 h 2 min');
     expect(rows[1]?.textContent).toContain('Announce OK');
     expect(rows[2]?.textContent).toContain('Seeding');
-    expect(rows[2]?.textContent).toContain('100 %');
+    expect(rows[2]?.textContent).toContain('100%');
     // The table can scroll, so a long list stays 300 pixels high.
     expect(table.parentElement?.className).toBe('overflow-x-auto');
   });
@@ -348,10 +389,10 @@ describe('Rtorrent', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[1]?.textContent).toContain('Downloading');
     expect(rows[1]?.textContent).toContain('tv');
-    expect(rows[1]?.textContent).toContain('40 %');
-    expect(rows[2]?.textContent).toContain('100 %');
+    expect(rows[1]?.textContent).toContain('40%');
+    expect(rows[2]?.textContent).toContain('100%');
     // A torrent without a size is at the start.
-    expect(rows[3]?.textContent).toContain('0 %');
+    expect(rows[3]?.textContent).toContain('0%');
     expect(table.parentElement?.className).toBe('overflow-x-auto');
   });
 
@@ -391,9 +432,9 @@ describe('Utorrent', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[1]?.textContent).toContain('Downloading');
     expect(rows[1]?.textContent).toContain('tv');
-    expect(rows[1]?.textContent).toContain('45 %');
-    expect(rows[2]?.textContent).toContain('100 %');
-    expect(rows[3]?.textContent).toContain('0 %');
+    expect(rows[1]?.textContent).toContain('45%');
+    expect(rows[2]?.textContent).toContain('100%');
+    expect(rows[3]?.textContent).toContain('0%');
     expect(table.parentElement?.className).toBe('overflow-x-auto');
   });
 
@@ -456,7 +497,7 @@ describe('Jdownloader', () => {
     expect(rows[1]?.textContent).toContain('1.2 MB/s');
     expect(rows[1]?.textContent).toContain('4.00 GB');
     expect(rows[1]?.textContent).toContain('40m:00s');
-    expect(rows[1]?.textContent).toContain('25 %');
+    expect(rows[1]?.textContent).toContain('25%');
     expect(rows[2]?.textContent).toContain('Completed');
     expect(rows[3]?.textContent).toContain('Stopped');
     expect(rows[4]?.textContent).toContain('Disabled');
@@ -487,7 +528,7 @@ describe('Jdownloader', () => {
       },
     });
     render(Jdownloader);
-    expect(await screen.findByText('There are no packages to show.')).toBeTruthy();
+    expect(await screen.findByText('Nothing in queue')).toBeTruthy();
   });
 });
 
@@ -541,7 +582,13 @@ describe('Downloaders', () => {
     render(Downloaders, { members: ['sabnzbd', 'qbittorrent', 'something new'] });
 
     // A member that this interface does not know gets no tab.
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    const downloaders = screen.getByRole('tablist', { name: 'Downloaders' });
+    expect(within(downloaders).getAllByRole('tab')).toHaveLength(2);
+    // The tab shows the picture, so the downloaders have no title of their own. SABnzbd
+    // keeps its tabs QUEUE and HISTORY, qBittorrent has no history and no header.
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(await screen.findByRole('tab', { name: 'History' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Refresh qBittorrent' })).toBeNull();
     const torrents = await screen.findByRole('tab', { name: 'qBittorrent: 3' });
     expect(torrents.getAttribute('aria-selected')).toBe('false');
     expect(document.getElementById('downloader-qbittorrent')?.hidden).toBe(true);

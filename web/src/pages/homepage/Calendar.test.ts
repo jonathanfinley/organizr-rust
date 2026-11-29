@@ -181,13 +181,16 @@ describe('ArrQueue', () => {
       HTMLElement,
       HTMLElement,
     ];
-    expect(first.textContent).toContain('The Show S02E03');
+    // As in PHP Organizr: the series, the episode and its title, and the protocol.
+    expect(first.textContent).toContain('The Show');
+    expect(first.textContent).toContain('S02E03');
+    expect(first.textContent).toContain('The One');
     expect(first.textContent).toContain('downloading');
-    expect(first.textContent).toContain('75 %');
+    expect(first.textContent).toContain('75%');
     // The time span of Sonarr reads as a duration.
     expect(first.textContent).toContain('1 h 51 min');
     expect(second.textContent).toContain('A.Release');
-    expect(second.textContent).toContain('0 %');
+    expect(second.textContent).toContain('0%');
   });
 
   it('says so when the queue is empty', async () => {

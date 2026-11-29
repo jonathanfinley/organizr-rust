@@ -1,6 +1,9 @@
 <script lang="ts">
   // The rTorrent item: the torrents and how far each one is.
   import { itemData } from '../../lib/itemData.svelte';
+  import { sizeText, speedText } from '../../lib/queue';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Torrent {
     name?: string;
@@ -11,6 +14,9 @@
     /** The bytes that are complete. */
     downloaded?: string | number;
     label?: string;
+    /** Bytes a second, down and up. */
+    leech?: string | number;
+    seed?: string | number;
   }
 
   interface Answer {
@@ -43,46 +49,55 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>rTorrent: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="mb-2 text-lg font-semibold">
-    Torrents of rTorrent <span class="badge badge-info">{torrents.length}</span>
-  </h2>
-  {#if content === null}
-    <p class="text-sm">rTorrent gave no answer. Look at its address and its login.</p>
-  {:else if torrents.length === 0}
-    <p class="org-queue-empty">Nothing in queue</p>
-  {:else}
-    <div class="overflow-x-auto">
-      <table class="table-sm table" aria-label="Torrents of rTorrent">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">State</th>
-            <th scope="col">Label</th>
-            <th scope="col">Done</th>
-          </tr>
-        </thead>
-        <tbody translate="no">
-          {#each torrents as torrent, index (index)}
-            <tr>
-              <td>{torrent.name ?? ''}</td>
-              <td>{torrent.status ?? ''}</td>
-              <td>{torrent.label ?? ''}</td>
-              <td>
-                <progress
-                  class="progress w-24"
-                  value={percentOf(torrent)}
-                  max="100"
-                  aria-label="{percentOf(torrent)} percent of {torrent.name ?? 'the torrent'}"
-                ></progress>
-                {percentOf(torrent)} %
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-{/if}
+<DownloaderFrame kind="rtorrent" count={torrents.length} onrefresh={() => void item.reload()}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>rTorrent: {item.error}</span></div>
+    {:else if item.data}
+      {#if content === null}
+        <p class="org-queue-empty">rTorrent gave no answer. Look at its address and its login.</p>
+      {:else if torrents.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Torrents of rTorrent">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="org-wide">State</th>
+                <th scope="col" class="org-wide">Down</th>
+                <th scope="col" class="org-wide">Up</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col" class="org-wide">Label</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each torrents as torrent, index (index)}
+                <tr>
+                  <td class="org-queue-name">{torrent.name ?? ''}</td>
+                  <td class="org-wide">{torrent.status ?? ''}</td>
+                  <td class="org-wide">
+                    <i class="oi oi-fontawesome fa-download" aria-label="Download speed"></i>
+                    {speedText(torrent.leech, true)}
+                  </td>
+                  <td class="org-wide">
+                    <i class="oi oi-fontawesome fa-upload" aria-label="Upload speed"></i>
+                    {speedText(torrent.seed, true)}
+                  </td>
+                  <td class="org-wide">{sizeText(torrent.size)}</td>
+                  <td class="org-wide">
+                    {#if torrent.label}<span class="org-queue-label">{torrent.label}</span>{/if}
+                  </td>
+                  <td class="org-queue-done">
+                    <QueueBar percent={percentOf(torrent)} name={torrent.name || 'the torrent'} />
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
+</DownloaderFrame>

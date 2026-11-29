@@ -1,7 +1,10 @@
 <script lang="ts">
   // The Deluge item: the torrents and how far each one is.
   import { itemData } from '../../lib/itemData.svelte';
+  import { sizeText, speedText, wholePercent } from '../../lib/queue';
   import { durationText } from '../../lib/time';
+  import DownloaderFrame from './DownloaderFrame.svelte';
+  import QueueBar from './QueueBar.svelte';
 
   interface Torrent {
     name?: string;
@@ -12,6 +15,11 @@
     eta?: number;
     /** What the tracker said last. Empty when the settings leave it out. */
     tracker_status?: string;
+    /** The size in bytes. */
+    total_size?: number;
+    /** Bytes a second. */
+    download_payload_rate?: number;
+    upload_payload_rate?: number;
   }
 
   interface Answer {
@@ -31,7 +39,7 @@
   const torrents = $derived(content?.queueItems ?? []);
 
   function percentOf(torrent: Torrent): number {
-    return Math.floor(Math.min(Math.max(Number(torrent.progress) || 0, 0), 100));
+    return wholePercent(torrent.progress);
   }
 
   function timeLeft(torrent: Torrent): string {
@@ -44,51 +52,58 @@
   });
 </script>
 
-{#if item.error}
-  <div role="alert" class="alert alert-error"><span>Deluge: {item.error}</span></div>
-{:else if item.data}
-  <h2 class="mb-2 text-lg font-semibold">
-    Torrents of Deluge <span class="badge badge-info">{torrents.length}</span>
-  </h2>
-  {#if content === null}
-    <p class="text-sm">Deluge gave no answer. Look at its address.</p>
-  {:else if torrents.length === 0}
-    <p class="org-queue-empty">Nothing in queue</p>
-  {:else}
-    <div class="overflow-x-auto">
-      <table class="table-sm table" aria-label="Torrents of Deluge">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">State</th>
-            <th scope="col">Done</th>
-            <th scope="col">Time left</th>
-          </tr>
-        </thead>
-        <tbody translate="no">
-          {#each torrents as torrent, index (index)}
-            <tr>
-              <td>
-                {torrent.name ?? ''}
-                {#if torrent.tracker_status}
-                  <div class="text-xs opacity-70">{torrent.tracker_status}</div>
-                {/if}
-              </td>
-              <td>{torrent.state ?? ''}</td>
-              <td>
-                <progress
-                  class="progress w-24"
-                  value={percentOf(torrent)}
-                  max="100"
-                  aria-label="{percentOf(torrent)} percent of {torrent.name ?? 'the torrent'}"
-                ></progress>
-                {percentOf(torrent)} %
-              </td>
-              <td>{timeLeft(torrent)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-{/if}
+<DownloaderFrame kind="deluge" count={torrents.length} onrefresh={() => void item.reload()}>
+  {#snippet queuePart()}
+    {#if item.error}
+      <div role="alert" class="alert alert-error"><span>Deluge: {item.error}</span></div>
+    {:else if item.data}
+      {#if content === null}
+        <p class="org-queue-empty">Deluge gave no answer. Look at its address.</p>
+      {:else if torrents.length === 0}
+        <p class="org-queue-empty">Nothing in queue</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="org-queue-table" aria-label="Torrents of Deluge">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="org-wide">State</th>
+                <th scope="col" class="org-wide">Size</th>
+                <th scope="col" class="org-wide">Down</th>
+                <th scope="col" class="org-wide">Up</th>
+                <th scope="col" class="org-wide">Time left</th>
+                <th scope="col">Done</th>
+              </tr>
+            </thead>
+            <tbody translate="no">
+              {#each torrents as torrent, index (index)}
+                <tr>
+                  <td class="org-queue-name">
+                    {torrent.name ?? ''}
+                    {#if torrent.tracker_status}
+                      <div class="org-queue-note">{torrent.tracker_status}</div>
+                    {/if}
+                  </td>
+                  <td class="org-wide">{torrent.state ?? ''}</td>
+                  <td class="org-wide">{sizeText(torrent.total_size, true)}</td>
+                  <td class="org-wide">
+                    <i class="oi oi-fontawesome fa-download" aria-label="Download speed"></i>
+                    {speedText(torrent.download_payload_rate, true)}
+                  </td>
+                  <td class="org-wide">
+                    <i class="oi oi-fontawesome fa-upload" aria-label="Upload speed"></i>
+                    {speedText(torrent.upload_payload_rate, true)}
+                  </td>
+                  <td class="org-wide">{timeLeft(torrent)}</td>
+                  <td class="org-queue-done">
+                    <QueueBar percent={percentOf(torrent)} name={torrent.name || 'the torrent'} />
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
+</DownloaderFrame>

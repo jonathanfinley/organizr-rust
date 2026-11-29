@@ -594,12 +594,12 @@ for (const layout of ['og', 'modern'] as const) {
             'font-size',
             '13px',
           );
-          await expect(table.locator('thead th').first(), `a head of ${name}`).toHaveCSS(
-            'font-size',
-            '13px',
-          );
+          // As in PHP Organizr there is no head row to see: it is there for assistive tools.
+          const head = await table.locator('thead').boundingBox();
+          expect(head?.height ?? 0, `the head of ${name}`).toBeLessThanOrEqual(2);
         }
-        // On a phone the table scrolls inside its card; the page does not scroll sideways.
+        // On a phone only the name and the bar are left, as in PHP Organizr: the table fits
+        // the card, and the page does not scroll sideways.
         await page.setViewportSize({ width: 375, height: 812 });
         const table = page.getByRole('table', { name: 'Downloads of SABnzbd' });
         await expect(table).toBeVisible();
@@ -610,11 +610,19 @@ for (const layout of ['og', 'modern'] as const) {
             view: document.documentElement.clientWidth,
             frame: frame ? getComputedStyle(frame).overflowX : null,
             frameWidth: frame?.clientWidth ?? 0,
+            frameContent: frame?.scrollWidth ?? 0,
+            wide: [...element.querySelectorAll('.org-wide')].filter(
+              (cell) => getComputedStyle(cell).display !== 'none',
+            ).length,
           };
         });
         expect(widths.page, 'the width of the page at 375px').toBeLessThanOrEqual(widths.view);
         expect(widths.frame, 'the frame of the table').toBe('auto');
         expect(widths.frameWidth, 'the frame fits the screen').toBeLessThanOrEqual(375);
+        expect(widths.frameContent, 'the table fits its frame').toBeLessThanOrEqual(
+          widths.frameWidth,
+        );
+        expect(widths.wide, 'the columns that a phone leaves out').toBe(0);
       },
       layout,
     );

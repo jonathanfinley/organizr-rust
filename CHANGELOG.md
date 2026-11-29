@@ -47,6 +47,9 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The Pi-hole item shows four colored tiles, as the AdGuard Home item does: Total Queries, Queries Blocked, Percent Blocked and Domains on Blocklist. Under them it lists the 5 most blocked domains with their counts, instead of every blocked domain. The numbers are Pi-hole's live summary, so they no longer lag by up to a minute (D-203).
 - The Pi-hole item also lists the top 5 clients by blocked queries, the top 5 permitted domains and the top 5 clients by all queries, next to the top blocked domains. The four lists are as wide as the tiles above them (D-205).
 - The **API Version** of qBittorrent is **V2** by default. qBittorrent 4.2 and later have no version 1. A saved V1 stays as it is (D-206).
+- The downloader items (SABnzbd, NZBGet, Transmission, qBittorrent, Deluge, rTorrent, uTorrent, JDownloader and the Sonarr and Radarr queues) look as in PHP Organizr. A header shows the downloader's picture, which turns gray while SABnzbd is paused, its pause button, and at the right the **Queue** and **History** tabs or a **Refresh** button. The queue is PHP's table without a head row: the columns of PHP, such as the category, size, protocol, folder or speeds, and a large bar with the percent on it. On a phone only the name and the bar are left, so the table no longer scrolls sideways. In the combined item the header is the row of pictures, as in PHP.
+- SABnzbd pauses and resumes one download with a pause or play icon, as in PHP, instead of a text button.
+- The Sonarr queue shows the series, the episode (S02E03) and the episode's title in their own columns, as in PHP.
 
 ### Fixed
 
@@ -57,6 +60,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - Radarr films in the calendar show their rating again. Radarr 4 and later rate a film by source, and the rating was always 0 (D-207).
 - Radarr and Lidarr releases are on their own day in the calendar, also west of UTC. Before, they were on the day before, and a Lidarr album showed a time of day (D-207).
 - Lidarr albums in the calendar show their cover. Lidarr 3 sends no pictures of the artist (D-207).
+- A SABnzbd download that is complete no longer shows a **Pause** button, and its time left is no longer 0:00:00.
+- The **Queue** and **History** tabs of SABnzbd and NZBGet show only their words on a wide screen. Their icons showed too; a phone still shows only the icons.
 - **Hide Completed** and **Hide Seeding** of qBittorrent work with qBittorrent 5, which says "stopped" where 4 said "paused" (D-206).
 - When qBittorrent refuses the torrent list, the item and Test Connection show an error instead of an empty queue (D-206).
 - With API Version V1 on qBittorrent 4.2 or later, the error says to choose V2 instead of "Could not get session ID" (D-206).

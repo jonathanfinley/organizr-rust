@@ -3123,27 +3123,32 @@
     overflow-y: auto;
   }
 
-  /* The downloader item: tabs with the picture of each downloader, above one box. */
+  /* The downloader item: PHP's header in the info color, with a tab for the picture of
+     each downloader, above one box. */
   .org-tabs {
     display: flex;
     flex-wrap: wrap;
-    border-bottom: 2px solid rgb(120 130 140 / 0.13);
+    padding: 10px 10px 0;
+    background: var(--color-info);
   }
 
   .org-tabs button {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 0 2px -2px 0;
     padding: 10px 15px;
     border-bottom: 2px solid transparent;
-    background: var(--color-base-200);
+    background: transparent;
     color: #ffffff;
     cursor: pointer;
   }
 
+  .org-tabs button:hover {
+    opacity: 0.5;
+  }
+
   .org-tabs button[aria-selected='true'] {
-    border-bottom-color: var(--color-info);
+    border-bottom-color: var(--color-success);
   }
 
   .org-tabs img {
@@ -3171,13 +3176,7 @@
   }
 
   .org-tab-panel {
-    padding: 8px;
     background: var(--color-base-200);
-  }
-
-  /* The tab names the downloader, so its own title is left out. */
-  .org-tab-panel h2 {
-    display: none;
   }
 
   /* A row of posters: 150 by 225 pixels each, close together, without a scroll bar. */
@@ -3255,12 +3254,37 @@
     opacity: 0.6;
   }
 
-  /* The tabs QUEUE and HISTORY of a Usenet downloader, as the custom tabs of PHP. */
+  /* A downloader item, as PHP Organizr builds it: a header in the info color with the
+     picture of the downloader and its pause button, and at the right the tabs QUEUE and
+     HISTORY or the REFRESH button; below it the queue, as PHP's table. */
+  .org-downloader-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    padding: 10px 15px 0;
+    background: var(--color-info);
+    color: #ffffff;
+  }
+
+  .org-downloader-title {
+    margin: 0;
+    padding-bottom: 10px;
+    line-height: 0;
+  }
+
+  .org-downloader-title img {
+    height: 40px;
+  }
+
+  /* PHP shows the picture in gray while the downloader is paused. */
+  .org-downloader-paused {
+    filter: grayscale(1);
+  }
+
   .org-queue-tabs {
     display: flex;
-    align-items: center;
-    margin-top: 5px;
-    border-bottom: 1px solid rgb(120 130 140 / 0.13);
+    margin-left: auto;
   }
 
   .org-queue-tabs [role='tablist'] {
@@ -3268,22 +3292,58 @@
   }
 
   .org-queue-tabs [role='tab'],
+  .org-queue-refresh,
   .org-queue-pause {
     padding: 10px 15px;
+    border-bottom: 2px solid transparent;
+    color: inherit;
     font-size: 13px;
     text-transform: uppercase;
-    opacity: 0.7;
     cursor: pointer;
   }
 
-  .org-queue-tabs [role='tab'] i {
-    display: none;
+  .org-queue-pause {
+    align-self: stretch;
+    padding-bottom: 12px;
+    font-size: 16px;
+  }
+
+  .org-queue-tabs [role='tab']:hover,
+  .org-queue-refresh:hover,
+  .org-queue-pause:not(:disabled):hover {
+    opacity: 0.5;
+  }
+
+  .org-queue-pause:disabled {
+    cursor: default;
+    opacity: 0.6;
   }
 
   .org-queue-tabs [role='tab'][aria-selected='true'] {
-    border-bottom: 2px solid var(--color-info);
+    border-bottom-color: var(--color-success);
+  }
+
+  /* In the combined item the tab of the downloader shows its picture: the tabs QUEUE and
+     HISTORY are PHP's plain custom tabs, with the pause button after them. */
+  .org-combined-head {
+    margin-top: 5px;
+    padding: 0;
+    border-bottom: 1px solid rgb(120 130 140 / 0.13);
+    background: transparent;
+    color: inherit;
+  }
+
+  .org-combined-head .org-queue-tabs {
+    margin-left: 0;
+  }
+
+  .org-combined-head .org-queue-pause {
+    order: 1;
+  }
+
+  .org-combined-head [role='tab'][aria-selected='true'] {
+    border-bottom-color: var(--color-info);
     color: var(--color-info);
-    opacity: 1;
   }
 
   .org-queue-empty {
@@ -3291,17 +3351,108 @@
     font-size: 14px;
   }
 
-  @media (max-width: 767px) {
-    .org-queue-tabs [role='tab'] i {
-      display: inline;
-    }
+  .org-queue-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
 
-    .org-queue-tabs [role='tab'] span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
+  /* PHP's queues have no head row. The head stays for assistive tools only. */
+  .org-queue-table thead th {
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    font-size: 1px;
+    line-height: 1px;
+    white-space: nowrap;
+  }
+
+  .org-queue-table td {
+    padding: 15px 8px;
+    border-top: 1px solid rgb(120 130 140 / 0.13);
+    vertical-align: middle;
+  }
+
+  .org-queue-table tbody tr:first-child td {
+    border-top: 0;
+  }
+
+  .org-queue-table tbody tr:hover {
+    background: rgb(0 0 0 / 0.1);
+  }
+
+  .org-queue-name {
+    overflow-wrap: anywhere;
+  }
+
+  .org-queue-note {
+    margin-top: 4px;
+    font-size: 12px;
+    opacity: 0.7;
+  }
+
+  .org-queue-done {
+    width: 30%;
+    min-width: 90px;
+  }
+
+  .org-queue-action button {
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+
+  .org-queue-action button:not(:disabled):hover {
+    opacity: 0.5;
+  }
+
+  .org-queue-table i.fa-download,
+  .org-queue-table i.fa-upload {
+    margin-right: 4px;
+  }
+
+  /* A category, a label or a protocol: PHP's round label in the info color. */
+  .org-queue-label {
+    display: inline-block;
+    padding: 4px 12px 3px;
+    border-radius: 60px;
+    background: var(--color-info);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  /* PHP's large bar: 20 pixels high, square, with the percent on it. */
+  .org-queue-bar {
+    position: relative;
+    height: 20px;
+    overflow: hidden;
+    background: rgb(120 130 140 / 0.13);
+  }
+
+  .org-queue-bar-fill {
+    height: 100%;
+    background: var(--color-info);
+  }
+
+  .org-queue-bar span {
+    position: absolute;
+    inset: 0;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    text-shadow: 0 0 2px rgb(0 0 0 / 0.6);
+  }
+
+  @media (max-width: 767px) {
+    .org-queue-table .org-wide {
+      display: none;
     }
   }
 

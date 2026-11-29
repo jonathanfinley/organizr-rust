@@ -204,8 +204,17 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-stat` | Both | One card of statistics, for example Popular Movies or the libraries |
 | `.org-stat-picture` | Both | The picture of that card |
 | `.org-stat-rank`, `.org-stat-count` | Both | The place and the count of a row of that card |
-| `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items |
+| `.org-downloader-head` | Both | The header of a downloader: its picture, its pause button, and its tabs or **Refresh** button |
+| `.org-downloader-title` | Both | The picture of the downloader in that header |
+| `.org-combined-head` | Both | The header of a downloader inside the combined item: only the **Queue** and **History** tabs |
+| `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items, or the **Refresh** button of the other downloaders |
+| `.org-queue-refresh` | Both | The **Refresh** button of a downloader without a history |
 | `.org-queue-pause` | Both | The button that pauses or resumes the whole SABnzbd queue |
+| `.org-queue-table` | Both | The table of a downloader's queue or history |
+| `.org-queue-action` | Both | The cell with the button that pauses or resumes one SABnzbd download |
+| `.org-queue-label` | Both | A category, label or protocol in that table |
+| `.org-queue-bar` | Both | The bar that shows how much of a download is done, with `.org-queue-bar-fill` for its filled part |
+| `.org-wide` | Both | A column that a phone leaves out |
 | `.org-queue-empty` | Both | The text "Nothing in queue" or "Nothing in history" of a downloader |
 | `.org-combined` | Both | The item that holds several downloaders as tabs |
 | `.org-tabs` | Both | The tabs of that item |

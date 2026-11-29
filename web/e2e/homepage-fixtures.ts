@@ -47,21 +47,40 @@ const SABNZBD_QUEUE = {
             status: 'Downloading',
             percentage: '40',
             timeleft: '0:10:00',
+            cat: 'tv',
+            size: '1.4 GB',
           },
-          { nzo_id: 'nzo_two', filename: 'A.Film', status: 'Paused', percentage: '0' },
+          {
+            nzo_id: 'nzo_two',
+            filename: 'A.Film',
+            status: 'Paused',
+            percentage: '0',
+            cat: 'movies',
+            size: '8.2 GB',
+          },
           {
             nzo_id: 'nzo_three',
             filename: 'A.Done.Film',
             status: 'Completed',
             percentage: '100',
             timeleft: '0:00:00',
+            cat: 'movies',
+            size: '4.0 GB',
           },
         ],
       },
     },
     historyItems: {
       history: {
-        slots: [{ nzo_id: 'old', name: 'An.Old.Film', status: 'Completed', size: '4 GB' }],
+        slots: [
+          {
+            nzo_id: 'old',
+            name: 'An.Old.Film',
+            status: 'Completed',
+            category: 'movies',
+            size: '4 GB',
+          },
+        ],
       },
     },
   },
@@ -71,7 +90,14 @@ const SABNZBD_QUEUE = {
 const QBITTORRENT_QUEUE = {
   content: {
     queueItems: [
-      { name: 'The.Show', state: 'downloading', progress: 0.5, eta: 3720 },
+      {
+        name: 'The.Show',
+        state: 'downloading',
+        progress: 0.5,
+        eta: 3720,
+        save_path: '/downloads/tv',
+        total_size: 1_450_000_000,
+      },
       { name: 'An.Old.Film', state: 'stalledUP', progress: 1, eta: 8640000 },
       { name: 'A.New.Kind', state: 'someNewState', progress: 0, eta: 8640000 },
     ],
@@ -83,7 +109,13 @@ const NZBGET_QUEUE = {
   content: {
     queueItems: {
       result: [
-        { NZBName: 'The.Show', Status: 'DOWNLOADING', FileSizeMB: 1000, RemainingSizeMB: 500 },
+        {
+          NZBName: 'The.Show',
+          Status: 'DOWNLOADING',
+          FileSizeMB: 1000,
+          RemainingSizeMB: 500,
+          Category: 'tv',
+        },
         { NZBName: 'A.Film', Status: 'QUEUED', FileSizeMB: 0, RemainingSizeMB: 0 },
         { NZBName: 'A.Done.Film', Status: 'DOWNLOADING', FileSizeMB: 100, RemainingSizeMB: 0 },
       ],
@@ -95,7 +127,14 @@ const NZBGET_QUEUE = {
 const TRANSMISSION_QUEUE = {
   content: {
     queueItems: [
-      { name: 'The.Show', status: 4, percentDone: 0.5, eta: 3720 },
+      {
+        name: 'The.Show',
+        status: 4,
+        percentDone: 0.5,
+        eta: 3720,
+        downloadDir: '/downloads/tv',
+        totalSize: 1_450_000_000,
+      },
       { name: 'An.Old.Film', status: 6, percentDone: 1, eta: -1 },
       { name: 'A.Broken.One', status: 0, percentDone: 0, eta: -2, errorString: 'No data' },
       { name: 'A.New.Kind', status: 9, percentDone: 0, eta: -1 },
@@ -113,6 +152,9 @@ const DELUGE_QUEUE = {
         progress: 50,
         eta: 3720,
         tracker_status: 'Announce OK',
+        total_size: 1_450_000_000,
+        download_payload_rate: 2_400_000,
+        upload_payload_rate: 85_000,
       },
       { name: 'An.Old.Film', state: 'Seeding', progress: 100, eta: 0, tracker_status: '' },
       { name: 'A.Waiting.One', state: 'Queued', progress: 0, eta: 0, tracker_status: '' },
@@ -131,6 +173,8 @@ const RTORRENT_QUEUE = {
         size: '1000000',
         downloaded: '500000',
         label: 'tv',
+        leech: '2400000',
+        seed: '85000',
       },
       { name: 'An.Old.Film', status: 'Seeding', size: '1000', downloaded: '1000', label: '' },
       { name: 'An.Empty.One', status: 'Stopped', size: '0', downloaded: '0', label: '' },
@@ -142,7 +186,15 @@ const RTORRENT_QUEUE = {
 const UTORRENT_QUEUE = {
   content: {
     queueItems: [
-      { Name: 'The.Show', Status: 'Downloading', Percent: '50.0%', Labels: 'tv' },
+      {
+        Name: 'The.Show',
+        Status: 'Downloading',
+        Percent: '50.0%',
+        Labels: 'tv',
+        Size: 1_450_000_000,
+        downSpeed: 2_400_000,
+        upSpeed: 85_000,
+      },
       { Name: 'An.Old.Film', Status: 'Seeding', Percent: '100.0%', Labels: '' },
       { Name: 'An.Odd.One', Status: '', Percent: '', Labels: '' },
     ],
@@ -194,6 +246,7 @@ const ARR_QUEUE = {
         size: 1000,
         sizeleft: 500,
         timeleft: '01:51:22.3339332',
+        protocol: 'usenet',
         series: { title: 'The Show' },
         episode: { seasonNumber: 2, episodeNumber: 3, title: 'The One' },
         movie: { title: 'The Film' },
