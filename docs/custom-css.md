@@ -178,6 +178,10 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-netdata-value` | Both | The value inside a chart |
 | `.org-netdata-units` | Both | The unit under the value |
 | `.org-netdata-limits` | Both | The 0 and the top of the scale under a gauge |
+| `.org-weather-row` | Both | A row of the next hours or the next days in the weather item |
+| `.org-weather-cell` | Both | One hour or one day in such a row |
+| `.org-weather-icon-large` | Both | The big icon of the weather now |
+| `.org-weather-aqi-1` to `.org-weather-aqi-6` | Both | The badge of the air quality category, from Good (1) to Hazardous or Extremely Poor (6) |
 
 On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.
 

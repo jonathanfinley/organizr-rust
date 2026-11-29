@@ -72,14 +72,14 @@ Each item loads its data when the homepage opens, then again after its **Refresh
 
 #### 🛠 Settings without a form field
 
-A few settings have no field in the form: the refresh of Pi-hole, AdGuard Home, Speedtest Tracker and OctoPrint (their defaults are in their sections), and the BreezoMeter key of [Weather and air](#-weather-and-air). Change them with the API and [the API key](installation.md#-the-api-key):
+A few settings have no field in the form: the refresh of Pi-hole, AdGuard Home, Speedtest Tracker and OctoPrint (their defaults are in their sections). Change them with the API and [the API key](installation.md#-the-api-key):
 
 ```bash
 curl -X PUT "https://organizr.example.com/api/v2/config"   -H "token: <api-key>"   -H "Content-Type: application/json"   -d '{"homepagePiholeRefresh": "30000"}'
 ```
 
 - `<api-key>`: your API key, from **Settings › System Settings › General**, field **Organizr API**.
-- The body holds one or more settings. Refresh values are milliseconds (`30000` = 30 seconds). For the weather key, send `{"breezometerToken": "<your-breezometer-key>"}`.
+- The body holds one or more settings. Refresh values are milliseconds (`30000` = 30 seconds).
 
 ### 🌐 Use an address Organizr can reach
 
@@ -1201,26 +1201,33 @@ Organizr finds out which kind of controller it talks to:
 
 ### ⛅ Weather and air
 
-**Shows:** the weather for the next hours, the air quality and the pollen for one place, from the BreezoMeter API.
+**Shows:** the weather now, for the next 8 hours and for 5 days from today, the air quality and the pollen for one place, from [Open-Meteo](https://open-meteo.com/). Open-Meteo needs no API key.
 
-**You need:** your latitude and longitude as numbers, with a minus sign where needed (for example `52.52` and `13.40`). **Need Help With Coordinates?** opens latlong.net to look them up. You also need your own BreezoMeter API key.
+1. Open **Settings › Tab Editor › Homepage Items** and select **Weather-Air**.
+2. In **Connection**, type a city or a postcode in **Find a Place** and select **Search**.
+3. Select your place in the list. **Latitude**, **Longitude** and **Place Name** fill in.
+4. In **Options**, switch on **Enable Weather**, **Enable Air Quality** and **Enable Pollen** as you want them.
+5. Select **Save**.
 
 | Section › Label | Key | Notes |
 |---|---|---|
 | Enable › **Enable** / **Minimum Authentication** | `homepageWeatherAndAirEnabled` / `homepageWeatherAndAirAuth` | |
-| Connection › **Latitude** / **Longitude** | `homepageWeatherAndAirLatitude` / `homepageWeatherAndAirLongitude` | |
-| (no field) | `breezometerToken` | The BreezoMeter API key |
+| Connection › **Find a Place** | (no key) | Searches Open-Meteo for a city or postcode, and fills the three fields below |
+| Connection › **Latitude** / **Longitude** | `homepageWeatherAndAirLatitude` / `homepageWeatherAndAirLongitude` | Numbers, with a minus sign where needed (for example `52.52` and `13.41`) |
+| Connection › **Place Name** | `homepageWeatherAndAirPlace` | Shown on the card |
 | Options › **Title** / **Toggle Title** | `homepageWeatherAndAirWeatherHeader` / `homepageWeatherAndAirWeatherHeaderToggle` | |
 | Options › **Enable Weather** / **Enable Air Quality** / **Enable Pollen** | `homepageWeatherAndAirWeatherEnabled` / `homepageWeatherAndAirAirQualityEnabled` / `homepageWeatherAndAirPollenEnabled` | |
-| Options › **Unit of Measurement** | `homepageWeatherAndAirUnits` | **Imperial** (`imperial`) or **Metric** (`metric`) |
+| Options › **Unit of Measurement** | `homepageWeatherAndAirUnits` | **Imperial** (`imperial`: °F, mph) or **Metric** (`metric`: °C, km/h) |
+| Options › **Air Quality Index** | `homepageWeatherAndAirAqiScale` | **US AQI** (`us`, the default) or **European AQI** (`european`) |
 | Options › **Refresh Seconds** | `homepageWeatherAndAirRefresh` | |
 | Homepage Order | `homepageOrderWeatherAndAir` | |
 
 **Good to know:**
 
-- The form has no field for the API key. An import from PHP brings the key your PHP install used; otherwise set it with the API, as in [Settings without a form field](#-settings-without-a-form-field). PHP Organizr ships a key of its author; this version ships none (D-12).
-- A kind of data the API refuses isn't shown. If the API returns nothing at all, the item says so.
-- PHP Organizr can look up a city's coordinates, with its author's key at a map service and no place for your own key. So this version has no such lookup: enter the two numbers yourself.
+- Pollen data is only available in Europe. Elsewhere the card shows no Pollen part, and `organizr check` marks pollen as skipped. Out of season the card says "No pollen in the air now".
+- Organizr keeps each answer of Open-Meteo for 10 minutes, so a short **Refresh Seconds** doesn't ask Open-Meteo more often. Open-Meteo is free for non-commercial use, up to about 10,000 requests a day.
+- A kind of data that Open-Meteo refuses isn't shown. If it returns nothing at all, the item says so.
+- The old `breezometerToken` setting is no longer used. BreezoMeter shut its API down in 2024. An import from PHP still brings the key over, but nothing reads it (D-202).
 
 ## 🧰 Other items
 
@@ -1392,6 +1399,6 @@ PHP Organizr has three more routes that help its pages. This version has them fo
 |---|---|---|
 | `GET /api/v2/homepage/youtube/{title}` | Searches YouTube for a title's trailer, with the key in `youtubeAPI` ([Misc](#-misc-youtube)). | Everyone |
 | `POST /api/v2/homepage/scrape` | Fetches the page at the address `url` in the body. | Admin or Co-Admin |
-| `POST /api/v2/homepage/weather/coordinates` | Looks up a place's latitude and longitude. It finds nothing here. | Admin or Co-Admin |
+| `POST /api/v2/homepage/weather/coordinates` | Searches Open-Meteo for a place, with `query`, and lists the matches with their latitude and longitude. | Admin or Co-Admin |
 
 The page fetch only takes public internet addresses: no address of the server itself or of a private network, no redirects, and at most 2 MB per page. In PHP Organizr, anyone can use that route without logging in.

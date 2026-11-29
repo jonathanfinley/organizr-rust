@@ -41,9 +41,12 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The Netdata item has a new look: rings and gauges with the value and the unit inside, a gauge with flat ends, 11 ticks and the limits under it, and the charts in one centered row. The new classes for custom CSS are in [Custom CSS](docs/custom-css.md).
 - The Netdata item has a **Token** setting, `netdataToken`, for a Netdata that asks for one. It goes only to the address of the item (D-201).
 - A custom Netdata chart that names another install in `netdata` gets only its own `token` key, never the token of the item (D-201).
+- The Weather and air homepage item gets its data from Open-Meteo, which needs no API key. It shows the weather now, the next 8 hours and 5 days from today with weather icons, the US or European air quality index with PM2.5, PM10, ozone and NO₂, and the pollen in Europe. A new **Air Quality Index** setting picks the index (D-202).
+- **Find a Place** in the Weather-Air settings searches for a city or postcode and fills **Latitude**, **Longitude** and the new **Place Name**, which the card shows (D-202).
 
 ### Fixed
 
+- The Weather and air item works again. BreezoMeter, which it asked, shut its API down in 2024 (D-202).
 - The menu shows the response time of a tab's ping only when Show Ping Time (Tab Editor › Tab Options › Ping and sounds) is on and the user has the level of Minimum Authentication for Time Display, as in PHP Organizr. Before, it showed the time to everyone the ping was shown to, whatever these settings said.
 - The jobs of a schedule start once per minute. The server could wake a few milliseconds before the minute and start the jobs of the minute before a second time; a job that still ran then logged "the job still runs; this start is left out".
 - The settings of a plugin open in a wide window, as in PHP Organizr: ten of the twelve columns of a wide screen. The table of the HealthChecks services fits in it without scrolling to the side.
