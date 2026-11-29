@@ -11,7 +11,7 @@ use organizr_integrations::http::Outbound;
 use organizr_integrations::overseerr::Install as Overseerr;
 use organizr_integrations::plex_server::Server as PlexServer;
 use organizr_integrations::tautulli::Install as Tautulli;
-use organizr_integrations::weather::{self, Part, Place};
+use organizr_integrations::weather::{self, Cache, OpenMeteo, Place};
 use organizr_integrations::{health_checks, uptime_kuma};
 use organizr_settings::Settings;
 use serde_json::Value;
@@ -204,42 +204,35 @@ async fn ask_monitors(settings: &Settings, http: &Outbound, lines: &mut Vec<Line
     }
 }
 
-async fn ask_weather(settings: &Settings, http: &Outbound, api: &str, lines: &mut Vec<Line>) {
+async fn ask_weather(settings: &Settings, http: &Outbound, api: &OpenMeteo, lines: &mut Vec<Line>) {
     if settings.homepage_weather_and_air_latitude.is_empty() {
         return;
     }
     let place = Place {
-        api,
         latitude: &settings.homepage_weather_and_air_latitude,
         longitude: &settings.homepage_weather_and_air_longitude,
         units: &settings.homepage_weather_and_air_units,
-        key: &settings.breezometer_token,
         timeout: Some(TIME_LIMIT),
     };
-    for (part, name, is_on) in [
-        (
-            Part::Weather,
-            "the weather",
-            settings.homepage_weather_and_air_weather_enabled,
-        ),
-        (
-            Part::Air,
-            "the air quality",
-            settings.homepage_weather_and_air_air_quality_enabled,
-        ),
-        (
-            Part::Pollen,
-            "the pollen",
-            settings.homepage_weather_and_air_pollen_enabled,
-        ),
+    let cache = Cache::default();
+    let weather = settings.homepage_weather_and_air_weather_enabled;
+    let air = settings.homepage_weather_and_air_air_quality_enabled;
+    let pollen = settings.homepage_weather_and_air_pollen_enabled;
+    for (name, is_on) in [
+        ("the weather", weather),
+        ("the air quality", air),
+        ("the pollen", pollen),
     ] {
         if !is_on {
             continue;
         }
-        let outcome = match weather::part(http, place, part).await {
-            Ok(Value::Bool(false)) => {
-                failed("the service refused the request; look at the API key")
-            }
+        let answer = match name {
+            "the weather" => weather::forecast(http, api, &cache, place).await,
+            "the air quality" => weather::air(http, api, &cache, place).await,
+            _ => weather::pollen(http, api, &cache, place).await,
+        };
+        let outcome = match answer {
+            Ok(Value::Bool(false)) => failed("the service refused the request"),
             Ok(_) => Outcome::Passed,
             Err(error) => failed(error),
         };
@@ -313,8 +306,8 @@ async fn ask_plex_and_friends(settings: &Settings, http: &Outbound, lines: &mut 
 }
 
 /// Asks each application of the homepage that the settings have an address for.
-/// `weather_api` is the address of the weather API, or of a stand-in for a test.
-pub async fn ask(settings: &Settings, http: &Outbound, weather_api: &str) -> Vec<Line> {
+/// `weather_api` holds the addresses of the weather API, or of a stand-in for a test.
+pub async fn ask(settings: &Settings, http: &Outbound, weather_api: &OpenMeteo) -> Vec<Line> {
     let mut lines = Vec::new();
     ask_plex_and_friends(settings, http, &mut lines).await;
     ask_arr(settings, http, &mut lines).await;
@@ -327,15 +320,27 @@ pub async fn ask(settings: &Settings, http: &Outbound, weather_api: &str) -> Vec
 #[cfg(test)]
 mod tests {
     use organizr_integrations::http::Outbound;
+    use organizr_integrations::weather::OpenMeteo;
     use organizr_testkit::homepage_services::{
         self, ARR_KEY, HEALTH_KEYS, KUMA_KEY, OVERSEERR_KEY, PLEX_SERVER_TOKEN, QBITTORRENT_LOGIN,
-        SABNZBD_KEY, TAUTULLI_KEY, WEATHER_KEY,
+        SABNZBD_KEY, TAUTULLI_KEY,
     };
     use organizr_testkit::installed_settings;
+    use organizr_testkit::services::StandIn;
     use serde_json::{Value, json};
 
     use super::{ask, today};
     use crate::check::Outcome;
+
+    /// The addresses of the three services, at a stand-in.
+    fn stand_in(service: &StandIn) -> OpenMeteo {
+        let base = service.url();
+        OpenMeteo {
+            forecast: format!("{base}/v1/forecast").into(),
+            air: format!("{base}/v1/air-quality").into(),
+            geocoding: format!("{base}/v1/search").into(),
+        }
+    }
 
     #[test]
     fn today_is_a_date() {
@@ -361,7 +366,12 @@ mod tests {
     #[tokio::test]
     async fn install_without_addresses_has_no_lines() {
         let http = Outbound::new().expect("the client can be made");
-        let lines = ask(&installed_settings(&[]), &http, "http://127.0.0.1:1").await;
+        let lines = ask(
+            &installed_settings(&[]),
+            &http,
+            &OpenMeteo::single("http://127.0.0.1:1"),
+        )
+        .await;
         assert_eq!(lines, []);
     }
 
@@ -383,7 +393,7 @@ mod tests {
             homepage_services::healthchecks().await,
             homepage_services::uptime_kuma().await,
         );
-        let weather = homepage_services::breezometer().await;
+        let weather = homepage_services::open_meteo().await;
         let settings: Vec<(&str, Value)> = vec![
             ("plexURL", json!(plex.url())),
             ("plexToken", json!(PLEX_SERVER_TOKEN)),
@@ -417,11 +427,10 @@ mod tests {
             ("homepageWeatherAndAirLongitude", json!("13.4")),
             ("homepageWeatherAndAirWeatherEnabled", json!(true)),
             ("homepageWeatherAndAirPollenEnabled", json!(true)),
-            ("breezometerToken", json!(WEATHER_KEY)),
         ];
         let http = Outbound::new().expect("the client can be made");
 
-        let lines = ask(&installed_settings(&settings), &http, &weather.url()).await;
+        let lines = ask(&installed_settings(&settings), &http, &stand_in(&weather)).await;
 
         let report: Vec<String> = lines
             .iter()
@@ -463,7 +472,6 @@ mod tests {
             ARR_KEY,
             SABNZBD_KEY,
             TAUTULLI_KEY,
-            WEATHER_KEY,
             PLEX_SERVER_TOKEN,
             "127.0.0.1",
         ] {
@@ -479,7 +487,7 @@ mod tests {
             homepage_services::uptime_kuma().await,
         );
         let tautulli = homepage_services::tautulli_statistics().await;
-        let weather = homepage_services::breezometer().await;
+        let weather = homepage_services::open_meteo().await;
         let settings: Vec<(&str, Value)> = vec![
             ("plexURL", json!("/plex")),
             ("plexToken", json!(PLEX_SERVER_TOKEN)),
@@ -493,14 +501,14 @@ mod tests {
             ("qBittorrentApiVersion", json!("2")),
             ("uptimeKumaURL", json!(kuma.url())),
             ("uptimeKumaToken", json!("a-wrong-key")),
-            ("homepageWeatherAndAirLatitude", json!("52.52")),
+            // The stand-in refuses the latitude 0.
+            ("homepageWeatherAndAirLatitude", json!("0")),
             ("homepageWeatherAndAirLongitude", json!("13.4")),
             ("homepageWeatherAndAirAirQualityEnabled", json!(true)),
-            ("breezometerToken", json!("a-wrong-key")),
         ];
         let http = Outbound::new().expect("the client can be made");
 
-        let lines = ask(&installed_settings(&settings), &http, &weather.url()).await;
+        let lines = ask(&installed_settings(&settings), &http, &stand_in(&weather)).await;
 
         assert_eq!(lines.len(), 6, "{lines:?}");
         assert!(
@@ -533,7 +541,12 @@ mod tests {
             .collect();
         let http = Outbound::new().expect("the client can be made");
 
-        let lines = ask(&installed_settings(&settings), &http, "http://127.0.0.1:1").await;
+        let lines = ask(
+            &installed_settings(&settings),
+            &http,
+            &OpenMeteo::single("http://127.0.0.1:1"),
+        )
+        .await;
 
         assert!(!lines.is_empty(), "the settings name no application");
         for line in &lines {

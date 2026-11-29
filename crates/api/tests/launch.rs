@@ -511,6 +511,17 @@ async fn setting_names_more_local_networks() {
     .await;
 }
 
+/// An installed app that trusts the proxy at 192.168.1.20.
+fn app_trusting_a_proxy(database: &Database) -> Router {
+    let mut settings = Settings::defaults();
+    settings
+        .set("organizrAPI", &json!(seed::API_KEY))
+        .expect("the API key is a valid setting");
+    let state = state_with(database, settings)
+        .with_trusted_proxies("192.168.1.20".parse().expect("the list is valid"));
+    organizr_api::router(state).expect("the route table is valid")
+}
+
 #[tokio::test]
 async fn caller_behind_a_proxy_that_is_not_trusted_is_not_local() {
     on_each_engine(async |database| {
@@ -533,13 +544,7 @@ async fn caller_behind_a_proxy_that_is_not_trusted_is_not_local() {
         assert_eq!(tab_named(&answer, "Plex")["access_url"], json!(public));
 
         // With the proxy trusted, the address that it reports counts.
-        let mut settings = Settings::defaults();
-        settings
-            .set("organizrAPI", &json!(seed::API_KEY))
-            .expect("the API key is a valid setting");
-        let state = state_with(database, settings)
-            .with_trusted_proxies("192.168.1.20".parse().expect("the list is valid"));
-        let app = organizr_api::router(state).expect("the route table is valid");
+        let app = app_trusting_a_proxy(database);
         let answer = launch_from(&app, AT_HOME, &forwarded).await;
         assert_eq!(tab_named(&answer, "Plex")["access_url"], json!(local));
         let from_outside = [("x-forwarded-for", "203.0.113.7")];

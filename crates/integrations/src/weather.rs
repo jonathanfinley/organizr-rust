@@ -454,7 +454,7 @@ mod tests {
         let places = read_places(&body);
         assert_eq!(places[0]["label"], "Berlin, Germany");
         assert_eq!(places[0]["latitude"], 52.5);
-        assert!(read_places(&json!({})).is_empty());
+        assert_eq!(read_places(&json!({})), Vec::<Value>::new());
     }
 
     #[test]

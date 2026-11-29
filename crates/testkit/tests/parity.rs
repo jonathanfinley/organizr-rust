@@ -778,6 +778,13 @@ async fn config_routes_answer_like_php() {
             replay = replay.deviation_adds_in_order("D-128", all, data, key, value);
         }
         replay = netdata_settings(replay, all, data);
+        // The place name and the AQI scale of the weather item on Open-Meteo (D-202).
+        for (key, value) in [
+            ("homepageWeatherAndAirAqiScale", json!("us")),
+            ("homepageWeatherAndAirPlace", json!("")),
+        ] {
+            replay = replay.deviation_adds_in_order("D-202", all, data, key, value);
+        }
         // Each custom HTML item has a switch that PHP does not have.
         for number in 1..=8 {
             replay = replay.deviation_adds_in_order(

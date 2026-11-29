@@ -35,7 +35,7 @@ use crate::handlers::oidc::UsedLogins;
 use crate::picture_cache::PictureCache;
 use crate::ping::{Latency, PingTarget, Prober};
 use crate::update_check::UpdateStatus;
-use organizr_integrations::weather::BREEZOMETER;
+use organizr_integrations::weather::{Cache, OpenMeteo};
 
 /// The shared state of the application.
 #[derive(Debug, Clone)]
@@ -80,8 +80,10 @@ pub struct AppState {
     plex_tv: Arc<str>,
     /// The address of the API of Emby Connect.
     emby_connect: Arc<str>,
-    /// The address of the weather API.
-    breezometer: Arc<str>,
+    /// The addresses of the weather API.
+    open_meteo: Arc<OpenMeteo>,
+    /// The good answers of the weather API of the last ten minutes.
+    weather_cache: Arc<Cache>,
     /// The addresses of the API and of the pages of Trakt.
     trakt: Arc<(String, String)>,
     /// The address of the API of Stripe.
@@ -182,7 +184,8 @@ impl AppState {
                 .ok(),
             plex_tv: Arc::from(PLEX_TV),
             emby_connect: Arc::from(EMBY_CONNECT),
-            breezometer: Arc::from(BREEZOMETER),
+            open_meteo: Arc::new(OpenMeteo::default()),
+            weather_cache: Arc::default(),
             trakt: Arc::new((TRAKT_API.to_owned(), TRAKT_SITE.to_owned())),
             stripe: Arc::from(STRIPE_API),
             youtube: Arc::from(YOUTUBE_API),
@@ -537,16 +540,25 @@ impl AppState {
     }
 
     /// The same state, with another address for the weather API. A test puts a
-    /// stand-in there.
+    /// stand-in there, which serves the paths of the three services of Open-Meteo.
     #[must_use]
-    pub fn with_breezometer(mut self, address: &str) -> Self {
-        self.breezometer = Arc::from(address);
+    pub fn with_open_meteo(mut self, base: &str) -> Self {
+        self.open_meteo = Arc::new(OpenMeteo {
+            forecast: format!("{base}/v1/forecast").into(),
+            air: format!("{base}/v1/air-quality").into(),
+            geocoding: format!("{base}/v1/search").into(),
+        });
         self
     }
 
-    /// The address of the weather API.
-    pub fn breezometer(&self) -> &str {
-        &self.breezometer
+    /// The addresses of the weather API.
+    pub fn open_meteo(&self) -> &OpenMeteo {
+        &self.open_meteo
+    }
+
+    /// The good answers of the weather API of the last ten minutes.
+    pub fn weather_cache(&self) -> &Cache {
+        &self.weather_cache
     }
 
     /// The same state, with other addresses for the API and for the pages of Trakt. A

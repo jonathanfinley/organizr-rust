@@ -4,7 +4,7 @@ use axum::Extension;
 use axum::extract::State;
 use axum::http::StatusCode;
 use organizr_integrations::http::time_limit;
-use organizr_integrations::weather::{self, Part, Place};
+use organizr_integrations::weather::{self, Place};
 use serde_json::{Value, json};
 
 use super::{Permissions, no_requests};
@@ -25,8 +25,9 @@ pub fn permissions() -> Permissions {
     }
 }
 
-/// `GET /homepage/weather/data`: the kinds of data that are switched on, each as the
-/// API of BreezoMeter gives it, or `false`.
+/// `GET /homepage/weather/data`: the place, the scale of the air quality index and the
+/// kinds of data that are switched on, each as Open-Meteo gives it, or `false`. The air
+/// and the pollen are two requests.
 pub async fn data(
     State(state): State<AppState>,
     Extension(caller): Extension<Caller>,
@@ -35,39 +36,46 @@ pub async fn data(
     permissions().check(&settings, &caller)?;
     let http = state.outbound().ok_or_else(no_requests)?;
     let place = Place {
-        api: state.breezometer(),
         latitude: &settings.homepage_weather_and_air_latitude,
         longitude: &settings.homepage_weather_and_air_longitude,
         units: &settings.homepage_weather_and_air_units,
-        key: &settings.breezometer_token,
         timeout: time_limit(&settings.homepage_weather_and_air_refresh.to_string()),
     };
+    let (api, cache) = (state.open_meteo(), state.weather_cache());
+    let failed = |error: weather::WeatherError| {
+        tracing::warn!(%error, "the weather could not be loaded");
+        Refusal::Request(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
+    };
 
-    let mut content = [Value::Bool(false), Value::Bool(false), Value::Bool(false)];
-    let wanted = [
-        (
-            Part::Weather,
-            settings.homepage_weather_and_air_weather_enabled,
-        ),
-        (
-            Part::Air,
-            settings.homepage_weather_and_air_air_quality_enabled,
-        ),
-        (
-            Part::Pollen,
-            settings.homepage_weather_and_air_pollen_enabled,
-        ),
-    ];
-    for (slot, (part, is_on)) in content.iter_mut().zip(wanted) {
-        if is_on {
-            *slot = weather::part(http, place, part).await.map_err(|error| {
-                tracing::warn!(%error, "the weather could not be loaded");
-                Refusal::Request(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
-            })?;
-        }
-    }
-    let [weather, air, pollen] = content;
+    let off = Value::Bool(false);
+    let weather = if settings.homepage_weather_and_air_weather_enabled {
+        weather::forecast(http, api, cache, place)
+            .await
+            .map_err(failed)?
+    } else {
+        off.clone()
+    };
+    let air = if settings.homepage_weather_and_air_air_quality_enabled {
+        weather::air(http, api, cache, place)
+            .await
+            .map_err(failed)?
+    } else {
+        off.clone()
+    };
+    let pollen = if settings.homepage_weather_and_air_pollen_enabled {
+        weather::pollen(http, api, cache, place)
+            .await
+            .map_err(failed)?
+    } else {
+        off
+    };
     Ok(Envelope::success(json!({
-        "content": { "weather": weather, "air": air, "pollen": pollen },
+        "content": {
+            "place": settings.homepage_weather_and_air_place,
+            "aqiScale": settings.homepage_weather_and_air_aqi_scale,
+            "weather": weather,
+            "air": air,
+            "pollen": pollen,
+        },
     })))
 }

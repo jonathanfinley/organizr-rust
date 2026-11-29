@@ -515,6 +515,8 @@ settings! {
     homepage_weather_and_air_latitude: Text = "homepageWeatherAndAirLatitude", String::new();
     homepage_weather_and_air_longitude: Text = "homepageWeatherAndAirLongitude", String::new();
     homepage_weather_and_air_units: Text = "homepageWeatherAndAirUnits", "imperial".to_owned();
+    homepage_weather_and_air_place: Text = "homepageWeatherAndAirPlace", String::new();
+    homepage_weather_and_air_aqi_scale: Text = "homepageWeatherAndAirAqiScale", "us".to_owned();
     homepage_weather_and_air_pollen_enabled: Flag = "homepageWeatherAndAirPollenEnabled", false;
     homepage_weather_and_air_air_quality_enabled: Flag = "homepageWeatherAndAirAirQualityEnabled", false;
     homepage_weather_and_air_weather_enabled: Flag = "homepageWeatherAndAirWeatherEnabled", false;
@@ -1288,8 +1290,9 @@ mod tests {
     /// The settings of this application that PHP Organizr does not have, each with its
     /// default: those of the Plex Libraries plugin (D-121), the look settings of the
     /// Admin (D-125), those of the Netronome item (D-128), the allowed hosts and the
-    /// trusted proxies (D-155), the notice of an import (D-158), and the token and the
-    /// chart settings of the Netdata item on its v3 API.
+    /// trusted proxies (D-155), the notice of an import (D-158), the token and the
+    /// chart settings of the Netdata item on its v3 API, and the place name and the AQI
+    /// scale of the weather item on Open-Meteo (D-202).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1312,6 +1315,8 @@ mod tests {
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),
             ("netdataToken", json!("")),
+            ("homepageWeatherAndAirPlace", json!("")),
+            ("homepageWeatherAndAirAqiScale", json!("us")),
         ];
         for chart in 1..=7 {
             for name in [

@@ -612,105 +612,123 @@ pub async fn pihole() -> StandIn {
     StandIn::start(Router::new().fallback(pihole_api)).await
 }
 
-/// The API key of the BreezoMeter stand-in.
-pub const WEATHER_KEY: &str = "made-up-weather-key";
+/// The answer of Open-Meteo to a latitude that is out of range.
+fn open_meteo_refusal() -> Response {
+    (
+        StatusCode::BAD_REQUEST,
+        axum::Json(json!({"error": true, "reason": "Latitude must be in range of -90 to 90°."})),
+    )
+        .into_response()
+}
 
-/// The answer of the BreezoMeter stand-in: the given data for the right key, and else
-/// the error that the API names in its answer.
-fn for_weather_key(query: Option<&str>, data: &Value) -> Response {
-    if query_field(query, "key") == Some(WEATHER_KEY) {
-        axum::Json(json!({"metadata": null, "data": data, "error": null})).into_response()
-    } else {
-        (
-            StatusCode::FORBIDDEN,
-            axum::Json(json!({
-                "metadata": null,
-                "data": null,
-                "error": {"code": "invalid_api_key", "title": "Invalid API key"},
-            })),
-        )
-            .into_response()
+/// Whether the request is for the latitude 0, however it is written. The stand-in
+/// refuses it, and the settings treat the text `0` as empty, so a test writes `0.0`.
+fn is_zero_latitude(query: Option<&str>) -> bool {
+    query_field(query, "latitude").is_some_and(|text| text.parse::<f64>() == Ok(0.0))
+}
+
+async fn open_meteo_forecast(RawQuery(query): RawQuery) -> Response {
+    if is_zero_latitude(query.as_deref()) {
+        return open_meteo_refusal();
     }
+    axum::Json(json!({
+        "current_units": {"temperature_2m": "°C", "wind_speed_10m": "km/h"},
+        "current": {
+            "time": "2020-01-05T12:00",
+            "temperature_2m": 7.5,
+            "apparent_temperature": 6.1,
+            "relative_humidity_2m": 61,
+            "weather_code": 2,
+            "wind_speed_10m": 12.5,
+            "is_day": 1,
+        },
+        "hourly": {
+            "time": ["2020-01-05T11:00", "2020-01-05T12:00", "2020-01-05T13:00", "2020-01-05T14:00"],
+            "temperature_2m": [7.0, 7.5, 8.0, 8.5],
+            "weather_code": [2, 2, 3, 61],
+            "precipitation_probability": [10, 20, 30, 70],
+            "is_day": [1, 1, 1, 1],
+        },
+        "daily": {
+            "time": ["2020-01-05", "2020-01-06"],
+            "temperature_2m_max": [9.0, 10.0],
+            "temperature_2m_min": [2.0, 3.0],
+            "weather_code": [2, 61],
+            "precipitation_probability_max": [30, 70],
+        },
+    }))
+    .into_response()
 }
 
-async fn weather_forecast(RawQuery(query): RawQuery) -> Response {
-    let hour = |time: &str, text: &str, degrees: f64| {
+async fn open_meteo_air(RawQuery(query): RawQuery) -> Response {
+    let query = query.as_deref();
+    let latitude = query_field(query, "latitude");
+    if is_zero_latitude(query) {
+        return open_meteo_refusal();
+    }
+    let asks_pollen =
+        query_field(query, "current").is_some_and(|fields| fields.contains("grass_pollen"));
+    let current = if !asks_pollen {
         json!({
-            "datetime": time,
-            "is_day_time": true,
-            "icon_code": 2,
-            "weather_text": text,
-            "temperature": {"value": degrees, "units": "C"},
-            "feels_like_temperature": {"value": degrees - 1.0, "units": "C"},
-            "relative_humidity": 61,
-            "precipitation": {
-                "precipitation_probability": 20,
-                "total_precipitation": {"value": 0.0, "units": "mm"},
-            },
-            "wind": {"speed": {"value": 12.5, "units": "km/h"}, "direction": 270},
+            "time": "2020-01-05T12:00",
+            "us_aqi": 67,
+            "european_aqi": 41,
+            "pm2_5": 12.3,
+            "pm10": 20.1,
+            "ozone": 55.0,
+            "nitrogen_dioxide": 14.0,
+        })
+    } else if latitude == Some("40.7") {
+        // Open-Meteo has no pollen data outside Europe.
+        json!({
+            "time": "2020-01-05T12:00",
+            "alder_pollen": null,
+            "birch_pollen": null,
+            "grass_pollen": null,
+            "mugwort_pollen": null,
+            "olive_pollen": null,
+            "ragweed_pollen": null,
+        })
+    } else {
+        json!({
+            "time": "2020-01-05T12:00",
+            "alder_pollen": 0.0,
+            "birch_pollen": 3.0,
+            "grass_pollen": 12.0,
+            "mugwort_pollen": 1.0,
+            "olive_pollen": 0.0,
+            "ragweed_pollen": 0.0,
         })
     };
-    for_weather_key(
-        query.as_deref(),
-        &json!([
-            hour("2020-01-05T12:00:00Z", "Partly cloudy", 7.5),
-            hour("2020-01-05T13:00:00Z", "Cloudy", 8.0),
-        ]),
-    )
+    axum::Json(json!({"current": current})).into_response()
 }
 
-async fn weather_air(RawQuery(query): RawQuery) -> Response {
-    for_weather_key(
-        query.as_deref(),
-        &json!({
-            "datetime": "2020-01-05T12:00:00Z",
-            "data_available": true,
-            "indexes": {"baqi": {
-                "display_name": "BreezoMeter AQI",
-                "aqi": 67,
-                "aqi_display": "67",
-                "color": "#84CF33",
-                "category": "Good air quality",
-                "dominant_pollutant": "pm25",
-            }},
-            "health_recommendations": {
-                "general_population": "With this level of air quality, you have no limitations.",
-            },
-        }),
-    )
+async fn open_meteo_search(RawQuery(query): RawQuery) -> Response {
+    if query_field(query.as_deref(), "name") == Some("nowhere") {
+        return axum::Json(json!({"generationtime_ms": 0.5})).into_response();
+    }
+    axum::Json(json!({"results": [{
+        "name": "Berlin",
+        "admin1": "Berlin",
+        "country": "Germany",
+        "country_code": "DE",
+        "latitude": 52.52437,
+        "longitude": 13.41053,
+        "timezone": "Europe/Berlin",
+    }]}))
+    .into_response()
 }
 
-async fn weather_pollen(RawQuery(query): RawQuery) -> Response {
-    let kind = |name: &str, value: u8, category: &str| {
-        json!({
-            "display_name": name,
-            "in_season": true,
-            "data_available": true,
-            "index": {"value": value, "category": category, "color": "#FFD900"},
-        })
-    };
-    for_weather_key(
-        query.as_deref(),
-        &json!([{
-            "date": "2020-01-05",
-            "index_id": "bpi",
-            "index_display_name": "BreezoMeter Pollen Index",
-            "types": {
-                "grass": kind("Grass", 1, "Very Low"),
-                "tree": kind("Tree", 3, "Moderate"),
-                "weed": {"display_name": "Weed", "in_season": false, "data_available": false, "index": {"value": null, "category": null, "color": null}},
-            },
-        }]),
-    )
-}
-
-/// A stand-in for the API of BreezoMeter.
-pub async fn breezometer() -> StandIn {
+/// A stand-in for the three services of Open-Meteo, all at one address.
+///
+/// A request for the latitude 0 is refused, as Open-Meteo refuses a latitude that is out
+/// of range. The latitude 40.7 has no pollen. The search for `nowhere` finds nothing.
+pub async fn open_meteo() -> StandIn {
     StandIn::start(
         Router::new()
-            .route("/weather/v1/forecast/hourly", get(weather_forecast))
-            .route("/air-quality/v2/current-conditions", get(weather_air))
-            .route("/pollen/v2/forecast/daily", get(weather_pollen)),
+            .route("/v1/forecast", get(open_meteo_forecast))
+            .route("/v1/air-quality", get(open_meteo_air))
+            .route("/v1/search", get(open_meteo_search)),
     )
     .await
 }
