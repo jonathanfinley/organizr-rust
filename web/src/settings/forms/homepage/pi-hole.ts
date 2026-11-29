@@ -33,13 +33,14 @@ export const PI_HOLE: HomepageItemForm = {
             key: 'piholeURL',
             kind: 'tags',
             label: "Multiple URL's",
-            help: 'Please make sure to use local IP address and port at the end of the URL. You can add multiple Pi-holes by comma separating the URLs.',
+            help: 'Please make sure to use local IP address and port at the end of the URL. You can add multiple Pi-holes by comma separating the URLs. Pi-hole 6 answers on the port of its web interface (often 80, 8080 or 443), without /admin.',
             placeholder: 'http(s)://hostname:port/',
           },
           {
             key: 'piholeToken',
             kind: 'tags',
             label: "Multiple API Key/Token's",
+            help: 'The password of each Pi-hole, or an app password from Settings › Web interface / API. With two-factor login on, only an app password works.',
             hiddenValues: true,
           },
           {

@@ -1795,7 +1795,8 @@
      yellow, red, purple) under white text. On modern the card is a tile of the theme with
      the color as an edge, as the other cards. The color is an inline custom property, so
      custom CSS overrides `background`, `color` or `box-shadow` of the card directly. */
-  [data-layout='modern'] .org-adguard-card {
+  [data-layout='modern'] .org-adguard-card,
+  [data-layout='modern'] .org-pihole-card {
     border: 1px solid var(--color-base-300);
     border-radius: var(--radius-box);
     background: var(--color-base-100);

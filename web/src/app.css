@@ -3384,9 +3384,10 @@
   }
 
   /* Parts that are filled with the color of their state: the state of a Monitorr service,
-     the head of a UniFi card, a card of AdGuard Home (the color is `--org-state`). */
+     the head of a UniFi card, a card of AdGuard Home or Pi-hole (the color is `--org-state`). */
   .org-fill,
-  .org-adguard-card {
+  .org-adguard-card,
+  .org-pihole-card {
     background: var(--org-state);
   }
 
