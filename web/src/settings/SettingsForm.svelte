@@ -28,14 +28,16 @@
   // comes from `extra`, by the id of its part entry, and its values from `parts`, by the
   // same id.
   import type { Snippet } from 'svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
 
   import { api, apiUrl, failureText } from '../lib/api';
+  import { reducedMotion } from '../lib/motion';
   import { plexToken } from '../lib/plexLogin';
   import { randomKey } from '../lib/random';
   import { session } from '../lib/session.svelte';
   import { SECURE, siteList } from '../lib/settingsForm';
   import { ADMIN } from '../lib/types';
+  import { unsaved } from '../lib/unsaved.svelte';
   import FieldInput from './FieldInput.svelte';
   import { choicesOf, loadLists, withValue, type LoadedLists } from './lists';
   import type {
@@ -197,6 +199,75 @@
       : {},
   );
   const hasChanges = $derived(Object.keys(changed).length > 0);
+
+  // The reminder to save: Save wiggles when the first change makes it usable, keeps a
+  // ring while there are unsaved changes, and shakes hard when a try to leave the form is
+  // held back. The browser asks before it closes or reloads the page.
+  const formId = Symbol('settings form');
+  let panel = $state<HTMLElement>();
+  let saveButton = $state<HTMLButtonElement>();
+  let hadChanges = false;
+  let heldSeen = unsaved.held;
+
+  /** A small wiggle, for the first change. */
+  const WIGGLE: { transform: string }[] = [
+    { transform: 'rotate(0)' },
+    { transform: 'rotate(-6deg)' },
+    { transform: 'rotate(6deg)' },
+    { transform: 'rotate(-4deg)' },
+    { transform: 'rotate(3deg)' },
+    { transform: 'rotate(0)' },
+  ];
+  /** A big shake, for a try to leave that is held back. */
+  const SHAKE: { transform: string }[] = [
+    { transform: 'scale(1) rotate(0)' },
+    { transform: 'scale(1.3) rotate(-12deg)' },
+    { transform: 'scale(1.35) rotate(12deg)' },
+    { transform: 'scale(1.3) rotate(-10deg)' },
+    { transform: 'scale(1.3) rotate(10deg)' },
+    { transform: 'scale(1.25) rotate(-6deg)' },
+    { transform: 'scale(1.15) rotate(4deg)' },
+    { transform: 'scale(1) rotate(0)' },
+  ];
+
+  function move(keyframes: { transform: string }[], duration: number) {
+    if (saveButton && typeof saveButton.animate === 'function' && !reducedMotion()) {
+      saveButton.animate(keyframes, { duration, easing: 'ease-in-out' });
+    }
+  }
+
+  $effect(() => {
+    const pending = hasChanges;
+    const element = panel;
+    untrack(() => {
+      unsaved.mark(formId, element, pending);
+      if (pending && !hadChanges) {
+        move(WIGGLE, 500);
+      }
+    });
+    hadChanges = pending;
+  });
+
+  $effect(() => () => untrack(() => unsaved.mark(formId, undefined, false)));
+
+  $effect(() => {
+    const held = unsaved.held;
+    if (held !== heldSeen) {
+      heldSeen = held;
+      if (untrack(() => unsaved.isHeld(formId))) {
+        move(SHAKE, 1000);
+      }
+    }
+  });
+
+  $effect(() => {
+    if (!hasChanges) {
+      return;
+    }
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  });
 
   async function load() {
     let handed = false;
@@ -627,19 +698,26 @@
 {/snippet}
 
 {#if config}
-  <section class="org-panel" aria-labelledby="settings-form-title">
+  <section class="org-panel" aria-labelledby="settings-form-title" bind:this={panel}>
     <div class="org-panel-heading">
       <h2 id="settings-form-title">{page.title}</h2>
       <button
         type="button"
         class="btn btn-info btn-sm"
+        class:org-save-ready={hasChanges && !busy}
         disabled={!hasChanges || busy}
         onclick={save}
+        bind:this={saveButton}
       >
         {#if busy}<span class="loading loading-spinner loading-xs"></span>{/if}
         Save
       </button>
     </div>
+    {#if hasChanges && unsaved.isHeld(formId)}
+      <div role="status" class="alert alert-warning m-4">
+        <span>You have unsaved changes. Save them, or leave again to discard them.</span>
+      </div>
+    {/if}
     {#if error}
       <div role="alert" class="alert alert-error m-4"><span>{error}</span></div>
     {/if}

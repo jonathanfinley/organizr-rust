@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plexToken } from '../lib/plexLogin';
 import { session } from '../lib/session.svelte';
 import type { Launch, Tab } from '../lib/types';
+import { unsaved } from '../lib/unsaved.svelte';
 import { stubApi, type CannedAnswer, type SentRequest } from '../test-helpers';
 import { withValue } from './lists';
 import { GENERAL } from './forms/general';
@@ -202,6 +203,77 @@ describe('SettingsForm', () => {
       'placeholder',
       'A value is stored',
     );
+  });
+
+  it('wiggles Save once and rings it while there are unsaved changes', async () => {
+    const animate = vi.fn();
+    Element.prototype.animate = animate as unknown as Element['animate'];
+    try {
+      await show(PAGE);
+      const button = screen.getByRole('button', { name: 'Save' });
+      expect(button).not.toHaveClass('org-save-ready');
+      expect(animate).not.toHaveBeenCalled();
+
+      await section('Login');
+      await fireEvent.input(screen.getByLabelText('Max Login Attempts'), {
+        target: { value: '9' },
+      });
+      expect(button).toHaveClass('org-save-ready');
+      expect(animate).toHaveBeenCalledOnce();
+      expect(animate.mock.contexts[0]).toBe(button);
+
+      // A second change does not wiggle again.
+      await fireEvent.input(screen.getByLabelText('Max Login Attempts'), {
+        target: { value: '8' },
+      });
+      expect(animate).toHaveBeenCalledOnce();
+
+      // Undoing the change ends the ring.
+      await fireEvent.input(screen.getByLabelText('Max Login Attempts'), {
+        target: { value: '5' },
+      });
+      expect(button).not.toHaveClass('org-save-ready');
+    } finally {
+      delete (Element.prototype as Partial<Element>).animate;
+    }
+  });
+
+  it('shakes Save hard and says why when leaving with unsaved changes is held back', async () => {
+    const animate = vi.fn();
+    Element.prototype.animate = animate as unknown as Element['animate'];
+    try {
+      await show(PAGE);
+      await section('Login');
+      await fireEvent.input(screen.getByLabelText('Max Login Attempts'), {
+        target: { value: '9' },
+      });
+      const gentle = animate.mock.calls[0]?.[1] as KeyframeAnimationOptions;
+
+      expect(unsaved.mayLeave()).toBe(false);
+      const note = await screen.findByText(
+        'You have unsaved changes. Save them, or leave again to discard them.',
+      );
+      expect(note.closest('[role="status"]')).not.toBeNull();
+      expect(animate).toHaveBeenCalledTimes(2);
+      const shake = animate.mock.calls[1]?.[1] as KeyframeAnimationOptions;
+      expect(Number(shake.duration)).toBeGreaterThan(Number(gentle.duration));
+    } finally {
+      delete (Element.prototype as Partial<Element>).animate;
+      unsaved.mayLeave();
+    }
+  });
+
+  it('asks the browser to confirm closing the page while there are unsaved changes', async () => {
+    await show(PAGE);
+    const calm = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(calm);
+    expect(calm.defaultPrevented).toBe(false);
+
+    await section('Login');
+    await fireEvent.input(screen.getByLabelText('Max Login Attempts'), { target: { value: '9' } });
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
   });
 
   it('sends only the settings that changed, with one request, and loads again', async () => {

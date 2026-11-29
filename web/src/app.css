@@ -3943,3 +3943,10 @@
 .file-input-sm::file-selector-button {
   font-size: 12px;
 }
+
+/* Save while a settings form has unsaved changes: a ring that reminds to save. Outside the
+   layers too, because daisyUI gives every button its own outline color. */
+.org-save-ready {
+  outline: 2px solid var(--color-warning);
+  outline-offset: 3px;
+}

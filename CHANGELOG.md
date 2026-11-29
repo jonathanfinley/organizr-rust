@@ -22,6 +22,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - `organizr check` asks your services what a login and the homepage ask them, all at once. See [Checking your services](docs/checking-your-services.md).
 - `organizr restore` puts a backup back. See [Backups](docs/backups.md).
 - Plugins by other authors are WebAssembly extensions, run in a sandbox. See [Extensions](docs/extensions.md).
+- A settings page reminds you to save. **Save** wiggles at your first change and keeps a yellow ring until you save or undo it. The first try to leave the page, or to close a settings window, stays put: **Save** shakes hard and a note says that you have unsaved changes. The second try leaves without saving. Closing or reloading the browser tab asks first. With reduced motion turned on in your system, nothing moves.
 
 ### Changed
 

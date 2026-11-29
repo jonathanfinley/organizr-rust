@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { findTab, PAGES, parseRoute, router, tabHash } from './route.svelte';
+import { unsaved } from './unsaved.svelte';
 
 describe('parseRoute', () => {
   it('takes an address without a page for the start', () => {
@@ -97,5 +98,39 @@ describe('router', () => {
     window.location.hash = '#Plex';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(router.route).toEqual({ page: 'tab', name: 'Plex' });
+  });
+
+  it('stays once on a form with unsaved changes, and goes on the next try', () => {
+    router.go(PAGES.login);
+    const form = Symbol('form');
+    unsaved.mark(form, undefined, true);
+    try {
+      router.go('#Plex');
+      expect(router.route).toEqual({ page: 'login' });
+      expect(window.location.hash).toBe('#/login');
+
+      router.go('#Plex');
+      expect(router.route).toEqual({ page: 'tab', name: 'Plex' });
+    } finally {
+      unsaved.mark(form, undefined, false);
+    }
+  });
+
+  it('puts the address back when a link leaves a form with unsaved changes', () => {
+    router.go(PAGES.login);
+    const form = Symbol('form');
+    unsaved.mark(form, undefined, true);
+    try {
+      window.location.hash = '#Plex';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      expect(router.route).toEqual({ page: 'login' });
+      expect(window.location.hash).toBe('#/login');
+
+      window.location.hash = '#Plex';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      expect(router.route).toEqual({ page: 'tab', name: 'Plex' });
+    } finally {
+      unsaved.mark(form, undefined, false);
+    }
   });
 });

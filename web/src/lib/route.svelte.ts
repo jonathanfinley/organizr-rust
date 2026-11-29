@@ -3,6 +3,7 @@
 // bookmarks from there keep working. The pages of the interface itself start with `#/`.
 
 import type { MenuTab } from './types';
+import { unsaved } from './unsaved.svelte';
 
 /** The parts of the settings. */
 export type SettingsSection =
@@ -215,16 +216,35 @@ export function firstRoute(hash: string, search: string): Route {
 
 class Router {
   route = $state<Route>(firstRoute(window.location.hash, window.location.search));
+  /** The hash of the page that shows. */
+  #hash = window.location.hash;
 
   constructor() {
     window.addEventListener('hashchange', () => {
+      if (window.location.hash === this.#hash) {
+        return;
+      }
+      if (!unsaved.mayLeave()) {
+        // A form has unsaved changes: the address goes back, and the page stays.
+        const { pathname, search } = window.location;
+        history.replaceState(history.state, '', `${pathname}${search}${this.#hash}`);
+        return;
+      }
+      this.#hash = window.location.hash;
       this.route = parseRoute(window.location.hash);
     });
   }
 
-  /** Goes to a page: `hash` is the part of the address from the `#` on. */
+  /**
+   * Goes to a page: `hash` is the part of the address from the `#` on. A form with
+   * unsaved changes holds the first try back.
+   */
   go(hash: string): void {
+    if (!unsaved.mayLeave()) {
+      return;
+    }
     window.location.hash = hash;
+    this.#hash = window.location.hash;
     // The browser reports the change a moment later. The pages follow at once.
     this.route = parseRoute(hash);
   }
