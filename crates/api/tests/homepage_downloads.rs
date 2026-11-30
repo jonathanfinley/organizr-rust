@@ -303,10 +303,9 @@ async fn qbittorrent_api_key_lists_the_torrents_without_a_login() {
         let refused = call(&wrong, As::Admin, "GET", path, None).await;
         assert_eq!(refused.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert!(
-            refused
-                .message()
-                .as_str()
-                .is_some_and(|message| message.starts_with("qBittorrent refused the API key")),
+            refused.message().as_str().is_some_and(
+                |message| message.starts_with("qBittorrent refused the API key (status 403)")
+            ),
             "{}",
             refused.body
         );

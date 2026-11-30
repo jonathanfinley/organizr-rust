@@ -6,6 +6,7 @@
   import { api, failureText } from '../lib/api';
   import { valueTestBody, type ValueTest } from '../lib/settingsForm';
   import type { Choice, FormValue, SettingField } from './model';
+  import { REMOVED_SECRET } from './values';
 
   let {
     field,
@@ -41,7 +42,9 @@
   );
   /** What describes the field: its help, then the note of its list. */
   const hint = $derived([help, note].filter((part) => part !== undefined).join(' ') || undefined);
-  const text = $derived(Array.isArray(value) ? value.join(',') : String(value));
+  /** Whether the stored value of a secret is removed at the next save. */
+  const removed = $derived(value === REMOVED_SECRET);
+  const text = $derived(Array.isArray(value) ? value.join(',') : removed ? '' : String(value));
   const list = $derived(Array.isArray(value) ? value : []);
   /** The value of the color swatch, which wants `#rrggbb`. */
   const swatch = $derived.by(() => {
@@ -162,7 +165,11 @@
       class="org-form-control"
       type={revealed ? 'text' : 'password'}
       autocomplete="new-password"
-      placeholder={stored ? 'A value is stored' : field.placeholder}
+      placeholder={removed
+        ? 'Removed when you save'
+        : stored
+          ? 'A value is stored'
+          : field.placeholder}
       value={text}
       disabled={field.disabled}
       aria-describedby={hint}
@@ -186,6 +193,20 @@
     >
       <i class="oi-themify ti-eye" aria-hidden="true"></i>
     </button>
+    <!-- A stored secret can be removed; an empty field alone keeps it. The key of
+         Organizr itself has its own button to make a new one. -->
+    {#if stored && field.kind === 'secret' && !field.disabled}
+      <button
+        type="button"
+        class="org-input-addon"
+        aria-label={removed ? `Keep ${field.label}` : `Remove ${field.label}`}
+        title={removed ? 'Keep the stored value' : 'Remove the stored value'}
+        aria-pressed={removed}
+        onclick={() => onchange(removed ? '' : REMOVED_SECRET)}
+      >
+        <i class="oi-themify {removed ? 'ti-back-left' : 'ti-trash'}" aria-hidden="true"></i>
+      </button>
+    {/if}
   </div>
 {:else if field.kind === 'code' || field.kind === 'textbox'}
   <textarea

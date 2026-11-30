@@ -426,9 +426,9 @@ async fn qbittorrent_torrents(headers: HeaderMap) -> Response {
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "));
-    // qBittorrent answers a wrong key with 401, and a missing session with 403.
+    // qBittorrent 5.3 answers a wrong key, as a missing session, with 403.
     if bearer.is_some_and(|key| key != QBITTORRENT_API_KEY) {
-        return (StatusCode::UNAUTHORIZED, "Unauthorized").into_response();
+        return (StatusCode::FORBIDDEN, "Forbidden").into_response();
     }
     if bearer.is_none() && cookie != Some(QBITTORRENT_SESSION) {
         return (StatusCode::FORBIDDEN, "Forbidden").into_response();

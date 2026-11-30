@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SECURE } from '../lib/settingsForm';
 import type { ButtonEntry, FormPage, SettingField } from './model';
-import { changedSettings, initialValues, isShown, settingKeys } from './values';
+import { changedSettings, initialValues, isShown, REMOVED_SECRET, settingKeys } from './values';
 
 function field(key: string, kind: SettingField['kind'], extra: Partial<SettingField> = {}) {
   return { key, kind, label: key, ...extra } satisfies SettingField;
@@ -94,6 +94,12 @@ describe('changedSettings', () => {
   it('does not send a secret left empty, and sends one that was typed', () => {
     expect(changedSettings(p, { ...start, pw: 'old' }, { ...start, pw: '' })).toEqual({});
     expect(changedSettings(p, start, { ...start, pw: 'new' })).toEqual({ pw: 'new' });
+  });
+
+  it('sends the empty text for a stored secret that is removed', () => {
+    expect(changedSettings(p, { ...start, pw: '' }, { ...start, pw: REMOVED_SECRET })).toEqual({
+      pw: '',
+    });
   });
 
   it('keeps a stored list of secrets left without values, and sends the values typed', () => {

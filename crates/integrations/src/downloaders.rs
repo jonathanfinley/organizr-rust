@@ -31,11 +31,18 @@ pub enum DownloaderError {
         "qBittorrent has no API version 1 at this address: choose API version V2 in the qBittorrent settings"
     )]
     NoFirstApi,
-    /// qBittorrent refused its API key (D-212).
+    /// qBittorrent refused its API key with 403: the key is wrong, or the qBittorrent is
+    /// older than 5.2, which has no keys (D-212).
     #[error(
-        "qBittorrent refused the API key: copy it again from qBittorrent's Options › Web UI, or empty the field to log in with the user name and password"
+        "qBittorrent refused the API key (status 403). Keys work from qBittorrent 5.2 on: check its version, copy the key again from Tools › Options › Web UI, or empty the field to log in with the user name and password"
     )]
     KeyRefused,
+    /// qBittorrent refused the request with 401 before it read the key: its check of the
+    /// Host header, or of a request from another site (D-212).
+    #[error(
+        "qBittorrent refused the request before it read the API key (status 401): its Host header check. The port in the address must be the one qBittorrent listens on (in Docker, publish it on the same port, for example 8080:8080), and the host must be in Server domains; or switch off Enable Host header validation in Tools › Options › Web UI. The log of qBittorrent names the reason"
+    )]
+    HostRefused,
 }
 
 fn unreachable(error: reqwest::Error) -> DownloaderError {
@@ -321,9 +328,8 @@ async fn qbittorrent_with_key(
         .await
         .map_err(unreachable)?;
     match response.status() {
-        reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => {
-            return Err(DownloaderError::KeyRefused);
-        }
+        reqwest::StatusCode::FORBIDDEN => return Err(DownloaderError::KeyRefused),
+        reqwest::StatusCode::UNAUTHORIZED => return Err(DownloaderError::HostRefused),
         status if !status.is_success() => return Err(DownloaderError::Refused(status.as_u16())),
         _ => {}
     }

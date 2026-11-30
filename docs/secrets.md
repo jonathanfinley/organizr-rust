@@ -12,6 +12,8 @@ A **secret** is a value that opens something: the Organizr API key, the tokens a
 - **The key is not in the database.** Someone with a copy of the database but not the key can't read the secrets.
 - **Without the key, nobody can read them, not even you.** Organizr then starts without them, and you have to enter each one again.
 
+In the settings, a field with a stored secret stays empty and says "A value is stored": Organizr never sends a secret back to the page. Leaving the field empty keeps the stored value. To remove it, select the trash button next to the field (it then says "Removed when you save"), and select **Save**. Selecting the button again keeps the value after all.
+
 Everything else in the database is **not** encrypted: user names, tab addresses and the other settings are plain text. User passwords are stored as hashes (a value that can check a password but doesn't reveal it), so they don't need the key. A database copy without the key is therefore not "safe", it just doesn't show the secrets.
 
 ## 📍 Where the key is

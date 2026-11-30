@@ -305,6 +305,23 @@ describe('SettingsForm', () => {
     expect(await sentBody(sent)).toEqual({ ignoreTFALocal: true });
   });
 
+  it('a_stored_secret_can_be_removed_and_kept_again', async () => {
+    const { sent } = await show(PAGE, { 'PUT config': {} });
+
+    await section('Login');
+    const field = screen.getByLabelText('Registration Password');
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Registration Password' }));
+    expect(field).toHaveAttribute('placeholder', 'Removed when you save');
+    // A second press keeps the stored value again.
+    await fireEvent.click(screen.getByRole('button', { name: 'Keep Registration Password' }));
+    expect(field).toHaveAttribute('placeholder', 'A value is stored');
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Registration Password' }));
+    await save();
+
+    // The empty text is what the server stores for "nothing".
+    expect(await sentBody(sent)).toEqual({ registrationPassword: '' });
+  });
+
   it('a_stored_value_outside_the_choices_is_kept', async () => {
     const { sent } = await show(PAGE, {
       'GET config': { data: { ...CONFIG, authType: 'old-value' } },

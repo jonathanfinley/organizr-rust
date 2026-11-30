@@ -61,7 +61,8 @@ fn failed(error: &DownloaderError) -> Refusal {
         DownloaderError::Unreachable(_)
         | DownloaderError::Refused(_)
         | DownloaderError::NoFirstApi
-        | DownloaderError::KeyRefused => {
+        | DownloaderError::KeyRefused
+        | DownloaderError::HostRefused => {
             Refusal::Request(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
         }
         DownloaderError::NoSession => {

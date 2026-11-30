@@ -62,6 +62,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- A stored password, token or key can be removed in the settings: the new trash button next to the field removes it at the next **Save**. Before, an empty field always kept the stored value.
 - A Pi-hole address that ends in `/admin`, as Pi-hole 5 addresses did, works with Pi-hole 6. Before, the test said "Login failed" (D-203).
 - When Pi-hole refuses the connection, the error says that Pi-hole 6 serves its API on the port of its web interface (D-203).
 - With an app password, the Pi-hole item no longer stops with "Login failed" after a few minutes. Pi-hole doesn't let an app password remove old sessions, so each refresh left one open until all 16 were in use. Organizr now logs out after each refresh and each Test Connection (D-204).
