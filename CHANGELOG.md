@@ -86,6 +86,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Security
 
+- The library `curve25519-dalek`, which the OpenID Connect login uses, is at 5.1.0, for RUSTSEC-2026-0620. Organizr doesn't build the affected AVX-512 code, so no install was open to it.
 - A request body may pause for at most a minute, and Organizr keeps at most 4,096 connections open at once (fewer when the limit of open files is lower), so slow or idle clients can't hold the server (D-200).
 - Session cookies that another host of your cookie domain plants can no longer log a user out after every login: Organizr leaves the real cookie alone and also drops plants at `/api/v2/` (D-145).
 - Names that differ only by spaces, letter case or wide letters share one count of failed logins, and a login name with hidden characters is refused, so look-alike names can't get around the lock-out at LDAP, FTP, Emby or Jellyfin (D-199).
