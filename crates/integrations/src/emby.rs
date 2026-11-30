@@ -136,6 +136,20 @@ impl Server<'_> {
         Ok(Some(serde_json::from_str(&text).unwrap_or(Value::Null)))
     }
 
+    /// The path of a request for what `user` sees. Emby has it under `/Users/<user>`, as
+    /// PHP asks. Jellyfin 10.9 and later name the user in the query (`userId`), and keep
+    /// the paths under `/Users` only "for backwards compatibility", so a later Jellyfin
+    /// may drop them.
+    fn user_path<'a>(&self, user: &'a str, path: &str, query: &mut Vec<(&str, &'a str)>) -> String {
+        match self.kind {
+            Kind::Emby => format!("/Users/{user}{path}"),
+            Kind::Jellyfin => {
+                query.insert(0, ("userId", user));
+                path.to_owned()
+            }
+        }
+    }
+
     /// The sessions of the server, or nothing when the server refused the request.
     pub async fn sessions(&self, http: &Outbound) -> Result<Option<Value>, EmbyError> {
         self.json(http, "/Sessions", &[("Fields", FIELDS)]).await
@@ -167,8 +181,8 @@ impl Server<'_> {
         if self.kind == Kind::Emby {
             query.push(("IncludeItemTypes", NEW_TYPES));
         }
-        self.json(http, &format!("/Users/{user}/Items/Latest"), &query)
-            .await
+        let path = self.user_path(user, "/Items/Latest", &mut query);
+        self.json(http, &path, &query).await
     }
 
     /// One item as the user sees it, or nothing when the server refused the request.
@@ -183,14 +197,14 @@ impl Server<'_> {
             return Ok(None);
         }
         let limit = limit.to_string();
-        let query = [
+        let mut query = vec![
             ("EnableImages", "true"),
             ("Limit", limit.as_str()),
             ("IsPlayed", "false"),
             ("Fields", FIELDS),
         ];
-        self.json(http, &format!("/Users/{user}/Items/{item}"), &query)
-            .await
+        let path = self.user_path(user, &format!("/Items/{item}"), &mut query);
+        self.json(http, &path, &query).await
     }
 
     /// A picture of an item, at most as large as the given size and at most `limit`

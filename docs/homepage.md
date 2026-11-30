@@ -269,7 +269,8 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 **Good to know:**
 
 - You need the level of Emby/Jellyfin *and* the level of the item. Without the **User Information** level, the server doesn't send the names and addresses of players.
-- Organizr sends the API key in a header, so it's in no address and in no log.
+- Organizr sends the API key in a header, so it's in no address and in no log. For Jellyfin it's the `Authorization` header, which Jellyfin 12 needs.
+- Jellyfin 10.9 or later is needed for **Recently added** and the details of a poster: Organizr asks Jellyfin's `/Items/Latest` and `/Items/{id}` with the user in the query. Older routes under `/Users/{id}` are kept in Jellyfin 12 only "for backwards compatibility" (D-210).
 - **Recently added** lists items that one server user hasn't played: the user with your Organizr name (capital letters don't matter), or else an administrator of the server.
 - A poster opens its details. The link to the web interface comes from **Homepage Link URL**: Organizr puts the item's ID in place of `{id}` and the server's ID in place of `{serverId}`. Empty means no link.
 - Pictures are fetched and cached for a week, as for Plex. You need the Emby/Jellyfin level to load them.

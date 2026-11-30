@@ -1045,16 +1045,26 @@ fn media_server_api(
         )
             .into_response();
     }
-    let body = match path {
-        "/Sessions" => media_sessions(),
-        "/Users" => json!([
-            {"Id": "1", "Name": "Owner", "Policy": {"IsAdministrator": true}},
-            {"Id": "2", "Name": "Zed", "Policy": {"IsAdministrator": false}},
-        ]),
-        "/Users/1/Items/Latest" => media_latest("1"),
-        "/Users/2/Items/Latest" => media_latest("2"),
-        "/Users/1/Items/815" | "/Users/2/Items/815" => media_film(),
-        _ => return StatusCode::NOT_FOUND.into_response(),
+    // Jellyfin 10.9 and later name the user in the query; Emby in the path.
+    let user = uri
+        .query()
+        .unwrap_or_default()
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("userId="));
+    let body = match (path, user) {
+        ("/Items/Latest", Some(user @ ("1" | "2"))) => media_latest(user),
+        ("/Items/815", Some("1" | "2")) => media_film(),
+        _ => match path {
+            "/Sessions" => media_sessions(),
+            "/Users" => json!([
+                {"Id": "1", "Name": "Owner", "Policy": {"IsAdministrator": true}},
+                {"Id": "2", "Name": "Zed", "Policy": {"IsAdministrator": false}},
+            ]),
+            "/Users/1/Items/Latest" => media_latest("1"),
+            "/Users/2/Items/Latest" => media_latest("2"),
+            "/Users/1/Items/815" | "/Users/2/Items/815" => media_film(),
+            _ => return StatusCode::NOT_FOUND.into_response(),
+        },
     };
     axum::Json(body).into_response()
 }

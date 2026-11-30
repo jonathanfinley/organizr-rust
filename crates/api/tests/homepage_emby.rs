@@ -244,9 +244,16 @@ async fn recent_items_are_those_of_the_user(database: &Database, kind: Kind) {
         asked,
         [
             "/Users".to_owned(),
-            format!(
-                "/Users/1/Items/Latest?EnableImages=true&Limit=5&IsPlayed=false&{fields}{types}"
-            ),
+            if kind.path == "emby" {
+                format!(
+                    "/Users/1/Items/Latest?EnableImages=true&Limit=5&IsPlayed=false&{fields}{types}"
+                )
+            } else {
+                // Jellyfin 10.9 and later name the user in the query.
+                format!(
+                    "/Items/Latest?userId=1&EnableImages=true&Limit=5&IsPlayed=false&{fields}{types}"
+                )
+            },
         ]
     );
 
@@ -304,9 +311,14 @@ async fn details_give_one_item(database: &Database, kind: Kind) {
             }],
         })
     );
+    let query = "EnableImages=true&Limit=50&IsPlayed=false&Fields=Overview%2CPeople%2CGenres%2CCriticRating%2CStudios%2CTaglines";
     assert_eq!(
         server.seen()[1].path,
-        "/Users/1/Items/815?EnableImages=true&Limit=50&IsPlayed=false&Fields=Overview%2CPeople%2CGenres%2CCriticRating%2CStudios%2CTaglines"
+        if kind.path == "emby" {
+            format!("/Users/1/Items/815?{query}")
+        } else {
+            format!("/Items/815?userId=1&{query}")
+        }
     );
 
     // A key that is no id could name another path of the server.
