@@ -452,6 +452,13 @@ describe('the modern CSS', () => {
       'org-weather-icon-large',
       'org-weather-row',
       'org-weather-cell',
+      // The colors of the weather: mixed with the text color, so they read on both layouts.
+      // `org-weather-tone-<kind>` and `org-weather-pollen-<level>` are built from a variable.
+      'org-weather-wet',
+      'org-weather-high',
+      'org-weather-low',
+      'org-weather-tone',
+      'org-weather-pollen',
       'org-weather-aqi',
       // The parts of a queue that read the same on both layouts: the columns that a phone
       // leaves out, the name, the bar's cell, a tracker's note, and the gray picture.

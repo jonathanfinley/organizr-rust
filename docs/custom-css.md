@@ -185,6 +185,10 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-weather-cell` | Both | One hour or one day in such a row |
 | `.org-weather-icon-large` | Both | The big icon of the weather now |
 | `.org-weather-aqi-1` to `.org-weather-aqi-6` | Both | The badge of the air quality category, from Good (1) to Hazardous or Extremely Poor (6) |
+| `.org-weather-tone-sun`, `-moon`, `-cloud`, `-fog`, `-rain`, `-sleet`, `-snow`, `-storm` | Both | The color of a weather icon, by what it shows |
+| `.org-weather-wet` | Both | A chance of rain above 0 % in the next hours, in blue |
+| `.org-weather-high` / `.org-weather-low` | Both | The high (warm) and the low (cool) of a day |
+| `.org-weather-pollen-low`, `-moderate`, `-high` | Both | The pollen level, from green to red |
 | `.org-posters` | Both | A row of posters that scrolls sideways: recently added and playlists of Plex, Emby and Jellyfin, the requests of Overseerr and Ombi, and the most watched of JellyStat |
 | `.org-poster` | Both | One poster in such a row |
 | `.org-poster-picture` | Both | The picture of a poster of Plex, Emby, Jellyfin or JellyStat |

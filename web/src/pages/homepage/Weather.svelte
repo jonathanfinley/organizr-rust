@@ -106,6 +106,11 @@
     return String(Math.round(value * 10) / 10);
   }
 
+  /** Whether a chance of rain shows as more than 0 %. */
+  function isWet(value: Value): boolean {
+    return Math.round(value ?? 0) > 0;
+  }
+
   function percent(value: Value): string {
     return value === null || value === undefined ? '' : `${Math.round(value)} %`;
   }
@@ -143,7 +148,10 @@
       <section class="org-weather-tile" aria-label="Weather now">
         <h3 class="org-weather-heading">Now</h3>
         <p class="flex items-center gap-3">
-          <span class="oi-weathericon org-weather-icon-large {now.icon}" aria-hidden="true"></span>
+          <span
+            class="oi-weathericon org-weather-icon-large org-weather-tone-{now.tone} {now.icon}"
+            aria-hidden="true"
+          ></span>
           <span class="text-4xl font-bold whitespace-nowrap">
             {whole(weather.now.temperature, units.temperature)}
           </span>
@@ -204,7 +212,9 @@
                 <span class="opacity-70">{capitalize(kind.kind)}</span>
                 <span>
                   {#if kind.value !== null && kind.value !== undefined}
-                    {decimal(kind.value)} grains/m³ · {pollenLevel(kind.value)}
+                    {@const level = pollenLevel(kind.value)}
+                    {decimal(kind.value)} grains/m³ ·
+                    <span class="org-weather-pollen-{level.toLowerCase()}">{level}</span>
                   {/if}
                 </span>
               </li>
@@ -221,14 +231,21 @@
         <h3 class="org-weather-heading">Next hours</h3>
         <ul class="org-weather-row" aria-label="Next hours">
           {#each weather.hours as hour, index (index)}
+            {@const sky = describe(hour.code, hour.isDay)}
             <li class="org-weather-cell">
               <div class="text-sm opacity-70">{hour.time}</div>
               <span
-                class="oi-weathericon text-2xl {describe(hour.code, hour.isDay).icon}"
+                class="oi-weathericon text-2xl org-weather-tone-{sky.tone} {sky.icon}"
                 aria-hidden="true"
               ></span>
               <div class="font-semibold">{whole(hour.temperature, units.temperature)}</div>
-              <div class="text-sm opacity-70">{percent(hour.precipitation)}</div>
+              <div
+                class="text-sm"
+                class:org-weather-wet={isWet(hour.precipitation)}
+                class:opacity-70={!isWet(hour.precipitation)}
+              >
+                {percent(hour.precipitation)}
+              </div>
             </li>
           {/each}
         </ul>
@@ -237,14 +254,15 @@
         <h3 class="org-weather-heading">Days</h3>
         <ul class="org-weather-row" aria-label="Days">
           {#each weather.days as day, index (index)}
+            {@const sky = describe(day.code, true)}
             <li class="org-weather-cell">
               <div class="text-sm opacity-70">{index === 0 ? 'Today' : dayName(day.date)}</div>
               <span
-                class="oi-weathericon text-2xl {describe(day.code, true).icon}"
+                class="oi-weathericon text-2xl org-weather-tone-{sky.tone} {sky.icon}"
                 aria-hidden="true"
               ></span>
-              <div class="font-semibold">{whole(day.max, units.temperature)}</div>
-              <div class="text-sm opacity-70">{whole(day.min, units.temperature)}</div>
+              <div class="org-weather-high font-semibold">{whole(day.max, units.temperature)}</div>
+              <div class="org-weather-low text-sm">{whole(day.min, units.temperature)}</div>
             </li>
           {/each}
         </ul>

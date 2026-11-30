@@ -38,13 +38,34 @@ const KINDS: Record<number, Kind> = {
   99: { text: 'Thunderstorm with heavy hail', day: 'wi-day-hail', night: 'wi-night-hail' },
 };
 
-/** The text and the icon class of a weather code, for the day or the night. */
-export function describe(code: number, isDay: boolean): { text: string; icon: string } {
+/** The color of a weather icon: the sun, the moon, clouds, fog, rain, sleet, snow, a storm. */
+export type WeatherTone =
+  'sun' | 'moon' | 'cloud' | 'fog' | 'rain' | 'sleet' | 'snow' | 'storm' | 'none';
+
+/** The color of an icon of the weather icon font, by what it shows most. */
+export function toneOf(icon: string): WeatherTone {
+  if (icon.includes('thunderstorm') || icon.includes('storm')) return 'storm';
+  if (icon.includes('snow') || icon.includes('hail')) return 'snow';
+  if (icon.includes('sleet') || icon.includes('rain-mix')) return 'sleet';
+  if (icon.includes('rain') || icon.includes('showers') || icon.includes('sprinkle')) return 'rain';
+  if (icon.includes('fog')) return 'fog';
+  if (icon.startsWith('wi-night-')) return 'moon';
+  if (icon.includes('sunny')) return 'sun';
+  if (icon.includes('cloudy')) return 'cloud';
+  return 'none';
+}
+
+/** The text, the icon class and the color of a weather code, for the day or the night. */
+export function describe(
+  code: number,
+  isDay: boolean,
+): { text: string; icon: string; tone: WeatherTone } {
   const kind = KINDS[code];
   if (!kind) {
-    return { text: 'Unknown', icon: 'wi-na' };
+    return { text: 'Unknown', icon: 'wi-na', tone: 'none' };
   }
-  return { text: kind.text, icon: isDay ? kind.day : kind.night };
+  const icon = isDay ? kind.day : kind.night;
+  return { text: kind.text, icon, tone: toneOf(icon) };
 }
 
 const AQI_BOUNDS = {

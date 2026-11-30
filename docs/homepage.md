@@ -1232,6 +1232,7 @@ Organizr finds out which kind of controller it talks to:
 
 **Good to know:**
 
+- The card has a little color: each weather icon in the color of what it shows (a yellow sun, an off-white moon, blue rain, violet thunder), the chance of rain in blue, each day's high warm and its low cool, and the pollen level from green to red. The colors adapt to light and dark themes. [Custom CSS](custom-css.md) lists their classes.
 - Pollen data is only available in Europe. Elsewhere the card shows no Pollen part, and `organizr check` marks pollen as skipped. Out of season the card says "No pollen in the air now".
 - Organizr keeps each answer of Open-Meteo for 10 minutes, so a short **Refresh Seconds** doesn't ask Open-Meteo more often. Open-Meteo is free for non-commercial use, up to about 10,000 requests a day.
 - A kind of data that Open-Meteo refuses isn't shown. If it returns nothing at all, the item says so.

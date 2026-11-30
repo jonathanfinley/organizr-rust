@@ -119,6 +119,23 @@ describe('Weather', () => {
     expect(pollen.textContent).toContain('Grass');
     expect(pollen.textContent).toContain('12 grains/m³');
     expect(pollen.textContent).toContain('Moderate');
+    // The level has the color of its level.
+    expect(pollen.querySelector('.org-weather-pollen-moderate')?.textContent).toBe('Moderate');
+  });
+
+  it('colors the icons, the chance of rain and the high and low of a day', async () => {
+    answer({ weather: WEATHER, air: false, pollen: false });
+    render(Weather, { title: '' });
+    const now = await screen.findByRole('region', { name: 'Weather now' });
+    // Partly cloudy by day: the sun.
+    expect(now.querySelector('.org-weather-tone-sun')).not.toBeNull();
+    const hours = screen.getByRole('region', { name: 'Next hours' });
+    expect(hours.querySelectorAll('.org-weather-tone-rain')).toHaveLength(8);
+    expect(hours.querySelectorAll('.org-weather-wet')).toHaveLength(8);
+    const days = screen.getByRole('region', { name: 'Days' });
+    expect(days.querySelectorAll('.org-weather-tone-cloud')).toHaveLength(5);
+    expect(days.querySelector('.org-weather-high')?.textContent).toContain('45');
+    expect(days.querySelector('.org-weather-low')?.textContent).toContain('30');
   });
 
   it('says so when every pollen count is zero', async () => {
