@@ -16,6 +16,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The import report lists the breaking changes that apply to the imported install, and [Moving from PHP Organizr](docs/moving-from-php.md) lists every one in a caution box.
 - After an import, an Admin sees the breaking changes that the import found at the top of the page, until an Admin hides them (D-158).
 - SQLite or PostgreSQL, chosen with `ORGANIZR_DATABASE_URL`, and `organizr move-to-postgres` to move an install from SQLite to PostgreSQL. See [Choosing a database](docs/choosing-a-database.md).
+- The set-up wizard chooses the database: **SQLite (recommended)** or **PostgreSQL**. **Test connection** checks the PostgreSQL server and says in plain words what's wrong, and **Save and restart** keeps the choice in `database.url` in the data folder and starts Organizr again on it. `ORGANIZR_DATABASE_URL` still wins when it's set. See [Choosing a database](docs/choosing-a-database.md#-the-wizard-chooses-the-database) (D-211).
+- The set-up wizard moves a PHP Organizr install from the backup that PHP Organizr makes: pick **Move from PHP Organizr**, choose the zip, read the report, and select **Import**. The last page offers **Download secret.key**, then you log in with your old name and password. `organizr import` stays for large installs and scripts. See [Moving from PHP Organizr](docs/moving-from-php.md) (D-211).
 - The modern layout, with brand themes (Plex, Jellyfin, Emby, Silo) and scene themes. Each person picks a layout, theme and color set. See [Appearance](docs/appearance.md).
 - The Plex Libraries plugin shares and unshares the libraries of your Plex server (D-121).
 - The Netronome homepage item shows the last speed test of a Netronome install (D-128).
@@ -29,6 +31,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 - One container, with no PHP, web server or cron. Updates mean pulling a new image.
 - The set-up wizard asks for a set-up code from the log, so nobody else can take over a new install.
+- The set-up code lasts until the install is set up. It no longer changes at each start, so the wizard's own restart doesn't ask for a new one (D-211).
 - The pages are new, so custom CSS written for PHP needs the names in [Custom CSS](docs/custom-css.md). Custom JavaScript runs only when the server starts with `ORGANIZR_CUSTOM_JS=1`.
 - The settings pages group the settings by topic. The Auth proxy section of PHP isn't shown, because this version logs nobody in from a header; [Forward auth](docs/forward-auth.md) and [OpenID Connect](docs/openid-connect.md) do that job (D-96).
 - Dates show as PHP shows them, in the local time of the browser: "Nov 18, 2026 1:02 PM" in Manage Users, and "November 18, 2026 1:02 PM" for sessions, chat messages and donations.

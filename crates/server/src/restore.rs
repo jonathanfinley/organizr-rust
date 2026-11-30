@@ -33,8 +33,10 @@ fn sqlite_file(url: &str) -> Option<PathBuf> {
 /// The file that the install keeps its database in, or nothing for an install on a
 /// database server.
 fn database_file(storage: &StorageArgs) -> Option<PathBuf> {
-    match storage.database_url() {
-        Some(url) => sqlite_file(url),
+    // A database that the set-up wizard chose counts too (D-211). A file that cannot be
+    // read names no database server, so the SQLite file of the data folder is meant.
+    match storage.chosen_database_url().ok().flatten() {
+        Some(url) => sqlite_file(&url),
         None => Some(storage.data_dir().join(backup::DATABASE_FILE)),
     }
 }

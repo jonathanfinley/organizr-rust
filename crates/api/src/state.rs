@@ -49,6 +49,8 @@ pub struct AppState {
     /// The OpenID Connect logins that came back, so that each comes back once.
     used_logins: Arc<UsedLogins>,
     setup_code: Option<Arc<SetupCode>>,
+    /// The restart that the set-up wizard asks for, and its import under way (D-211).
+    wizard: Arc<crate::wizard_state::WizardWork>,
     secrets: Arc<SecretBox>,
     /// The folder of the uploaded pictures. Without it, no picture can be uploaded.
     picture_folder: Option<Arc<PathBuf>>,
@@ -159,6 +161,7 @@ impl AppState {
             login_limiter: Arc::new(LoginLimiter::new()),
             used_logins: Arc::default(),
             setup_code: None,
+            wizard: Arc::default(),
             secrets: Arc::new(secrets),
             picture_folder: None,
             picture_cache: None,
@@ -397,6 +400,37 @@ impl AppState {
     /// The code that the set-up wizard asks for, when there is one.
     pub fn setup_code(&self) -> Option<&SetupCode> {
         self.setup_code.as_deref()
+    }
+
+    /// The same state, saying whether `ORGANIZR_DATABASE_URL` chose the database.
+    #[must_use]
+    pub fn with_database_from_environment(self, from_environment: bool) -> Self {
+        self.wizard
+            .database_from_environment
+            .store(from_environment, std::sync::atomic::Ordering::SeqCst);
+        self
+    }
+
+    /// Whether `ORGANIZR_DATABASE_URL` chose the database, so the set-up wizard cannot.
+    pub fn database_from_environment(&self) -> bool {
+        self.wizard
+            .database_from_environment
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// The restart that the set-up wizard can ask for (D-211). The server waits for it.
+    pub fn restart(&self) -> Arc<crate::wizard_state::Restart> {
+        Arc::clone(&self.wizard.restart)
+    }
+
+    /// Ends the download of the key file that an import of the set-up wizard allows.
+    pub fn forget_key_download(&self) {
+        self.wizard.forget_key_token();
+    }
+
+    /// The import of the set-up wizard that is under way, and the key it hands out.
+    pub(crate) fn wizard_work(&self) -> &crate::wizard_state::WizardWork {
+        &self.wizard
     }
 
     /// The count of failed logins. It starts empty when the application starts.

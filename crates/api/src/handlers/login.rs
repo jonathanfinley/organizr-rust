@@ -132,7 +132,6 @@ pub async fn login(
         mail::welcome(&state, &site, &user.username, user.email.as_deref());
         crate::handlers::homepage::ombi::import_users_later(&state, &settings);
     }
-
     tell_about_a_new_device(&state, &client, logged_in, now_stamp(now)).await?;
     end_earlier_session(&state, &settings, &headers).await?;
 
@@ -177,6 +176,9 @@ async fn end_earlier_session(
     settings: &Settings,
     headers: &HeaderMap,
 ) -> Result<(), ApiError> {
+    // After a login, the key file of an import of the set-up wizard can no longer be
+    // downloaded: it is downloaded before the first login, or not at all (D-211).
+    state.forget_key_download();
     let cookie_name = session_cookie_name(settings);
     let tokens = cookies::cookie_values(headers, &cookie_name)
         .take(MOST_SESSION_COOKIES)

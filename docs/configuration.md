@@ -13,7 +13,7 @@ Each variable is also an option of `organizr serve`. The option wins when you gi
 | Variable | Option | Default | What it does |
 | --- | --- | --- | --- |
 | `ORGANIZR_DATA_DIR` | `--data-dir` | `/config` in the image, `data` outside it | The data folder. See [The data folder](#-the-data-folder) |
-| `ORGANIZR_DATABASE_URL` | `--database-url` | The SQLite file `organizr.db` in the data folder | The database: `sqlite:<file>` or `postgres://<user>:<password>@<host>:<port>/<database>` (`postgresql://` works too). See [Choosing a database](choosing-a-database.md) |
+| `ORGANIZR_DATABASE_URL` | `--database-url` | The database the set-up wizard chose (`database.url`), else the SQLite file `organizr.db` in the data folder | The database: `sqlite:<file>` or `postgres://<user>:<password>@<host>:<port>/<database>` (`postgresql://` works too). See [Choosing a database](choosing-a-database.md) |
 | `ORGANIZR_LISTEN` | `--listen` | `0.0.0.0:8080` | The address and port the server listens on. The health check reads it too |
 | `ORGANIZR_TRUSTED_PROXIES` | `--trusted-proxies` | Empty: the setting **Trusted Proxies** counts | Your reverse proxies, separated by commas. See [Reverse proxy](reverse-proxy.md) |
 | `ORGANIZR_ALLOWED_HOSTS` | `--allowed-hosts` | Empty: the setting **Allowed Hosts** counts | The host names you reach Organizr at, separated by commas, with a port where it matters, for example `organizr.example.com,192.168.1.10:8080`. A service address that is only a path, such as `/sonarr`, then works on those hosts. See [Homepage](homepage.md#-use-an-address-organizr-can-reach) |
@@ -105,6 +105,9 @@ The image keeps everything in the volume `/config`. Compose names the volume `<p
 | --- | --- |
 | `organizr.db` | The SQLite database (not there with PostgreSQL) |
 | `secret.key` | The key for the stored secrets. Back it up somewhere other than your backups. See [Secrets](secrets.md) |
+| `database.url` | The PostgreSQL database that the set-up wizard chose, readable only by the server. `ORGANIZR_DATABASE_URL` wins over it. See [Choosing a database](choosing-a-database.md#-how-organizr-picks-the-database) |
+| `setup.code` | The set-up code, until the install is set up. Then it's deleted |
+| `wizard-import/` | A backup of PHP Organizr uploaded to the set-up wizard, until the import is done. Each start of the server removes it |
 | `userTabs/` | The pictures you upload |
 | `favicon/` | Your custom favicon files |
 | `cache/` | Pictures of other applications that Organizr fetched. Safe to lose |

@@ -119,7 +119,7 @@ jq -r '[.datetime, .log_level, .message] | @tsv' ./logs/organizr-2026-11-20.log
 
 - A record never holds a password, a key or a token, and never an address of another service that could hold one.
 - A record can hold a user name and a client address.
-- On an install that isn't set up yet, a record holds the set-up code of the wizard (see [Installation](installation.md#-the-set-up-wizard)). The code is new at each start and works only until the set-up is done.
+- On an install that isn't set up yet, a record holds the set-up code of the wizard (see [Installation](installation.md#-the-set-up-wizard)). The code stays the same across restarts and works only until the set-up is done.
 - A [backup](backups.md) holds the log files, because they're in the data folder.
 
 ## 🔧 Settings

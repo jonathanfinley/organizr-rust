@@ -20,7 +20,7 @@ use crate::handlers::{
     health_checks_plugin, help, homepage, icon, images, import_notice, invites, ip, launch, lock,
     log, login, login_backends, logout, look, mail, media_register, news, oidc, pages, ping, plex,
     plex_libraries, plugins, register, socks, speed_test, sponsors, tabs, themes, token,
-    trusted_hosts, two_factor, update, users, users_import, wizard,
+    trusted_hosts, two_factor, update, users, users_import, wizard, wizard_setup,
 };
 use crate::picture_cache;
 use crate::same_origin;
@@ -61,6 +61,24 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
             &socks_methods(),
         )?
         .route("/wizard", &post(wizard::wizard))?
+        // The steps of the wizard before the first account (D-211).
+        .route("/wizard/code", &post(wizard_setup::check_code))?
+        .route(
+            "/wizard/database",
+            &get(wizard_setup::database_state)
+                .post(wizard_setup::choose_database)
+                .delete(wizard_setup::forget_database),
+        )?
+        .route("/wizard/database/test", &post(wizard_setup::test_database))?
+        .route(
+            "/wizard/import/upload",
+            &post(wizard_setup::upload_backup.layer(DefaultBodyLimit::max(
+                usize::try_from(crate::php_backup::LARGEST_UPLOAD).unwrap_or(usize::MAX)
+                    + UPLOAD_OVERHEAD,
+            ))),
+        )?
+        .route("/wizard/import", &post(wizard_setup::run_import))?
+        .route("/wizard/secret-key", &get(wizard_setup::download_key))?
         .route("/login", &post(login::login))?
         .route("/logout", &get(logout::logout))?
         .route("/oidc/providers", &get(oidc::providers))?

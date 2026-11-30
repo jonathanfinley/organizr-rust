@@ -83,4 +83,4 @@ PHP Organizr has two more tests for its set-up wizard. They have nothing to test
 | Route | Answer | Why |
 |---|---|---|
 | `POST /test/path` | `401` with "Endpoint disabled as database already exists" | The database is there before the wizard starts, and the wizard asks for no folder |
-| `POST /test/database` | `409` with "Database connection test not available for driver: " and the driver | You choose the database before the first start. [Choosing a database](choosing-a-database.md) tells you how |
+| `POST /test/database` | `409` with "Database connection test not available for driver: " and the driver | The set-up wizard tests PostgreSQL with its own route, `POST /api/v2/wizard/database/test`, behind the set-up code. [Choosing a database](choosing-a-database.md#-the-wizard-chooses-the-database) tells you how |

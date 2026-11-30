@@ -119,7 +119,7 @@ test('a new install shows the set-up wizard with a working style sheet', async (
   await page.goto('./');
 
   await expect(page.getByRole('heading', { name: 'Organizr Setup Wizard' })).toBeVisible();
-  await expect(page.getByText('SQLite')).toBeVisible();
+  await expect(page.getByLabel('Set-up code')).toBeVisible();
   // The style sheet is in use: the page has the dark background of the theme.
   const background = await page.evaluate(
     () => getComputedStyle(document.documentElement).backgroundColor,
@@ -130,16 +130,40 @@ test('a new install shows the set-up wizard with a working style sheet', async (
 test('the wizard refuses a wrong set-up code and takes the right one', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Set-up code').fill('AAAA-AAAA-AAAA');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toContainText('Setup code is missing or wrong');
+
+  await page.getByLabel('Set-up code').fill(setupCode());
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // The database: this server runs on SQLite, and the wizard may choose.
+  await expect(page.getByRole('radio', { name: /SQLite \(recommended\)/ })).toBeChecked();
+  // PostgreSQL out of reach is named in plain words (D-211).
+  await page.getByRole('radio', { name: /PostgreSQL/ }).check();
+  await page.getByLabel('Host').fill('127.0.0.1');
+  await page.getByLabel('Port').fill('1');
+  await page.getByRole('button', { name: 'Test connection' }).click();
+  await expect(page.getByRole('alert')).toContainText('cannot be reached');
+  await page.getByRole('radio', { name: /SQLite/ }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // A move from PHP Organizr: a file that is no backup is refused with its reason.
+  await page.getByRole('button', { name: /Move from PHP Organizr/ }).click();
+  await page.getByLabel('Backup of PHP Organizr').setInputFiles({
+    name: 'backup.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('not a zip at all'),
+  });
+  await page.getByRole('button', { name: 'Check backup' }).click();
+  await expect(page.getByRole('alert')).toContainText('no zip archive');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  await page.getByRole('button', { name: /New install/ }).click();
   await page.getByLabel('User name').fill(ADMIN.username);
   await page.getByLabel('E-mail address').fill(ADMIN.email);
   await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
   await page.getByLabel('Password, once more').fill(ADMIN.password);
   await page.getByLabel('Registration password').fill(REGISTRATION_PASSWORD);
-
-  await page.getByRole('button', { name: 'Set up' }).click();
-  await expect(page.getByRole('alert')).toContainText('Setup code is missing or wrong');
-
-  await page.getByLabel('Set-up code').fill(setupCode());
   await page.getByRole('button', { name: 'Set up' }).click();
 
   // The install is set up, the wizard is gone, and the new Admin is logged in.

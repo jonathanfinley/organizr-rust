@@ -19,7 +19,7 @@ This is a rewrite of Organizr 2.1 in Rust. It aims to keep the API, the settings
 
 ## 🚚 Moving from PHP Organizr
 
-- The importer reads the data folder of a PHP install: the settings, the users and groups, the tabs and categories, the homepage, the pictures and the custom certificate. See [Importing an install of PHP Organizr](importing.md).
+- The importer reads the backup that PHP Organizr makes (in the set-up wizard) or the data folder of a PHP install (on the command line): the settings, the users and groups, the tabs and categories, the homepage, the pictures and the custom certificate. See [Importing an install of PHP Organizr](importing.md).
 - The database is SQLite or PostgreSQL. See [Choosing a database](choosing-a-database.md).
 - The API keeps the routes, the envelope and the answers of PHP, so scripts and apps that call Organizr keep working, apart from the differences in [the deviations](deviations.md).
 - Everybody logs in once after the move: the sessions of PHP don't carry over.

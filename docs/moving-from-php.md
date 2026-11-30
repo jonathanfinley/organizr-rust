@@ -4,13 +4,15 @@
 
 This is your checklist for moving from PHP Organizr 2.1 to this version, from the import to the reverse proxy. Each step links to the page with the details.
 
+The easy way runs in the browser: make a backup in the old Organizr, and hand it to the set-up wizard of the new one. No terminal, no extra mount, no file permissions to fix. The command line stays for large installs and for scripts.
+
 The move never changes your old install. You can run both side by side, and switch your reverse proxy to the new one when it's ready.
 
 > [!TIP]
 > **Testing both side by side?** Use a private window, or another browser, for one of them. Both installs use the same name for the session cookie, because the import keeps the id of the install, so a login on one logs you out of the other in that browser.
 
 > [!IMPORTANT]
-> Run the import **before** you open the new install in a browser. Don't complete the set-up wizard: the import builds the install for you, and it refuses a database that already holds records.
+> Don't make a new Admin account first. In the set-up wizard, pick **Move from PHP Organizr**, not **New install** (or run the command-line import before the first start). The import builds the install for you, and it refuses a database that already holds records.
 
 > [!CAUTION]
 > **Breaking changes.** Some things that worked in PHP Organizr work differently here, for safety. Check each one that your install uses. The import ends with the list of the ones it finds in your data, under **Breaking changes for this install**, and an Admin sees the same list at the top of the page after the login, until an Admin hides it (D-158).
@@ -31,12 +33,52 @@ The move never changes your old install. You can run both side by side, and swit
 
 ## 📋 1. Before the move
 
-- 🗄 **Check the old database.** The import reads SQLite only. An old install on MySQL or PostgreSQL can't be imported.
+- 🗄 **Check the old database.** The import reads SQLite only, PHP Organizr's default. An old install on MySQL or PostgreSQL can't be imported. (PHP puts its database into a backup only for SQLite, so the backup of such an install holds none.)
 - 📝 **Write down what you changed by hand**: custom CSS, custom JavaScript, custom HTML items, and files you added in `data/pages`, `data/routes` or `data/plugins`. This version can't run PHP files, so those don't come along.
-- 🧭 **Choose the database of the new install**: SQLite or PostgreSQL. See [Choosing a database](choosing-a-database.md). Not sure? SQLite.
-- 📂 **Find the old folder.** If PHP Organizr ran in Docker (the `organizr/organizr` or linuxserver image), it's the host folder you mounted as `/config`: the one that holds `www/`. On a server without Docker, it's the folder with `index.php` and `data/`. Below, it's `/path/to/old/config`.
+- 🧭 **Choose the database of the new install**: SQLite or PostgreSQL. You pick it in the wizard's database step, or set `ORGANIZR_DATABASE_URL` before the first start. For PostgreSQL, have an empty database ready. See [Choosing a database](choosing-a-database.md). Not sure? SQLite.
+- 🚦 **Choose a way.** [In the browser](#-in-the-browser) for most installs. [On the command line](#-on-the-command-line) when the backup is larger than 500 MB, when you script the move, or when the old folder is easier to mount than to download.
+- 📂 **For the command line, find the old folder.** If PHP Organizr ran in Docker (the `organizr/organizr` or linuxserver image), it's the host folder you mounted as `/config`: the one that holds `www/`. On a server without Docker, it's the folder with `index.php` and `data/`. Below, it's `/path/to/old/config`.
 
 ## 🚚 2. Import
+
+Both ways run the same import, with the same report. It writes all or nothing, into an empty database: the one the new server uses, SQLite or PostgreSQL.
+
+### 🧙 In the browser
+
+1. Start the new install as [Installation](installation.md#-start-it-with-docker-compose) shows, and open it in a browser. Don't make an account.
+2. In the old Organizr, open **Settings › System Settings › Backup** and make a backup. Then download it: you get a zip file.
+3. In the new install's wizard, enter the set-up code from the log, and select **Continue**.
+4. Pick the database (see [Choosing a database](choosing-a-database.md#-the-wizard-chooses-the-database)), and select **Continue**, or **Save and restart** for PostgreSQL.
+5. At "What do you want to do?", select **Move from PHP Organizr**.
+6. Choose the zip in **Backup of PHP Organizr**, and select **Check backup**. The upload may be up to 500 MB.
+
+   The wizard unpacks it safely into `wizard-import` in the data folder and shows the report of a dry run. Nothing is written yet.
+
+7. Read the report: what comes along (with counts), the sessions that don't, and the parts **Breaking changes for this install**, **Repairs**, **Left out** and **To look at**. **The whole report as text** shows it as the command line prints it. [The report](importing.md#-the-report) explains each part.
+
+   ![The report of the wizard before the import: what comes along with its counts, what is left out, and what to look at, above the Import button](images/wizard-import-report.png)
+
+8. Select **Import**. Wrong backup? **Choose another backup** takes you back.
+9. On "The import is complete", select **Download secret.key**, and keep the file in a safe place, away from your backups. Without it, the passwords and tokens in the database can't be read again. See [Secrets](secrets.md#-after-an-import-in-the-wizard).
+10. Select **Log in**, and log in with your old user name and password.
+
+> [!WARNING]
+> The backup holds the password hashes of your users. When the page isn't on HTTPS, the wizard warns you: upload it only on a network you trust, such as your own network at home.
+
+After the import, Organizr deletes the upload and the set-up code. If the import fails, the upload stays, so you can try again without a new upload.
+
+The wizard refuses an upload with a plain reason:
+
+| What you uploaded | What the wizard says |
+| --- | --- |
+| A file that isn't a zip | "this file is no zip archive. Upload the backup that PHP Organizr made" |
+| A zip without `config/config.php` | "...so it is no backup of PHP Organizr. Make one in the old Organizr under Settings › System Settings › Backup" |
+| The backup of an install on MySQL | "this backup holds no SQLite database..." |
+| A backup with more than one database, and a `config.php` that names none of them | "this backup holds more than one database, and its config.php names none of them" |
+| More than 500 MB, more than 4 GiB unpacked, or more than 100,000 files | That it's too large. Use [the command line](#-on-the-command-line) |
+| Refused by your reverse proxy (`413`) | That the upload was too large for the proxy. Raise the proxy's upload limit (for example `client_max_body_size` in nginx), or use the command line |
+
+### 💻 On the command line
 
 These steps use Docker Compose with SQLite. For PostgreSQL, see [With PostgreSQL](#-with-postgresql) below.
 
@@ -53,7 +95,7 @@ These steps use Docker Compose with SQLite. For PostgreSQL, see [With PostgreSQL
    docker compose run --rm -v /path/to/old/config:/old:ro organizr import --from /old --dry-run
    ```
 
-   `/path/to/old/config` is the old folder from step 1 of the checklist. `:ro` mounts it read-only, so nothing can change it.
+   `/path/to/old/config` is the old folder from the checklist above. `:ro` mounts it read-only, so nothing can change it.
 
    > 💡 **Tip: `permission denied`?** The import runs as the user `65532`, and PHP Organizr often lets only its owner into `www/db`. The error starts with `cannot look at /old/www/db/...: Permission denied (os error 13)`. ([Importing](importing.md#-if-you-see-permission-denied) has the whole message.) Let that one user in, just for the import (logged in as root, leave out `sudo`):
    >
@@ -126,13 +168,13 @@ These steps use Docker Compose with SQLite. For PostgreSQL, see [With PostgreSQL
 
 The import brings over the users with their passwords and second factors, the groups, categories and tabs, the settings, the API key, the pictures, and the records of the bookmark, invite and chat plugins. Every user logs in again, with their old password. [Importing](importing.md) lists exactly what comes along and what it repairs.
 
-### 🐘 With PostgreSQL
+#### 🐘 With PostgreSQL
 
 Save [compose.postgres.yaml](../docker/examples/compose.postgres.yaml) as `compose.yaml` and set the password in both places. Then run the same steps 3 to 8. `docker compose run` starts the database first and waits until it's ready, so the import writes straight into PostgreSQL.
 
 Keep the volume `<project>_organizr-data` with PostgreSQL too: it holds `secret.key` and the pictures.
 
-### 🐳 Without Compose
+#### 🐳 Without Compose
 
 If you start Organizr with `docker run -v organizr-data:/config`, run the import with the same volume:
 
@@ -149,13 +191,13 @@ docker run --rm \
 
 ### 🆘 You already completed the wizard
 
-Then the database holds records, and the import stops with `the new database is not empty; an import needs a new, empty database, so nothing was changed`. If the new install holds nothing you want to keep, delete it and start over:
+Then the database holds records, and the import (in the browser or on the command line) stops with `the new database is not empty; an import needs a new, empty database, so nothing was changed`. If the new install holds nothing you want to keep, delete it and start over:
 
 ```bash
 docker compose down -v
 ```
 
-This deletes the new install's volumes (with PostgreSQL, the database too). Your old install isn't touched. Then go back to step 3.
+This deletes the new install's volumes (with PostgreSQL, the database too). Your old install isn't touched. Then start again: `docker compose up -d` and the wizard, or step 3 of the command line.
 
 ## 🌐 3. The reverse proxy
 
@@ -198,4 +240,5 @@ The forward auth routes of PHP Organizr work as before, also the old forms such 
 - 🔌 Take the old install off the network: stop it, or remove it from your proxy. It still holds the same password hashes and API key, and the secrets of your services under PHP's weaker encryption.
 - 🧊 Keep the old folder for a while as a cold copy, readable only by you. The import leaves the table `options` and the PHP files you added there.
 - 🔑 If the old API key was ever in a URL or a shared script, make a new one in **Settings › System Settings › General** (**Generate New API Key**).
-- 🔒 Undo the `setfacl` or `chmod` from step 3, if you used it.
+- 🔒 Undo the `setfacl` or `chmod` from step 3 of the command line, if you used it.
+- 🗑️ Delete the backup zip you downloaded from the old Organizr, or store it as carefully as your backups: it holds the password hashes and your services' secrets.

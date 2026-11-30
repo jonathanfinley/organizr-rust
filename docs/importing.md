@@ -2,27 +2,44 @@
 
 [← All documentation](README.md)
 
-The `organizr import` command moves an install of PHP Organizr into this version. This page is the reference: what the import needs, what it takes, what it repairs, and what its report means. For the step-by-step move, start with [Moving from PHP Organizr](moving-from-php.md).
+The import moves an install of PHP Organizr into this version. You run it in the set-up wizard, from the backup that PHP Organizr makes, or with the `organizr import` command. Both run the same import. This page is the reference: what the import needs, what it takes, what it repairs, and what its report means. For the step-by-step move, start with [Moving from PHP Organizr](moving-from-php.md).
 
 ## 💡 The short version
 
-- 🔒 The import only **reads** the old install. It never changes it, and it never runs PHP code.
-- 🆕 It writes a **new** install, once, before the first start of the new server. The new database must be empty, so don't complete the set-up wizard first.
-- 👀 `--dry-run` shows the report and writes nothing. Always start with it.
+- 🔒 The import only **reads** the old install (or its backup). It never changes it, and it never runs PHP code.
+- 🆕 It writes a **new** install, once, all or nothing. The new database must be empty: in the wizard, pick **Move from PHP Organizr**, not **New install**. The command runs before the first start of the new server.
+- 👀 A dry run shows the report and writes nothing. The wizard always shows it first; on the command line, start with `--dry-run`.
 - 👥 Users keep their passwords and second factors. Everybody logs in again, because sessions don't come along.
 - 🔑 Afterward, back up the new `secret.key`: it's the only key to the passwords and tokens that the import stored.
 
 ## 📋 What the import needs
 
+In the set-up wizard:
+
+- **The backup zip of the old install**, from **Settings › System Settings › Backup** in PHP Organizr. It holds `config/config.php`, the SQLite database and the other files of `data`. Up to 500 MB, at most 4 GiB unpacked and 100,000 files.
+- **A new install that isn't set up yet**, with the database you chose in its wizard.
+
+On the command line:
+
 - **The folder of the old install.** That's the folder of the PHP application, which holds `index.php` and the folder `data`. For a container image with a `/config` volume, you can give the volume folder. The import then looks in `www/organizr`, `www/Dashboard`, `www` and `html`.
 - **The SQLite database file of the old install.** The old configuration file names the file by its path on the old server. The import looks for the file at that path, and at the end of that path below the folder you gave. If it doesn't find the file, name it with `--database`.
 - **A data folder for the new install** that's empty or doesn't exist yet.
 
-This version imports an old install that uses SQLite. It refuses one that uses MySQL or PostgreSQL (`this version imports SQLite databases only`). The new install can use SQLite or PostgreSQL; [Choosing a database](choosing-a-database.md) tells you how to pick.
+This version imports an old install that uses SQLite. It refuses one that uses MySQL or PostgreSQL (`this version imports SQLite databases only`). PHP Organizr puts its database into a backup only for SQLite, so the wizard refuses the backup of such an install (`this backup holds no SQLite database`). The new install can use SQLite or PostgreSQL; [Choosing a database](choosing-a-database.md) tells you how to pick.
 
 ## 🚀 Import the old install
 
-In these commands, `/path/to/old/config` is the old folder. Run them in the folder that holds your new `compose.yaml`, before you ever run `docker compose up`.
+### 🧙 In the set-up wizard
+
+[Moving from PHP Organizr](moving-from-php.md#-in-the-browser) has the steps: make a backup in the old Organizr, choose it in the wizard's **Backup of PHP Organizr**, select **Check backup**, read the report, and select **Import**.
+
+- The wizard unpacks the zip into `wizard-import` in the data folder. It refuses paths that climb out of that folder, and links. Each start of the server removes an upload that wasn't imported.
+- A successful import deletes the upload and the set-up code. A failed one keeps the upload, so **Import** can run again without a new upload. A new upload replaces it.
+- The last page offers **Download secret.key**: see [Secrets](secrets.md#-after-an-import-in-the-wizard).
+
+### 💻 On the command line
+
+The command is the way for a backup larger than 500 MB, for a move you script, and for an old folder that's easier to mount than to download. In these commands, `/path/to/old/config` is the old folder. Run them in the folder that holds your new `compose.yaml`, before you ever run `docker compose up`.
 
 1. Stop the old Organizr, or copy its folder and its database file. A database that changes during the import can give an incomplete result.
 2. Do a dry run. It reads the old install, prints the report, and writes nothing:
@@ -31,7 +48,7 @@ In these commands, `/path/to/old/config` is the old folder. Run them in the fold
    docker compose run --rm -v /path/to/old/config:/old:ro organizr import --from /old --dry-run
    ```
 
-3. Read the report. [The report](#-the-report) explains each part, and [Moving from PHP Organizr](moving-from-php.md#-2-import) shows what a healthy one looks like.
+3. Read the report. [The report](#-the-report) explains each part, and [Moving from PHP Organizr](moving-from-php.md#-on-the-command-line) shows what a healthy one looks like.
 4. Run the import: the same command without `--dry-run`.
 
    ```bash
@@ -42,9 +59,9 @@ In these commands, `/path/to/old/config` is the old folder. Run them in the fold
 6. Start the server with `docker compose up -d`, and log in.
 7. Back up `secret.key` from the data folder: `docker compose cp organizr:/config/secret.key ./secret.key`, then `chmod 600 ./secret.key`. [Secrets](secrets.md) tells you why the stored secrets can't be read without it.
 
-`docker compose run` uses the same image, volume and settings as your server, so the import writes to the right place: the volume `<project>_organizr-data` and, with PostgreSQL, the database of `ORGANIZR_DATABASE_URL`.
+`docker compose run` uses the same image, volume and settings as your server, so the import writes to the right place: the volume `<project>_organizr-data` and, with PostgreSQL, the database of `ORGANIZR_DATABASE_URL` (or of `database.url`, when the wizard chose it).
 
-### 🔐 If you see permission denied
+#### 🔐 If you see permission denied
 
 The container runs the import as the user `65532`. That user must be able to enter the folders of the old install and read its files. In PHP Organizr, often only the owner can enter `www/db`. The import then stops and names the path:
 
@@ -66,7 +83,7 @@ sudo setfacl -R -x u:65532 /path/to/old/config/www/db
 
 No `setfacl` on your system? Install the `acl` package, or use `sudo chmod o+rx /path/to/old/config/www/db` and undo it with `sudo chmod o-rx /path/to/old/config/www/db`. Don't leave it open: that folder holds the password hashes and your services' secrets. If the database file itself isn't world-readable, `chmod` on the folder isn't enough, and `setfacl` is the way.
 
-### 🐳 With docker run, or without Docker
+#### 🐳 With docker run, or without Docker
 
 If you start the server with `docker run -v organizr-data:/config`, give the import the same volume:
 
@@ -90,7 +107,7 @@ organizr import --from /path/to/old/organizr --data-dir /config
 
 ### 🔁 If the import fails or must run again
 
-- If the import fails, it stores no records. Fix the cause and run it again. Files that a failed import copied stay in the data folder, and the next import writes over them.
+- If the import fails, it stores no records. Fix the cause and run it again (in the wizard, select **Import** again). Files that a failed import copied stay in the data folder, and the next import writes over them.
 - If the new database holds records, the import stops and changes nothing (`the new database is not empty`). To import again, start with a new data folder or a new, empty database. With Compose, `docker compose down -v` deletes the new install's volumes.
 
 ## 📦 What is imported
@@ -117,7 +134,7 @@ organizr import --from /path/to/old/organizr --data-dir /config
 - **The table `options`.** The report gives its number of rows. The rows stay in the old database, so keep that file.
 - **The picture cache** in `data/cache`. Organizr builds its cache again.
 - **PHP files** that someone added in `data/pages`, `data/routes` and `data/plugins`. The report lists them. This version can't run PHP.
-- **These settings**: `driver`, `dbHost`, `dbUsername`, `dbPassword`, `dbLocation`, `dbName`, `logLocation`, `configVersion` and `organizrHash`. The new install gets its database from `ORGANIZR_DATABASE_URL`, writes its log to the standard output and to the folder `logs` of its data folder (see [The log](log.md)), and encrypts secrets with its own key.
+- **These settings**: `driver`, `dbHost`, `dbUsername`, `dbPassword`, `dbLocation`, `dbName`, `logLocation`, `configVersion` and `organizrHash`. The new install gets its database from the set-up wizard or `ORGANIZR_DATABASE_URL`, writes its log to the standard output and to the folder `logs` of its data folder (see [The log](log.md)), and encrypts secrets with its own key.
 
 ## 📇 Settings this version doesn't know
 
@@ -170,9 +187,9 @@ The report starts with `Dry run: nothing was written.` or `The import is complet
 | Settings that this application does not need | The names of the settings that weren't stored |
 | PHP files of the old install | Files that need a new home, because this version can't run them |
 
-After the report of a real import, a last line reminds you to keep a copy of the key and names where it is, for example `Keep a copy of the key file /config/secret.key in a safe place apart from your backups: the secrets in the database cannot be read without it.`
+The wizard shows the report in parts, and the whole text under **The whole report as text**. After the report of a real import on the command line, a last line reminds you to keep a copy of the key and names where it is, for example `Keep a copy of the key file /config/secret.key in a safe place apart from your backups: the secrets in the database cannot be read without it.`
 
-The report holds names of records and of settings. It holds no password, no token and no key. [Moving from PHP Organizr](moving-from-php.md#-2-import) shows a sample.
+The report holds names of records and of settings. It holds no password, no token and no key. [Moving from PHP Organizr](moving-from-php.md#-on-the-command-line) shows a sample.
 
 ## 🔓 If an encrypted value can't be opened
 

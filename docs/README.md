@@ -8,10 +8,10 @@ New here? Read [Installation](installation.md), then [Reverse proxy](reverse-pro
 
 | Page | Contents |
 | --- | --- |
-| [📦 Installation](installation.md) | Start the container, fill in the set-up wizard, add your first tab, update and roll back |
-| [🧳 Moving from PHP Organizr](moving-from-php.md) | The checklist for the move: import, proxy, appearance, homepage, and what works differently |
+| [📦 Installation](installation.md) | Start the container, fill in the set-up wizard (database included), add your first tab, update and roll back |
+| [🧳 Moving from PHP Organizr](moving-from-php.md) | The checklist for the move: import (in the browser from PHP's backup, or on the command line), proxy, appearance, homepage, and what works differently |
 | [🚚 Importing](importing.md) | What the import takes from a PHP install, what it repairs, and what its report means |
-| [🗄️ Choosing a database](choosing-a-database.md) | SQLite or PostgreSQL, how to set each one up, and how to move to PostgreSQL later |
+| [🗄️ Choosing a database](choosing-a-database.md) | SQLite or PostgreSQL, how to choose in the wizard or with a variable, and how to move to PostgreSQL later |
 | [📰 Release notes](release-notes.md) | What this version is, what works, and what's different from PHP Organizr |
 | [🩺 Troubleshooting](troubleshooting.md) | Common problems and what to do, plus recovery: lost password, lost key, a bad update |
 

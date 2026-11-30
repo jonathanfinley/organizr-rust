@@ -67,6 +67,26 @@ export async function upload<T>(path: string, file: File): Promise<ApiAnswer<T>>
   });
 }
 
+/**
+ * Uploads a file to an API route in the form field `field`, with more headers. Fails with
+ * an `ApiError`.
+ */
+export async function uploadWith<T>(
+  path: string,
+  file: File,
+  field: string,
+  headers: Record<string, string>,
+): Promise<ApiAnswer<T>> {
+  const form = new FormData();
+  form.append(field, file);
+  return send(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', ...headers },
+    credentials: 'same-origin',
+    body: form,
+  });
+}
+
 async function send<T>(path: string, init: RequestInit): Promise<ApiAnswer<T>> {
   let response: Response;
   try {

@@ -16,7 +16,7 @@ With `docker run --name organizr`, use `docker logs organizr`. [The log](log.md)
 
 ### 🔢 I don't know the set-up code
 
-The code is in the container's log. Each start makes a new code, so read the newest one:
+The code is in the container's log. It stays the same until the install is set up, and each start prints it again:
 
 ```bash
 docker compose logs organizr | grep "set-up code"

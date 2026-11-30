@@ -5,13 +5,13 @@
 This page gets Organizr running in Docker, walks you through the set-up wizard, adds your first tab, and shows how to update and roll back. Start here if you're new.
 
 > [!IMPORTANT]
-> **Coming from PHP Organizr?** Don't open the set-up wizard. The import builds the install for you, and it needs an empty database. Follow [Moving from PHP Organizr](moving-from-php.md) instead.
+> **Coming from PHP Organizr?** Don't make a new Admin account. In the set-up wizard, pick **Move from PHP Organizr** instead: the import builds the install for you from PHP's backup, and it needs an empty database. [Moving from PHP Organizr](moving-from-php.md) walks you through it.
 
 ## 📋 Requirements
 
 - 🐳 Docker with Docker Compose.
 - 🚪 A free port for the web interface. The examples use `8080`.
-- 🗄 A database. SQLite needs nothing: it's a file in the data folder. Want PostgreSQL? Read [Choosing a database](choosing-a-database.md) first, because you choose before the first start.
+- 🗄 A database. SQLite needs nothing: it's a file in the data folder. Want PostgreSQL? You need a PostgreSQL server with an empty database; the set-up wizard connects to it. [Choosing a database](choosing-a-database.md) helps you choose.
 - 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`.
 
 The project has no release yet. The tag `develop` holds the newest state, and it can change at any time. [Configuration](configuration.md#-image-tags-and-architectures) lists the tags.
@@ -40,7 +40,7 @@ The project has no release yet. The tag `develop` holds the newest state, and it
      organizr-data:
    ```
 
-   For PostgreSQL, save [compose.postgres.yaml](../docker/examples/compose.postgres.yaml) as `compose.yaml` instead, and replace `change-me-database-password` in both places (make one with `openssl rand -hex 24`).
+   For PostgreSQL, save [compose.postgres.yaml](../docker/examples/compose.postgres.yaml) as `compose.yaml` instead, and replace `change-me-database-password` in both places (make one with `openssl rand -hex 24`). That file sets `ORGANIZR_DATABASE_URL`, so the wizard's database step simply shows PostgreSQL.
 
 3. Start it:
 
@@ -82,13 +82,50 @@ Then read the set-up code with `docker logs organizr 2>&1 | grep "set-up code"`.
 
 ## 🧙 The set-up wizard
 
-A new install shows the wizard to anyone who opens it. Only someone who can read the container's log knows the set-up code, so only you can finish it. The code changes each time the container starts; after a restart, read it again.
+A new install shows the wizard to anyone who opens it. Only someone who can read the container's log knows the set-up code, so only you get past the first step. The code stays the same until the install is set up, restarts included, and the log prints it at each start.
 
-![The set-up wizard of a new install, with the set-up code, the Admin account and the install panels](images/wizard-steps.png)
+![The Database step of the set-up wizard, with PostgreSQL chosen, its connection filled in, and the answer of Test connection](images/wizard-steps.png)
+
+The wizard has four steps. The bar at the top shows where you are.
+
+| Step | What you do |
+| --- | --- |
+| 1. **Set-up code** | Enter the code from the log, then select **Continue**. Small letters and missing dashes are fine |
+| 2. **Database** | Pick **SQLite (recommended)** or **PostgreSQL**. See [The database step](#-the-database-step) |
+| 3. **Install Type** | "What do you want to do?" **New install** makes the first Admin account and starts empty. **Move from PHP Organizr** brings your old install along from its backup |
+| 4. **Admin Info** | For a new install: the Admin account and the install, below. For a move, this step is called **Backup**: see [Moving from PHP Organizr](moving-from-php.md#-in-the-browser) |
+
+Your browser tab remembers the code you typed, so the wizard carries on by itself after the restart of the database step.
+
+### 🔌 The database step
+
+Not sure? Keep **SQLite (recommended)** and select **Continue**. Nothing else to run.
+
+For **PostgreSQL**, fill in the connection. The database must exist already, and it must be empty.
+
+| Field | What to enter |
+| --- | --- |
+| **Host** | The name or address of the PostgreSQL server, for example `postgres` (the name of its service in Compose) |
+| **Port** | `5432`, unless your server uses another one |
+| **Database** | The name of the database. Default: `organizr` |
+| **User** | The PostgreSQL user. Default: `organizr`. It must be allowed to create tables in that database |
+| **Password** | The password of that user |
+| **Encryption** | **Off (same computer or Docker network)**, **Require** (encrypts, doesn't check the certificate) or **Verify certificate** (encrypts and checks it). Use one of the last two when PostgreSQL runs on another computer |
+
+1. Select **Test connection**. Organizr tries the host and port first, then logs in, brings the tables up to date, and checks that the database holds no Organizr install yet. It answers in plain words, for example "PostgreSQL refused the user name or the password", and never shows the password.
+2. Select **Save and restart**. Organizr runs the same test again, saves the choice, and starts again on PostgreSQL. The wizard shows "Organizr starts again on PostgreSQL…" and goes on once the server is back, usually in a few seconds.
+3. No answer after about 90 seconds? The wizard says the server didn't come back. Your choice is saved: start the container again (`docker compose up -d`), then select **Try again**.
+
+Changed your mind before the set-up is done? The database step then shows **Use SQLite instead**, which forgets the PostgreSQL choice and restarts the same way.
+
+When `ORGANIZR_DATABASE_URL` is set, the step only shows the database in use: the variable chose it, so the wizard can't change it. [Choosing a database](choosing-a-database.md#-the-wizard-chooses-the-database) has the details, the error messages, and how the restart works.
+
+### 👤 The Admin account
+
+For a **New install**, the wizard asks for the first account and a few things about the install:
 
 | Panel | Field | What to enter |
 | --- | --- | --- |
-| Proof that this is your server | **Set-up code** | The code from the log. Small letters and missing dashes are fine |
 | The Admin account | **User name** | The name of your first account. It becomes an Admin |
 | The Admin account | **E-mail address** | Your address. Password recovery sends mail here once [e-mail](email.md) is set up |
 | The Admin account | **Password**, **Password, once more** | A strong password. Save it in your password manager |
@@ -96,9 +133,7 @@ A new install shows the wizard to anyone who opens it. Only someone who can read
 | The install | **Registration password** | A password that lets people make their own account. See below |
 | The install | **API key** | Already filled in. **Make another** draws a new one. See below |
 
-Under the form, the wizard shows which database the server uses: **SQLite** or **PostgreSQL**. The wizard can't change it; see [Choosing a database](choosing-a-database.md).
-
-Select **Set up**. Organizr makes the Admin account and logs you in.
+Select **Set up**. Organizr makes the Admin account and logs you in. The set-up code is gone now, and the wizard is closed.
 
 ### 🔑 The registration password
 
@@ -187,7 +222,7 @@ Most settings live in the web interface. A few are environment variables, becaus
 | Variable | When you need it |
 | --- | --- |
 | `ORGANIZR_TRUSTED_PROXIES` | Behind a reverse proxy. See [Reverse proxy](reverse-proxy.md#-organizr_trusted_proxies) |
-| `ORGANIZR_DATABASE_URL` | With PostgreSQL. See [Choosing a database](choosing-a-database.md) |
+| `ORGANIZR_DATABASE_URL` | With PostgreSQL, when you don't choose it in the set-up wizard. See [Choosing a database](choosing-a-database.md) |
 | `ORGANIZR_ALLOWED_HOSTS` | When service addresses are paths, such as `/sonarr`. See [Configuration](configuration.md) |
 | `TZ` | When your schedules should follow your time zone, for example `America/New_York` |
 

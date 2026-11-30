@@ -2,7 +2,7 @@
 
 [← All documentation](README.md)
 
-Organizr keeps its data in one database: SQLite or PostgreSQL. You choose before the first start. This page helps you choose, sets each one up, and moves an install from SQLite to PostgreSQL.
+Organizr keeps its data in one database: SQLite or PostgreSQL. You choose in the set-up wizard, or with an environment variable before the first start. This page helps you choose, sets each one up, and moves an install from SQLite to PostgreSQL.
 
 > [!TIP]
 > Not sure? Use SQLite, the default, and skip this page. You can still move to PostgreSQL later.
@@ -21,17 +21,19 @@ Organizr reads far more than it writes, and its data is small. SQLite is fast fo
 
 ## 🔍 How Organizr picks the database
 
-Organizr reads one environment variable when it starts: `ORGANIZR_DATABASE_URL`.
+Organizr picks the database when it starts. The first of these that it finds wins:
 
-| Value | Database |
-| --- | --- |
-| Not set | SQLite, in the file `organizr.db` in the data folder. In the container, that's the volume `/config` |
-| `postgres://...` or `postgresql://...` | That PostgreSQL server |
-| `sqlite:<file>` | The SQLite file that the URL names |
+| Order | Source | Database |
+| --- | --- | --- |
+| 1 | `ORGANIZR_DATABASE_URL` (or `--database-url`) | The database that the URL names: `postgres://...` or `postgresql://...` for a PostgreSQL server, `sqlite:<file>` for that SQLite file |
+| 2 | `database.url` in the data folder | The PostgreSQL database that you chose in the [set-up wizard](#-the-wizard-chooses-the-database). The log then says `the database is the one that the set-up wizard chose (database.url)` |
+| 3 | Neither | SQLite, in the file `organizr.db` in the data folder. In the container, that's the volume `/config` |
+
+The commands that open the database (`import`, `check`, `restore` and `reset-second-factor`) pick it the same way, so they follow the wizard's choice too. `move-to-postgres` is the exception: it always needs `ORGANIZR_DATABASE_URL`, because that names where the copy goes.
 
 Organizr creates and updates its tables when it starts. With PostgreSQL, the database in the URL must exist, and its user must be allowed to create tables in it. The official `postgres` image does both for you with `POSTGRES_USER` and `POSTGRES_DB`.
 
-The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`).
+The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`). The wizard's `database.url` holds the password too; Organizr writes it readable only by the server (mode `0600`), like `secret.key`.
 
 ## 🪶 Use SQLite
 
@@ -55,7 +57,12 @@ Keep the data folder on a local disk. SQLite on a network share (NFS, SMB) often
 
 ## 🐘 Use PostgreSQL
 
-Set `ORGANIZR_DATABASE_URL` before the first start. The URL has this form:
+There are two ways:
+
+- 🧙 **In the set-up wizard.** Have a PostgreSQL server with an empty database ready, and pick **PostgreSQL** in the wizard's database step. See [The wizard chooses the database](#-the-wizard-chooses-the-database).
+- 🌱 **With `ORGANIZR_DATABASE_URL`**, set before the first start. It's the way for a Compose file you keep and repeat, and the one the rest of this section shows.
+
+The URL has this form:
 
 ```text
 postgres://<user>:<password>@<host>:<port>/<database>
@@ -109,22 +116,67 @@ The project tests with PostgreSQL 18, as in the example.
 > [!WARNING]
 > **PostgreSQL on another computer?** Add `?sslmode=require` to the URL, for example `postgres://organizr:<password>@db.example.com:5432/organizr?sslmode=require`. Without it, the password and your data (password hashes and encrypted secrets included) can cross the network unencrypted. `sslmode=require` encrypts the connection but doesn't check the server's certificate; `sslmode=verify-full` also checks it, when the certificate is signed by an authority the container trusts.
 
-## 🧙 The wizard doesn't choose the database
+## 🧙 The wizard chooses the database
 
-PHP Organizr asked for the database in its set-up wizard. This version doesn't: when the wizard opens, Organizr already runs on the database it was started with.
+When `ORGANIZR_DATABASE_URL` isn't set, the second step of the set-up wizard asks for the database. PHP Organizr asked for it in its wizard too. [Installation](installation.md#-the-database-step) shows the fields.
 
-There are two reasons:
+- **SQLite (recommended)** needs nothing. Select **Continue**.
+- **PostgreSQL** needs the connection: **Host**, **Port** (default `5432`), **Database** (default `organizr`), **User** (default `organizr`), **Password** and **Encryption**. The database must exist and be empty.
 
-- 🔒 **Safety.** A wizard that takes database credentials is open to every visitor of a new install, and it makes the server connect to any address a visitor names.
-- 🔎 **Clarity.** The environment variable is the one place where the choice is made, so you can see it and repeat it.
+**Encryption** sets the `sslmode` of the connection:
+
+| Choice | `sslmode` | When to use it |
+| --- | --- | --- |
+| **Off (same computer or Docker network)** | `disable` | PostgreSQL runs on the same machine, or in the same Docker network. The default |
+| **Require** | `require` | PostgreSQL runs on another computer. Encrypts the connection, but doesn't check the certificate |
+| **Verify certificate** | `verify-full` | PostgreSQL runs on another computer and has a certificate signed by an authority the container trusts. Encrypts and checks it |
+
+### 🧪 Test connection
+
+**Test connection** does what a start would do, and saves nothing:
+
+1. It tries to reach the host and port. A wrong host or port is named at once.
+2. It logs in and brings the tables up to date, as every start does.
+3. It checks that the database holds no Organizr install. Empty tables from an earlier try are fine.
+
+The answer is plain, and it never holds the password:
+
+| Message | What to do |
+| --- | --- |
+| PostgreSQL cannot be reached at that host and port | Check **Host** and **Port**, and that PostgreSQL runs |
+| PostgreSQL refused the user name or the password | Check **User** and **Password** |
+| PostgreSQL has no database of that name... | Make the database first, for example with `POSTGRES_DB` of the `postgres` image |
+| the user may not create tables in that database | Let the user create tables, or use the owner of the database |
+| the encryption did not work: try another Encryption setting | Pick another **Encryption** |
+| this database already holds an Organizr install. Use an empty database | Point it at an empty database |
+
+### 🔄 Save and restart
+
+**Save and restart** runs the same test again. Then Organizr:
+
+1. writes the URL to `database.url` in the data folder, with the user, the password and the database name percent-encoded, readable only by the server (mode `0600` on Unix),
+2. stops with exit code `75`, and
+3. starts again on PostgreSQL, through the restart policy of the container.
+
+The example Compose files use `restart: unless-stopped`, which does that. `restart: on-failure` and systemd's `Restart=on-failure` restart it too. No restart policy? The wizard waits about 90 seconds, then says the server didn't come back. Your choice is saved: start the container again and select **Try again**.
+
+The wizard keeps the set-up code in your browser tab, so it carries on after the restart without asking again.
+
+**Use SQLite instead**, shown once PostgreSQL is chosen, removes `database.url` and restarts the same way. That works only until the install is set up.
+
+### 🔒 Why this is safe
+
+A wizard that takes database details makes the server connect to an address someone names. So every database route of the wizard needs the set-up code, which only the server log shows, and all of them close once the install has a user. A visitor without the code only sees which engine is in use.
+
+When `ORGANIZR_DATABASE_URL` is set, the wizard only shows the engine and says the variable chose it. The variable keeps the choice visible and repeatable, for example in a Compose file you keep in git.
 
 ## ✅ Make sure Organizr uses the database you want
 
 Check this before you complete the set-up wizard. After the set-up, the data lives in whichever database was in use.
 
 1. Start Organizr.
-2. Open the set-up wizard. Under the form, it says: "The server stores its data in **SQLite**" (or **PostgreSQL**).
-3. Or read the log. At start, Organizr writes `the database is ready` with the engine, `SQLite` or `PostgreSQL`:
+2. Open the set-up wizard. After the set-up code, the database step shows the engine. When the variable or an earlier choice set it, it says: "The server stores its data in **PostgreSQL**" (or **SQLite**).
+3. Or read the log. At start, Organizr writes `the database is ready` with the engine, `SQLite` or `PostgreSQL`. When the wizard chose it, a line before it says `the database is the one that the set-up wizard chose (database.url)`:
 
    ```bash
    docker compose logs organizr | grep "database is ready"
@@ -136,7 +188,7 @@ Check this before you complete the set-up wizard. After the set-up, the data liv
    curl http://localhost:8080/api/v2/status
    ```
 
-5. Wrong engine? Stop Organizr, set or remove `ORGANIZR_DATABASE_URL`, and start it again.
+5. Wrong engine? Before the set-up, change it in the wizard's database step. With the variable, stop Organizr, set or remove `ORGANIZR_DATABASE_URL`, and start it again.
 
 One more safeguard: a set-up request can name an engine in the field `driver`. If that's not the engine the server uses, the server refuses the set-up with status `422`, names the engine in use, and stores nothing.
 
@@ -148,13 +200,25 @@ A new install has no account yet, so Organizr can't know who may make the first 
 this install is not set up; the set-up wizard asks for the set-up code K7QM-2XWD-9RTB
 ```
 
-Enter it in the field **Set-up code** of the wizard (scripts send it in the field `setupCode`). Small letters and missing dashes are fine. Organizr makes a new code at each start until the install is set up; after a restart, read the log again. Once set up, there's no code, and the wizard is closed. [Installation](installation.md#-the-set-up-wizard) walks through the whole wizard.
+Enter it in the field **Set-up code** of the wizard (scripts send it in the field `setupCode`). Small letters and missing dashes are fine.
+
+The code lasts until the install is set up. Organizr keeps it in `setup.code` in the data folder (readable only by the server, mode `0600`) and uses the same code at the next start, so the wizard's own restart doesn't change it. The log prints it at each start. Once the install is set up (a new install or an import), Organizr deletes the file, there's no code, and the wizard is closed. [Installation](installation.md#-the-set-up-wizard) walks through the whole wizard.
 
 ## 🔀 Change the engine later
 
-Changing `ORGANIZR_DATABASE_URL` doesn't move any data. On an install that's set up, Organizr simply starts on the other database. That one is empty, so you see the set-up wizard again, while your data waits in the first database.
+Changing `ORGANIZR_DATABASE_URL`, or the wizard's `database.url`, doesn't move any data. On an install that's set up, Organizr simply starts on the other database. That one is empty, so you see the set-up wizard again, while your data waits in the first database.
 
-To go back, set the variable to its old value and start Organizr again. To take your data along from SQLite to PostgreSQL, use the command in the next section.
+Once the install is set up, the wizard is closed, so the variable is the way to change the engine. It wins over `database.url`. To drop the wizard's choice for good, stop Organizr and delete `database.url`. Organizr then starts on SQLite again:
+
+```bash
+docker compose stop organizr
+docker run --rm -v <project>_organizr-data:/config alpine:3 rm /config/database.url
+docker compose start organizr
+```
+
+`<project>` is your Compose project name (`docker volume ls` shows the volume).
+
+To go back, set the variable to its old value (or put the old `database.url` back) and start Organizr again. To take your data along from SQLite to PostgreSQL, use the command in the next section.
 
 ## 🚚 Move from SQLite to PostgreSQL
 

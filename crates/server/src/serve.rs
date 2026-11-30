@@ -7,10 +7,10 @@ use std::time::Duration;
 use anyhow::Context;
 use organizr_api::allowed_hosts::AllowedHosts;
 use organizr_api::client::TrustedProxies;
+use organizr_api::install_files;
 use organizr_api::log_files;
 use organizr_api::{AppState, router};
 use organizr_auth::secrets::SecretBox;
-use organizr_auth::setup_code::SetupCode;
 use organizr_db::{Database, Engine};
 use organizr_settings::Settings;
 use tokio::net::TcpListener;
@@ -108,9 +108,24 @@ impl StorageArgs {
         &self.data_dir
     }
 
-    /// The database URL, when one was given.
+    /// The database URL, when one was given in `ORGANIZR_DATABASE_URL` or `--database-url`.
     pub fn database_url(&self) -> Option<&str> {
         self.database_url.as_deref()
+    }
+
+    /// The database URL of the install: the one that was given, else the one that the
+    /// set-up wizard stored in the data folder (D-211), else none (the SQLite file of the
+    /// data folder).
+    pub fn chosen_database_url(&self) -> anyhow::Result<Option<String>> {
+        if let Some(url) = &self.database_url {
+            return Ok(Some(url.clone()));
+        }
+        install_files::read_database_url(&self.data_dir).with_context(|| {
+            format!(
+                "cannot read {}",
+                install_files::database_url_file(&self.data_dir).display()
+            )
+        })
     }
 
     /// The file that holds the key for the stored secrets.
@@ -144,6 +159,8 @@ impl StorageArgs {
 pub async fn run(args: Args) -> anyhow::Result<()> {
     // Before the log files, the database and the key go into the folder.
     prepare_data_dir(&args.storage.data_dir)?;
+    // A backup that was uploaded to the set-up wizard and not imported does not stay (D-211).
+    install_files::clear_wizard_uploads(&args.storage.data_dir);
     let log_file = start_logging(&args.storage.data_dir);
 
     let database = open_database(&args.storage).await?;
@@ -165,7 +182,7 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         .allowed_hosts
         .parse()
         .context("the list of allowed hosts is not valid")?;
-    let mut state = AppState::new(database.clone(), settings, secrets)
+    let state = AppState::new(database.clone(), settings, secrets)
         .with_trusted_proxies(trusted_proxies)
         .with_allowed_hosts(allowed_hosts)
         // The pictures that people upload, at the place of the PHP application.
@@ -174,6 +191,7 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         .with_picture_cache(args.storage.data_dir.join("cache"))
         .with_data_folder(args.storage.data_dir.clone())
         .with_key_file(args.storage.key_file())
+        .with_database_from_environment(args.storage.database_url().is_some())
         .with_custom_js(args.custom_js)
         .with_session_cookie_host_only(args.session_cookie_host_only);
     // The setting `trustedProxies` counts when the variable names no proxy (D-155).
@@ -194,31 +212,19 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
     // The log file follows the `logLevel` and `maxLogFiles` settings from now on.
     log_file.follow(state.settings_watch());
     #[cfg(feature = "wasm-plugins")]
-    {
-        state = state.with_extension_marketplace(&args.extension_marketplace);
-    }
+    let state = state.with_extension_marketplace(&args.extension_marketplace);
     #[cfg(not(feature = "wasm-plugins"))]
     if !args.extension_marketplace.is_empty() {
         tracing::warn!("this server was built without extensions, so the marketplace is not used");
     }
-    let is_set_up = database
-        .install()
-        .is_done()
-        .await
-        .context("cannot read whether the install is set up")?;
-    if !is_set_up {
-        // The code goes to the log on purpose: only the person who runs the server can
-        // read it there, and the set-up wizard asks for it. Each start makes a new one.
-        let code = SetupCode::generate().context("cannot make the set-up code")?;
-        tracing::warn!(
-            "this install is not set up; the set-up wizard asks for the set-up code {code}"
-        );
-        state = state.with_setup_code(code);
-    }
+    let state = with_setup_code_when_needed(state, &database, &args.storage.data_dir).await?;
     // The jobs of the application run in a task of their own, which ends with the server.
     let scheduler = tokio::spawn(crate::scheduler::run(state.clone()));
     // The streams of the chat end when the server stops, so that they do not hold it.
     let chat_hub = std::sync::Arc::clone(state.chat_hub());
+    // The set-up wizard can ask the server to stop, so that it starts again on the
+    // database that the wizard chose (D-211).
+    let restart = state.restart();
     // A request for a file of the web interface is answered before it reaches the API.
     let app = router(state)
         .context("the route table is not valid")?
@@ -239,9 +245,15 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         listener,
         app,
         crate::connections::Limits::of_this_process(),
-        async move {
-            stop_requested().await;
-            chat_hub.close();
+        {
+            let restart = restart.clone();
+            async move {
+                tokio::select! {
+                    () = stop_requested() => {}
+                    () = restart.wait() => {}
+                }
+                chat_hub.close();
+            }
         },
     )
     .await
@@ -254,8 +266,51 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         .await
         .context("the database did not close cleanly");
     log_file.flush(LAST_LINES);
-    closed
+    closed?;
+    exit_for_a_restart(&restart);
+    Ok(())
 }
+
+/// Ends the process when the set-up wizard asked for a restart. A container restarts the
+/// server with its restart policy. The code is not 0, so a policy that restarts only after
+/// a failure restarts it too.
+fn exit_for_a_restart(restart: &organizr_api::wizard_state::Restart) {
+    if restart.is_requested() {
+        eprintln!(
+            "Organizr stopped so that it starts again on the database that the set-up wizard chose. \
+             If it does not start again by itself, start it."
+        );
+        std::process::exit(RESTART_EXIT_CODE);
+    }
+}
+/// The state with the set-up code, when the install is not set up yet.
+async fn with_setup_code_when_needed(
+    mut state: AppState,
+    database: &Database,
+    data_dir: &Path,
+) -> anyhow::Result<AppState> {
+    let is_set_up = database
+        .install()
+        .is_done()
+        .await
+        .context("cannot read whether the install is set up")?;
+    if !is_set_up {
+        // The code goes to the log on purpose: only the person who runs the server can
+        // read it there, and the set-up wizard asks for it. It is kept in the data folder
+        // until the install is set up, so the restart for the database that the wizard
+        // chose keeps it (D-211).
+        let code = install_files::setup_code(data_dir).context("cannot make the set-up code")?;
+        tracing::warn!(
+            "this install is not set up; the set-up wizard asks for the set-up code {code}"
+        );
+        state = state.with_setup_code(code);
+    }
+    Ok(state)
+}
+
+/// The exit code with which the server stops for the restart that the set-up wizard asks
+/// for: `EX_TEMPFAIL` of `sysexits.h`, "try again".
+const RESTART_EXIT_CODE: i32 = 75;
 
 /// What the log tells at the start when no reverse proxy is trusted, neither by
 /// `ORGANIZR_TRUSTED_PROXIES` nor by the setting `trustedProxies`. Then the forwarding
@@ -341,8 +396,15 @@ pub fn prepare_data_dir(data_dir: &Path) -> anyhow::Result<()> {
 
 /// Opens the database and brings its schema up to date.
 pub async fn open_database(args: &StorageArgs) -> anyhow::Result<Database> {
-    let url = if let Some(url) = &args.database_url {
-        url.clone()
+    let chosen_by_wizard = args.database_url.is_none();
+    let url = if let Some(url) = args.chosen_database_url()? {
+        if chosen_by_wizard {
+            tracing::info!(
+                "the database is the one that the set-up wizard chose ({})",
+                install_files::DATABASE_URL_FILE
+            );
+        }
+        url
     } else {
         std::fs::create_dir_all(&args.data_dir).with_context(|| {
             format!("cannot create the data folder {}", args.data_dir.display())

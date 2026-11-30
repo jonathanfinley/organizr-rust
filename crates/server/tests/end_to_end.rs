@@ -328,13 +328,15 @@ fn new_install_is_set_up_with_the_code_from_the_log() {
     assert_eq!(first_code.matches('-').count(), 2, "{first_code}");
     drop(server);
 
-    // The next start makes another code. The old one no longer works.
+    // The next start keeps the code until the install is set up, so the restart for the
+    // database that the wizard chose keeps it too (D-211). A wrong code is refused.
+    assert!(data_dir.path().join("setup.code").is_file());
     let address = free_address();
     let mut server = Server::start_logging_to(address, data_dir.path(), &second_log);
     assert!(server.wait_until_healthy(address, Duration::from_secs(30)));
     let second_code = set_up_code_in(&second_log).expect("the install is still not set up");
-    assert_ne!(second_code, first_code);
-    let refused = post_json(address, "/api/v2/wizard", &set_up(&first_code));
+    assert_eq!(second_code, first_code);
+    let refused = post_json(address, "/api/v2/wizard", &set_up("AAAA-AAAA-AAAA"));
     assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
 
     // The code of this start sets the install up.
@@ -343,6 +345,8 @@ fn new_install_is_set_up_with_the_code_from_the_log() {
     assert!(accepted.contains("\"data\": true"), "{accepted}");
     let again = post_json(address, "/api/v2/wizard", &set_up(&second_code));
     assert!(again.starts_with("HTTP/1.1 401"), "{again}");
+    // The set-up removes the kept code.
+    assert!(!data_dir.path().join("setup.code").exists());
     drop(server);
 
     // An install that is set up writes no code.

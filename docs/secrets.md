@@ -49,6 +49,14 @@ docker compose cp organizr:/config/secret.key ./organizr-secret.key
 
 Then move `organizr-secret.key` into your password manager or another safe place, and delete the local copy. (With `docker run`, use `docker cp organizr:/config/secret.key ./organizr-secret.key`, where `organizr` is your container's name.)
 
+### 📥 After an import in the wizard
+
+When the set-up wizard moves a PHP install, its last page, "The import is complete", has a **Download secret.key** button. It gives you the new server's own key file, the one that now seals the imported passwords and tokens. PHP's old key plays no part anymore.
+
+- The download works as often as you need, until the first login or a restart of the server. Download it **before** you select **Log in**.
+- After that, the button is gone. Copy the key with the `docker compose cp` command above instead.
+- With `ORGANIZR_SECRET_KEY` set, there's no key file, so there's no button. The page tells you to keep a copy of that value instead.
+
 | Your setup | What a full backup needs |
 |---|---|
 | **SQLite** (default) | The database is in the same volume as the key. A copy of the whole volume holds both, so store such a copy as carefully as the key itself |

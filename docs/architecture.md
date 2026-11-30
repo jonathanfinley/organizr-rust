@@ -99,7 +99,7 @@ Selected with four research agents; versions checked against crates.io and npm o
 
 ### 💾 3.1 Database: two engines, SQLite recommended
 
-The person installing chooses the engine with one setting, `ORGANIZR_DATABASE_URL`. Without it the app creates a SQLite file in the data volume. A `postgres://` URL selects PostgreSQL. The first-run wizard does not offer this choice. It shows the engine in use and refuses a set-up that names another one (D-46). See [Choosing a database](choosing-a-database.md).
+The person installing chooses the engine in the first-run wizard or with `ORGANIZR_DATABASE_URL`. The variable wins; then comes `database.url` in the data folder, which the wizard writes after it tested a PostgreSQL database, and then restarts the server on it (exit code 75, so the restart policy starts it again). Without either, the app creates a SQLite file in the data volume. A `postgres://` URL selects PostgreSQL. A set-up that names another engine than the one in use is refused (D-46, D-211). See [Choosing a database](choosing-a-database.md).
 
 | | SQLite (WAL mode), the default | PostgreSQL 18 (separate container) |
 |---|---|---|

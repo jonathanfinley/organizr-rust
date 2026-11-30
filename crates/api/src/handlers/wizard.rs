@@ -146,6 +146,12 @@ pub async fn wizard(
         "the install was set up"
     );
 
+    // The code is no longer needed, also not after a restart (D-211).
+    if let Some(folder) = state.data_folder() {
+        crate::install_files::forget_setup_code(folder);
+        crate::handlers::wizard_setup::clear_uploads(folder);
+    }
+
     // The set-up wrote settings, the id of the install among them. Requests from now on
     // must use them, and so must the name of the cookie that this answer sets.
     for problem in state.reload_settings().await? {

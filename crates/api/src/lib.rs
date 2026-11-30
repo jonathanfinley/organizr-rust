@@ -13,8 +13,10 @@ pub mod envelope;
 pub mod error;
 pub mod fav_icon;
 mod handlers;
+pub mod install_files;
 pub mod log_files;
 pub mod look;
+pub mod php_backup;
 pub mod php_json;
 pub mod php_url;
 pub mod picture_cache;
@@ -26,6 +28,7 @@ mod same_origin;
 pub mod slim_route;
 mod state;
 pub mod update_check;
+pub mod wizard_state;
 
 pub use crate::handlers::backups::create_backup;
 pub use crate::renamed_settings::adopt_renamed_settings;

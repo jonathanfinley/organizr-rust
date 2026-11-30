@@ -20,7 +20,7 @@
 - 🧩 **Seven built-in plugins**: bookmarks, chat, health checks, invites, e-mail (PHP Mailer), Plex Libraries and speed test. Plus **extensions** by other authors, which run in a sandbox and reach only the sites you approve. Approve only extensions whose author you trust.
 - 🎨 **Two layouts**: the classic OG Organizr layout with its 13 themes, and a modern layout with 10 themes. Each person can pick their own look, and their language from more than 30.
 - 💾 **Backups and restore**, also on a schedule, with no cron table: the scheduler runs inside the server.
-- 🧳 **Import from PHP Organizr**: users with their passwords and second factors, tabs, settings, pictures and plugin data, in one command that never changes the old install.
+- 🧳 **Import from PHP Organizr**: users with their passwords and second factors, tabs, settings, pictures and plugin data. Hand the set-up wizard the backup that PHP Organizr makes, or run one command. The old install never changes.
 - 🗄 **SQLite or PostgreSQL**, with a one-way move from SQLite to PostgreSQL when you outgrow it.
 - 🧰 **Handy commands**: `import`, `move-to-postgres`, `check` (ask all your services at once), `restore`, `reset-second-factor` and `healthcheck`. See [Configuration](docs/configuration.md#-commands).
 - 🔒 **Safe by default**: no shell in the image, runs as a non-root user, encrypts the secrets it stores, and trusts no proxy headers until you say so.
@@ -30,7 +30,7 @@
 You need Docker with Docker Compose, on an `amd64` or `arm64` machine.
 
 > [!IMPORTANT]
-> Coming from PHP Organizr? Stop after step 1 and follow [Moving from PHP Organizr](docs/moving-from-php.md): the import must run before the first start.
+> Coming from PHP Organizr? Don't make a new Admin account in step 5. Pick **Move from PHP Organizr** in the wizard instead, and follow [Moving from PHP Organizr](docs/moving-from-php.md): the import needs an empty install.
 
 1. Make a folder, and save [docker/examples/compose.sqlite.yaml](docker/examples/compose.sqlite.yaml) in it as `compose.yaml`:
 
@@ -53,9 +53,9 @@ You need Docker with Docker Compose, on an `amd64` or `arm64` machine.
    It's on a line like `... the set-up wizard asks for the set-up code K7QM-2XWD-9RTB`.
 
 4. Open `http://<your server>:8080`, where `<your server>` is the address of the machine that runs Docker (for example `http://192.168.1.10:8080`).
-5. Fill in the set-up wizard with the code and your Admin account. [Installation](docs/installation.md#-the-set-up-wizard) explains each field, and how to add your first tab.
+5. Fill in the set-up wizard: the code, the database (SQLite, or PostgreSQL if you run one), and your Admin account. [Installation](docs/installation.md#-the-set-up-wizard) explains each step, and how to add your first tab.
 
-Your data lives in the volume `<folder>_organizr-data` (`organizr_organizr-data` here). A named volume needs nothing; a host folder must belong to the user `65532`. Want PostgreSQL instead? Start from [compose.postgres.yaml](docker/examples/compose.postgres.yaml), and see [Choosing a database](docs/choosing-a-database.md).
+Your data lives in the volume `<folder>_organizr-data` (`organizr_organizr-data` here). A named volume needs nothing; a host folder must belong to the user `65532`. Want PostgreSQL instead? Pick it in the wizard, or start from [compose.postgres.yaml](docker/examples/compose.postgres.yaml). [Choosing a database](docs/choosing-a-database.md) has both ways.
 
 > [!WARNING]
 > Port 8080 speaks plain HTTP. Never forward it from your router. To reach Organizr from outside, put a [reverse proxy](docs/reverse-proxy.md) with HTTPS in front, set `ORGANIZR_TRUSTED_PROXIES` to the proxy's address, then remove the `ports:` lines. Docker opens published ports past firewalls such as ufw and firewalld.
@@ -64,7 +64,7 @@ Your data lives in the volume `<folder>_organizr-data` (`organizr_organizr-data`
 
 ## 💻 What's different from PHP Organizr
 
-- 🐳 One container with no PHP, web server or cron. The database is chosen with an environment variable, not in the wizard.
+- 🐳 One container with no PHP, web server or cron. The wizard tests the database you pick and restarts on it, or an environment variable chooses it.
 - 🔒 Stricter security: a set-up code for the wizard, proxy headers believed only from trusted proxies, a server-side login lockout, and sandboxed custom HTML and extensions.
 - 🎨 The pages are new, so custom CSS from PHP needs new names: see [Custom CSS](docs/custom-css.md). Custom JavaScript runs only when you switch it on.
 - 🧩 Plugins by other authors are WebAssembly extensions, not PHP files.
