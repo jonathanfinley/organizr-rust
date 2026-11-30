@@ -2,6 +2,7 @@
   import { onMount, type Component, type Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
 
+  import { lockMinutes, startIdleLock } from './lib/idleLock';
   import { contentFor, shownTab } from './lib/menu';
   import { loadModernStyles } from './lib/modernStyles';
   import { motion } from './lib/motion';
@@ -9,6 +10,7 @@
   import { sceneOnPage } from './lib/scene';
   import { router } from './lib/route.svelte';
   import { session } from './lib/session.svelte';
+  import { lockAccount } from './lib/shellActions';
   import Content from './pages/Content.svelte';
   import Locked from './pages/Locked.svelte';
   import Shell from './pages/Shell.svelte';
@@ -71,6 +73,20 @@
         },
       );
     }
+  });
+
+  // The Inactivity Lock. It starts again only when its minutes change, so a reload of the
+  // session does not count as activity.
+  const idleMinutes = $derived(lockMinutes(session.launch));
+  $effect(() => {
+    const minutes = idleMinutes;
+    if (minutes === null) {
+      return;
+    }
+    return startIdleLock(minutes, {
+      lock: lockAccount,
+      lockedElsewhere: () => void session.load(),
+    });
   });
 
   onMount(() => {

@@ -21,8 +21,6 @@ Wrong passwords on the lock screen count like failed logins (see [Wrong password
 
 This is the behavior of PHP Organizr.
 
-> [!NOTE]
-> **Inactivity Lock** (Settings › System Settings › Login & Security, section **Lockout and sessions**) isn't built yet: the screen doesn't lock by itself after a time without activity. Lock it yourself (see [Settings that could be removed](unused-settings.md)).
 
 ## 🔒 Lock and unlock
 
@@ -30,6 +28,30 @@ This is the behavior of PHP Organizr.
 2. To come back, enter your password, and select **Unlock**.
 
 The lock screen also has a **Logout** button. Use it when you don't know the password that Organizr stores for you, for example for an account that only logs in with the Plex button. An Admin can then unlock the account.
+
+## ⏱️ Lock after a time without activity
+
+The **Inactivity Lock** locks the account by itself when nobody has used Organizr for a while. Set it up in **Settings › System Settings › Login & Security**, section **Lockout and sessions**:
+
+| Field | Key | What it does |
+|---|---|---|
+| **Inactivity Lock** | `lockoutSystem` | Turns the lock on. Off by default |
+| **Inactivity Timer [Minutes]** | `lockoutTimeout` | The minutes without activity before the lock. The default is 60. Less than 1 counts as 1 |
+| **Lockout Groups From** | `lockoutMinAuth` | The highest group that is locked. The default is Co-Admin |
+| **Lockout Groups To** | `lockoutMaxAuth` | The lowest group that is locked. The default is Admin |
+
+So by default only Admins and Co-Admins are locked. To lock everyone who logs in, set **Lockout Groups From** to **User**. The groups work as in PHP Organizr: "From" is the higher number, "To" the lower one.
+
+What counts as activity:
+
+- Moving or clicking the mouse, a key, a touch, the mouse wheel or scrolling, anywhere on Organizr's own page.
+- Clicking into a tab that shows another application in a frame, coming back to the browser window, or showing the Organizr browser tab again.
+- Activity in any other Organizr tab of the same browser. The tabs share the time of the last activity, so an idle second tab doesn't lock you while you work in the first one. When one tab locks, the others show the lock screen too.
+
+> [!NOTE]
+> Organizr can't see what you do inside a frame. If you work in one framed application for longer than the timer, without touching Organizr itself, the screen locks. Set a longer timer if that happens to you.
+
+A person who logged in with the **Plex** button is never locked by the timer, as in PHP Organizr: they may have no password here to unlock with.
 
 ## 🚫 Wrong passwords
 

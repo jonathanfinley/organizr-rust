@@ -189,6 +189,21 @@ export interface Launch {
       /** The login with an OpenID Connect provider. */
       oidc?: OidcLaunch;
     };
+    /** The Inactivity Lock: as PHP stores them, the switch and numbers may come as text. */
+    lockout?: {
+      enabled?: unknown;
+      /** Minutes without activity. */
+      timer?: unknown;
+      /** The highest group number that is locked ("Lockout Groups From"). */
+      minGroup?: unknown;
+      /** The lowest group number that is locked ("Lockout Groups To"). */
+      maxGroup?: unknown;
+    };
+    /** What the server knows of the caller's request. */
+    user?: {
+      /** Whether the caller logged in with Plex, and may have no password here. */
+      oAuthLogin?: boolean;
+    };
     misc: {
       /** Whether the tabs without a heading stand above the categories or below them. */
       unsortedTabs: UnsortedPlace;
