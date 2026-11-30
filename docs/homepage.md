@@ -447,14 +447,15 @@ The shared item's place is the tile `homepageOrderdownloader` on **Homepage Orde
 
 **Shows:** the torrents and how far each one is.
 
-**You need:** the Web UI address, user name and password (**Tools › Options › Web UI** in qBittorrent).
+**You need:** the Web UI address, and either the user name and password or, with qBittorrent 5.2 and later, its API key (both in **Tools › Options › Web UI** in qBittorrent).
 
 | Section › Label | Key | Notes |
 |---|---|---|
 | Enable › **Enable** / **Minimum Authentication** | `homepageqBittorrentEnabled` / `homepageqBittorrentAuth` | |
 | Connection › **URL** | `qBittorrentURL` | |
 | Connection › **API Version** | `qBittorrentApiVersion` | **V2** for qBittorrent 4.1 and later, and the default. PHP's default is **V1**, which qBittorrent 4.2 and later don't have. With V1, such a qBittorrent gets "qBittorrent has no API version 1 at this address" |
-| Connection › **Username** / **Password** | `qBittorrentUsername` / `qBittorrentPassword` | |
+| Connection › **Username** / **Password** | `qBittorrentUsername` / `qBittorrentPassword` | Not needed with an API key |
+| Connection › **API Key** | `qBittorrentApiKey` | qBittorrent 5.2 and later: copy the key (it starts with `qbt_`) from **Tools › Options › Web UI**. When set, Organizr sends it instead of logging in, always on API version 2, and leaves the user name and password unused. A wrong key gets "qBittorrent refused the API key". PHP Organizr has no such field (D-212) |
 | Connection › **Disable Certificate Check** / **Use Custom Certificate** | `qBittorrentDisableCertCheck` / `qBittorrentUseCustomCertificate` | |
 | Options › **Hide Seeding** | `qBittorrentHideSeeding` | Hides torrents that only upload, also when they seed by force |
 | Options › **Hide Completed** | `qBittorrentHideCompleted` | Hides torrents that are complete and paused (stopped, in qBittorrent 5) |
@@ -467,7 +468,7 @@ The shared item's place is the tile `homepageOrderdownloader` on **Homepage Orde
 **Test:** **Test Connection** (`test/qbittorrent`). When qBittorrent refuses to list the torrents, the item shows an error instead of an empty queue, and the test fails.
 
 > [!CAUTION]
-> Organizr logs in to qBittorrent on every refresh. If qBittorrent bans an address after failed logins, a wrong password here gets Organizr's address banned.
+> Without an API key, Organizr logs in to qBittorrent on every refresh. If qBittorrent bans an address after failed logins, a wrong password here gets Organizr's address banned. An API key needs no login, so it avoids both.
 
 ### 🔩 Transmission
 

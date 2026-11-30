@@ -107,7 +107,10 @@ const SERVICE_SECRETS: [(&[&str], &[&str]); 34] = [
     (&["nzbgetURL"], &["nzbgetPassword"]),
     (&["transmissionURL"], &["transmissionPassword"]),
     (&["delugeURL"], &["delugePassword"]),
-    (&["qBittorrentURL"], &["qBittorrentPassword"]),
+    (
+        &["qBittorrentURL"],
+        &["qBittorrentPassword", "qBittorrentApiKey"],
+    ),
     (
         &["uTorrentURL"],
         &["uTorrentPassword", "uTorrentToken", "uTorrentCookie"],

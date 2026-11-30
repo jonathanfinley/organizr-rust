@@ -11,7 +11,8 @@
 use axum::http::StatusCode;
 use organizr_testkit::engines::on_each_engine;
 use organizr_testkit::homepage_services::{
-    self, NZBGET_LOGIN, QBITTORRENT_LOGIN, QBITTORRENT_NO_LIST, SABNZBD_KEY, TRANSMISSION_LOGIN,
+    self, NZBGET_LOGIN, QBITTORRENT_API_KEY, QBITTORRENT_LOGIN, QBITTORRENT_NO_LIST, SABNZBD_KEY,
+    TRANSMISSION_LOGIN,
 };
 use organizr_testkit::http::{As, call};
 use organizr_testkit::{installed_app_with, seed};
@@ -254,6 +255,61 @@ async fn qbittorrent_torrents_come_without_the_ones_that_the_settings_hide() {
 
         let guest = call(&app, As::Guest, "GET", path, None).await;
         assert_eq!(guest.status, StatusCode::UNAUTHORIZED);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn qbittorrent_api_key_lists_the_torrents_without_a_login() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::qbittorrent().await;
+        let settings = |key: &str, version: &str| {
+            vec![
+                ("homepageqBittorrentEnabled", json!(true)),
+                ("qBittorrentURL", json!(format!("{}/", service.url()))),
+                // A name and a password that would fail: the key is used instead (D-212).
+                ("qBittorrentUsername", json!("nobody")),
+                ("qBittorrentPassword", json!("a wrong password")),
+                ("qBittorrentApiKey", json!(key)),
+                ("qBittorrentApiVersion", json!(version)),
+                ("qBittorrentSortOrder", json!("name")),
+            ]
+        };
+        let path = "/homepage/qbittorrent/queue";
+
+        let app = installed_app_with(database, &settings(QBITTORRENT_API_KEY, "2"));
+        let answer = call(&app, As::Admin, "GET", path, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(names(&answer.data()["content"]).len(), 5);
+        let seen = service.seen();
+        assert_eq!(seen.len(), 1, "no login");
+        assert_eq!(
+            seen[0].path,
+            "/api/v2/torrents/info?sort=name&reverse=false"
+        );
+        assert_eq!(
+            seen[0].headers.get("authorization").map(String::as_str),
+            Some(format!("Bearer {QBITTORRENT_API_KEY}").as_str())
+        );
+
+        // Keys exist only on version 2 of the API, so a key uses it whatever is chosen.
+        let first = installed_app_with(database, &settings(QBITTORRENT_API_KEY, "1"));
+        let answer = call(&first, As::Admin, "GET", path, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+
+        // A wrong key is named as such.
+        let wrong = installed_app_with(database, &settings("qbt_aWrongKey", "2"));
+        let refused = call(&wrong, As::Admin, "GET", path, None).await;
+        assert_eq!(refused.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert!(
+            refused
+                .message()
+                .as_str()
+                .is_some_and(|message| message.starts_with("qBittorrent refused the API key")),
+            "{}",
+            refused.body
+        );
     })
     .await;
 }

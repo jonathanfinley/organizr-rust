@@ -702,6 +702,7 @@
   "prowlarrToken",
   "prowlarrURL",
   "prowlarrUseCustomCertificate",
+  "qBittorrentApiKey",
   "qBittorrentApiVersion",
   "qBittorrentCombine",
   "qBittorrentDisableCertCheck",

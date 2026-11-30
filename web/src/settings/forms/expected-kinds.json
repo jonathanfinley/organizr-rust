@@ -700,6 +700,7 @@
     "qBittorrentApiVersion": "select",
     "qBittorrentUsername": "text",
     "qBittorrentPassword": "secret",
+    "qBittorrentApiKey": "secret",
     "qBittorrentDisableCertCheck": "switch",
     "qBittorrentUseCustomCertificate": "switch",
     "qBittorrentHideSeeding": "switch",

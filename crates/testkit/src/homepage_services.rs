@@ -415,11 +415,22 @@ async fn qbittorrent_login(body: axum::body::Bytes) -> Response {
     }
 }
 
+/// The API key of the qBittorrent stand-in, as qBittorrent 5.2 makes one (D-212).
+pub const QBITTORRENT_API_KEY: &str = "qbt_madeUpKeyOfTheStandIn0123456";
+
 async fn qbittorrent_torrents(headers: HeaderMap) -> Response {
     let cookie = headers
         .get(header::COOKIE)
         .and_then(|value| value.to_str().ok());
-    if cookie != Some(QBITTORRENT_SESSION) {
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "));
+    // qBittorrent answers a wrong key with 401, and a missing session with 403.
+    if bearer.is_some_and(|key| key != QBITTORRENT_API_KEY) {
+        return (StatusCode::UNAUTHORIZED, "Unauthorized").into_response();
+    }
+    if bearer.is_none() && cookie != Some(QBITTORRENT_SESSION) {
         return (StatusCode::FORBIDDEN, "Forbidden").into_response();
     }
     let torrent = |name: &str, state: &str, progress: f64| {

@@ -147,6 +147,7 @@ async fn ask_downloaders(settings: &Settings, http: &Outbound, lines: &mut Vec<L
             let query = TorrentQuery {
                 username: &settings.qbittorrent_username,
                 password: &settings.qbittorrent_password,
+                api_key: &settings.qbittorrent_api_key,
                 first_api: settings.qbittorrent_api_version == 1,
                 sort: &settings.qbittorrent_sort_order,
                 reverse: settings.qbittorrent_reverse_sorting,

@@ -60,7 +60,8 @@ fn failed(error: &DownloaderError) -> Refusal {
     match error {
         DownloaderError::Unreachable(_)
         | DownloaderError::Refused(_)
-        | DownloaderError::NoFirstApi => {
+        | DownloaderError::NoFirstApi
+        | DownloaderError::KeyRefused => {
             Refusal::Request(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
         }
         DownloaderError::NoSession => {
@@ -179,6 +180,7 @@ pub async fn qbittorrent_queue(
     let query = TorrentQuery {
         username: &settings.qbittorrent_username,
         password: &settings.qbittorrent_password,
+        api_key: &settings.qbittorrent_api_key,
         first_api: settings.qbittorrent_api_version == 1,
         sort: &settings.qbittorrent_sort_order,
         reverse: settings.qbittorrent_reverse_sorting,

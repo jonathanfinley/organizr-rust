@@ -49,6 +49,12 @@ export const QBITTORRENT: HomepageItemForm = {
           { key: 'qBittorrentUsername', kind: 'text', label: 'Username' },
           { key: 'qBittorrentPassword', kind: 'secret', label: 'Password' },
           {
+            key: 'qBittorrentApiKey',
+            kind: 'secret',
+            label: 'API Key',
+            help: 'qBittorrent 5.2 and later: Tools › Options › Web UI › API Key. When set, Organizr uses it instead of the username and password.',
+          },
+          {
             key: 'qBittorrentDisableCertCheck',
             kind: 'switch',
             label: 'Disable Certificate Check',

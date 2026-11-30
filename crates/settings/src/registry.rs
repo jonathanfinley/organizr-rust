@@ -370,6 +370,8 @@ settings! {
     qbittorrent_url: Text = "qBittorrentURL", String::new();
     qbittorrent_username: Text = "qBittorrentUsername", String::new();
     qbittorrent_password: Secret = "qBittorrentPassword", String::new();
+    /// The API key of qBittorrent 5.2 and later, which PHP does not have (D-212).
+    qbittorrent_api_key: Secret = "qBittorrentApiKey", String::new();
     qbittorrent_hide_seeding: Flag = "qBittorrentHideSeeding", false;
     qbittorrent_hide_completed: Flag = "qBittorrentHideCompleted", false;
     qbittorrent_sort_order: Text = "qBittorrentSortOrder", "eta".to_owned();
@@ -1296,8 +1298,9 @@ mod tests {
     /// default: those of the Plex Libraries plugin (D-121), the look settings of the
     /// Admin (D-125), those of the Netronome item (D-128), the allowed hosts and the
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
-    /// chart settings of the Netdata item on its v3 API, and the place name and the AQI
-    /// scale of the weather item on Open-Meteo (D-202).
+    /// chart settings of the Netdata item on its v3 API, the place name and the AQI
+    /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
+    /// (D-212).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1322,6 +1325,7 @@ mod tests {
             ("netdataToken", json!("")),
             ("homepageWeatherAndAirPlace", json!("")),
             ("homepageWeatherAndAirAqiScale", json!("us")),
+            ("qBittorrentApiKey", json!("")),
         ];
         for chart in 1..=7 {
             for name in [

@@ -31,6 +31,11 @@ pub enum DownloaderError {
         "qBittorrent has no API version 1 at this address: choose API version V2 in the qBittorrent settings"
     )]
     NoFirstApi,
+    /// qBittorrent refused its API key (D-212).
+    #[error(
+        "qBittorrent refused the API key: copy it again from qBittorrent's Options › Web UI, or empty the field to log in with the user name and password"
+    )]
+    KeyRefused,
 }
 
 fn unreachable(error: reqwest::Error) -> DownloaderError {
@@ -223,6 +228,9 @@ pub struct TorrentQuery<'a> {
     pub username: &'a str,
     /// The password.
     pub password: &'a str,
+    /// The API key of qBittorrent 5.2 and later (`qbt_...`). When it is set, it is sent
+    /// as `Authorization: Bearer`, and the name and the password are not used (D-212).
+    pub api_key: &'a str,
     /// Whether the install has the first version of the API, which qBittorrent had
     /// before version 4.1.
     pub first_api: bool,
@@ -250,6 +258,10 @@ pub async fn qbittorrent(
     client: Client<'_>,
     query: TorrentQuery<'_>,
 ) -> Result<Vec<Value>, DownloaderError> {
+    let api_key = query.api_key.trim();
+    if !api_key.is_empty() {
+        return qbittorrent_with_key(http, client, query, api_key).await;
+    }
     let (login, list) = if query.first_api {
         ("/login", "/query/torrents")
     } else {
@@ -281,6 +293,39 @@ pub async fn qbittorrent(
         .map_err(unreachable)?;
     if !response.status().is_success() {
         return Err(DownloaderError::Refused(response.status().as_u16()));
+    }
+    match response.json::<Value>().await {
+        Ok(Value::Array(torrents)) => Ok(torrents),
+        _ => Ok(Vec::new()),
+    }
+}
+
+/// The torrents of qBittorrent 5.2 and later with its API key: no login, the key in the
+/// header `Authorization`, on version 2 of the API, which is the only one with keys.
+async fn qbittorrent_with_key(
+    http: &Outbound,
+    client: Client<'_>,
+    query: TorrentQuery<'_>,
+    api_key: &str,
+) -> Result<Vec<Value>, DownloaderError> {
+    let url = format!("{}/api/v2/torrents/info", client.base());
+    let reverse = if query.reverse { "true" } else { "false" };
+    // A redirect must not take the key to another place.
+    let response = http
+        .keyed_client(&url, client.never_check_certificate)
+        .get(&url)
+        .query(&[("sort", query.sort), ("reverse", reverse)])
+        .bearer_auth(api_key)
+        .timeout(client.limit())
+        .send()
+        .await
+        .map_err(unreachable)?;
+    match response.status() {
+        reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => {
+            return Err(DownloaderError::KeyRefused);
+        }
+        status if !status.is_success() => return Err(DownloaderError::Refused(status.as_u16())),
+        _ => {}
     }
     match response.json::<Value>().await {
         Ok(Value::Array(torrents)) => Ok(torrents),

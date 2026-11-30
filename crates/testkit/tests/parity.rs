@@ -792,6 +792,8 @@ async fn config_routes_answer_like_php() {
         ] {
             replay = replay.deviation_adds_in_order("D-202", all, data, key, value);
         }
+        // The API key of qBittorrent 5.2 and later (D-212).
+        replay = replay.deviation_adds_in_order("D-212", all, data, "qBittorrentApiKey", json!(""));
         // Each custom HTML item has a switch that PHP does not have.
         for number in 1..=8 {
             replay = replay.deviation_adds_in_order(
