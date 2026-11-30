@@ -50,6 +50,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The downloader items (SABnzbd, NZBGet, Transmission, qBittorrent, Deluge, rTorrent, uTorrent, JDownloader and the Sonarr and Radarr queues) look as in PHP Organizr. A header shows the downloader's picture, which turns gray while SABnzbd is paused, its pause button, and at the right the **Queue** and **History** tabs or a **Refresh** button. The queue is PHP's table without a head row: the columns of PHP, such as the category, size, protocol, folder or speeds, and a large bar with the percent on it. On a phone only the name and the bar are left, so the table no longer scrolls sideways. In the combined item the header is the row of pictures, as in PHP.
 - SABnzbd pauses and resumes one download with a pause or play icon, as in PHP, instead of a text button.
 - The Sonarr queue shows the series, the episode (S02E03) and the episode's title in their own columns, as in PHP.
+- The Jackett and Prowlarr items look as in PHP Organizr: a header with the picture and the name, a **Search** heading over a full-width search box, and a **Results** heading over a striped table. A click on a column heading sorts the releases by it, and the releases come 10 to a page, with a pager and **Show** to pick 10, 25, 50 or 100 a page.
+- In the combined downloader item, the open downloader's tab is darker with a white line under it, the row of pictures is lower, and a long count no longer runs into the next picture.
 
 ### Fixed
 

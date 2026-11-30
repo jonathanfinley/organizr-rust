@@ -193,6 +193,8 @@ const HOMEPAGE_CLASSES = [
   'org-downloader-head',
   'org-downloader-title',
   'org-combined-head',
+  'org-indexer-heading',
+  'org-table-striped',
   'org-tabs',
   'org-tab-panel',
   'org-tab-count',
@@ -454,6 +456,16 @@ describe('the modern CSS', () => {
       'org-queue-done',
       'org-queue-note',
       'org-downloader-paused',
+      // The parts of the Jackett and Prowlarr items that only place things, and the table
+      // of the settings pages, whose modern rules are with the settings.
+      'org-indexer-title',
+      'org-indexer-body',
+      'org-indexer-results',
+      'org-indexer-size',
+      'org-indexer-foot',
+      'org-table',
+      'org-sort-button',
+      'org-sort-mark',
       // Only where the darkened copies of an album cover sit; the frame is the same.
       'org-poster-shade-top',
       'org-poster-shade-bottom',

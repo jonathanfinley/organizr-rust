@@ -3128,45 +3128,47 @@
   .org-tabs {
     display: flex;
     flex-wrap: wrap;
-    padding: 10px 10px 0;
+    gap: 4px;
+    padding: 6px 8px 0;
     background: var(--color-info);
   }
 
   .org-tabs button {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 15px;
-    border-bottom: 2px solid transparent;
+    align-items: flex-start;
+    padding: 6px 10px;
+    border-bottom: 3px solid transparent;
+    border-radius: 4px 4px 0 0;
     background: transparent;
     color: #ffffff;
     cursor: pointer;
   }
 
   .org-tabs button:hover {
-    opacity: 0.5;
+    background: rgb(255 255 255 / 0.12);
   }
 
+  /* The open downloader: a darker tab with a white line under it. */
   .org-tabs button[aria-selected='true'] {
-    border-bottom-color: var(--color-success);
+    border-bottom-color: #ffffff;
+    background: rgb(0 0 0 / 0.22);
+  }
+
+  .org-tabs button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
   }
 
   .org-tabs img {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     object-fit: contain;
   }
 
-  /* PHP Organizr puts the number at the top right of the picture. */
-  .org-tabs button:has(.org-tab-count) {
-    position: relative;
-    padding-right: 30px;
-  }
-
+  /* PHP Organizr puts the number at the top right of the picture. It takes its own room,
+     so a long number does not run into the next picture. */
   .org-tab-count {
-    position: absolute;
-    top: 10px;
-    left: 55px;
+    margin: -2px 0 0 -6px;
     padding: 3px 5px;
     border-radius: 10px;
     background: var(--color-base-100);
@@ -3454,6 +3456,72 @@
     .org-queue-table .org-wide {
       display: none;
     }
+  }
+
+  /* The Jackett and Prowlarr items, as PHP Organizr builds them: the header of the
+     downloaders with the picture and the name, then the Search and the Results, with a
+     striped table that sorts and shows a page at a time. */
+  .org-indexer-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  .org-indexer-body {
+    padding: 15px 8px 8px;
+  }
+
+  .org-indexer-heading {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .org-indexer-results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+
+  .org-indexer-results .org-indexer-heading {
+    margin: 0;
+  }
+
+  .org-indexer-size {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  /* The pages take the place of the scroll bar of the other lists. */
+  [data-item] .org-indexer-body .overflow-x-auto {
+    max-height: none;
+  }
+
+  .org-table-striped tbody tr:nth-of-type(odd) {
+    background: rgb(0 0 0 / 0.1);
+  }
+
+  .org-indexer-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .org-indexer-foot .org-pager {
+    padding: 0;
   }
 
   /* The results of the media search, as the posters of PHP Organizr. */

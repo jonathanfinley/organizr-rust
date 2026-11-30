@@ -908,7 +908,7 @@
 
   [data-layout='modern'] .org-tabs button {
     margin: 0 0 -1px;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     border-radius: var(--radius-field) var(--radius-field) 0 0;
     background: var(--color-base-100);
     color: var(--color-base-content);
@@ -1037,6 +1037,19 @@
 
   [data-layout='modern'] .org-queue-bar-fill {
     background: var(--color-primary);
+  }
+
+  /* The Jackett and Prowlarr items: the stripes of the results in the surface color. */
+  [data-layout='modern'] .org-table-striped tbody tr:nth-of-type(odd) {
+    background: var(--color-base-200);
+  }
+
+  [data-layout='modern'] .org-indexer-body {
+    padding: 15px 0 0;
+  }
+
+  [data-layout='modern'] .org-indexer-heading {
+    color: color-mix(in oklab, var(--color-base-content) 72%, var(--color-base-200));
   }
 
   /* The percent in the text color, with a halo of the card, so it reads on the light

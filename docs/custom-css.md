@@ -204,7 +204,7 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-stat` | Both | One card of statistics, for example Popular Movies or the libraries |
 | `.org-stat-picture` | Both | The picture of that card |
 | `.org-stat-rank`, `.org-stat-count` | Both | The place and the count of a row of that card |
-| `.org-downloader-head` | Both | The header of a downloader: its picture, its pause button, and its tabs or **Refresh** button |
+| `.org-downloader-head` | Both | The header of a downloader: its picture, its pause button, and its tabs or **Refresh** button. Jackett and Prowlarr have it too, with their picture and name |
 | `.org-downloader-title` | Both | The picture of the downloader in that header |
 | `.org-combined-head` | Both | The header of a downloader inside the combined item: only the **Queue** and **History** tabs |
 | `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items, or the **Refresh** button of the other downloaders |
@@ -220,6 +220,9 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-tabs` | Both | The tabs of that item |
 | `.org-tab-panel` | Both | The part under the tabs that shows one downloader |
 | `.org-tab-count` | Both | The number of entries on a tab |
+| `.org-indexer-body` | Both | The search and the results of the Jackett and Prowlarr items |
+| `.org-indexer-heading` | Both | The **Search** and **Results** headings in them |
+| `.org-table-striped` | Both | The table of their results, with a darker band on every other row |
 | `.org-search-results` | Both | The grid of posters that **Search My Media** and **Request a Show or Movie** find |
 
 On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-pihole-card`, `.org-speedtest-icon` and `.org-netdata-track` get their colors from the theme.

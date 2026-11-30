@@ -1308,7 +1308,7 @@ An import brings your items' HTML as it is. Check each item afterwards:
 
 ### 🧥 Jackett
 
-**Shows:** a search box. Type a text and select **Search**: the table shows each release's date, tracker, name, size, files, grabs, seeders and leechers, newest first. A release name opens its page at the tracker.
+**Shows:** a search box. Type a text and select **Search**: the table shows each release's date, tracker, name, size, files, grabs, seeders and leechers, newest first. A release name opens its page at the tracker. As in PHP Organizr, a click on a column heading sorts by that column (a second click turns the order around), and the releases come 10 to a page, with **Show** to pick 10, 25, 50 or 100. This browser remembers the choice.
 
 **You need:** [Jackett](https://github.com/Jackett/Jackett)'s address and API key (at the top of Jackett's dashboard).
 
@@ -1330,7 +1330,7 @@ An import brings your items' HTML as it is. Check each item afterwards:
 
 ### 🐾 Prowlarr
 
-**Shows:** a search of your [Prowlarr](https://prowlarr.com/) indexers. The table shows each release's date, indexer, title, size, grabs, seeders and leechers, most seeders first.
+**Shows:** a search of your [Prowlarr](https://prowlarr.com/) indexers. The table shows each release's date, indexer, title, size, grabs, seeders and leechers, most seeders first. A click on a column heading sorts by that column, and the releases come a page at a time, as for [Jackett](#-jackett).
 
 **You need:** Prowlarr's address and API key (Prowlarr › **Settings › General › Security › API Key**).
 

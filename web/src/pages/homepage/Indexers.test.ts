@@ -197,4 +197,52 @@ describe('Indexers', () => {
     await searchFor('off');
     expect(await screen.findByText(/homepageJackettEnabled module is not enabled/)).toBeTruthy();
   });
+
+  it('sorts the releases by the column of a heading, as PHP does', async () => {
+    stubApi({ 'GET homepage/prowlarr/film': { data: { content: PROWLARR } } });
+    render(Indexers, { service: 'prowlarr' });
+    await searchFor('film');
+
+    const table = await screen.findByRole('table', { name: 'Releases that Prowlarr found' });
+    const seeders = within(table).getByRole('columnheader', { name: /Seeders/ });
+    expect(seeders.getAttribute('aria-sort')).toBe('descending');
+
+    // A first click sorts up, a second down.
+    const size = within(table).getByRole('columnheader', { name: /Size/ });
+    await fireEvent.click(within(size).getByRole('button'));
+    expect(size.getAttribute('aria-sort')).toBe('ascending');
+    expect(seeders.getAttribute('aria-sort')).toBeNull();
+    expect(at(within(table).getAllByRole('row'), 1).textContent).toContain('1.5 KiB');
+    await fireEvent.click(within(size).getByRole('button'));
+    expect(size.getAttribute('aria-sort')).toBe('descending');
+    expect(at(within(table).getAllByRole('row'), 1).textContent).toContain('4.0 GiB');
+  });
+
+  it('shows the releases 10 at a time, with a pager and a choice of the page size', async () => {
+    localStorage.removeItem('organizr.pageSize.prowlarr');
+    const many = Array.from({ length: 23 }, (_, index) => ({
+      title: `Release ${index + 1}`,
+      indexer: 'Tracker one',
+      seeders: 100 - index,
+    }));
+    stubApi({ 'GET homepage/prowlarr/many': { data: { content: many } } });
+    render(Indexers, { service: 'prowlarr' });
+    await searchFor('many');
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(11);
+    expect(screen.getByText('Showing 1 to 10 of 23 releases')).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(table.textContent).toContain('Release 23');
+    expect(screen.getByText('Showing 21 to 23 of 23 releases')).toBeTruthy();
+
+    await fireEvent.change(screen.getByRole('combobox', { name: /Show/ }), {
+      target: { value: '25' },
+    });
+    expect(within(table).getAllByRole('row')).toHaveLength(24);
+    expect(screen.queryByRole('navigation', { name: /Pages of the releases/ })).toBeNull();
+    expect(localStorage.getItem('organizr.pageSize.prowlarr')).toBe('25');
+  });
 });

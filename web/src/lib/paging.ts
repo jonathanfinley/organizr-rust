@@ -3,6 +3,9 @@
 /** The page sizes that PHP offers for the users table. */
 export const PAGE_SIZES = [5, 10, 15, 30, 60, 180] as const;
 
+/** The page sizes of PHP's DataTables tables, such as the releases of Jackett. */
+export const TABLE_PAGE_SIZES = [10, 25, 50, 100] as const;
+
 /** The page size of PHP before a person picks one. */
 export const DEFAULT_PAGE_SIZE = 10;
 
@@ -32,10 +35,10 @@ export function pageNumbers(current: number, count: number, shown = 5): number[]
 const storageKey = (table: string) => `organizr.pageSize.${table}`;
 
 /** The page size that the person picked for `table` in this browser, or the default. */
-export function readPageSize(table: string): number {
+export function readPageSize(table: string, sizes: readonly number[] = PAGE_SIZES): number {
   try {
     const size = Number(localStorage.getItem(storageKey(table)));
-    return (PAGE_SIZES as readonly number[]).includes(size) ? size : DEFAULT_PAGE_SIZE;
+    return sizes.includes(size) ? size : DEFAULT_PAGE_SIZE;
   } catch {
     return DEFAULT_PAGE_SIZE;
   }
