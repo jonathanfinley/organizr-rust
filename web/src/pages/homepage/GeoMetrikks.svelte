@@ -1,7 +1,13 @@
 <script lang="ts">
   // The GeoMetrikks item: the traffic of a reverse proxy by GeoMetrikks, in cards for the
   // sections that the settings switch on. PHP Organizr has no such item (D-215).
-  import { cards, trendText, WINDOWS, type GeoMetrikksAnswer } from '../../lib/geometrikks';
+  import {
+    cards,
+    trendSpoken,
+    trendText,
+    WINDOWS,
+    type GeoMetrikksAnswer,
+  } from '../../lib/geometrikks';
   import { itemData } from '../../lib/itemData.svelte';
 
   const item = itemData<GeoMetrikksAnswer>(
@@ -45,7 +51,8 @@
                     ? 'org-tone-success'
                     : 'org-tone-error'}"
                 >
-                  {trendText(card.change.percent)}
+                  <span aria-hidden="true">{trendText(card.change.percent)}</span>
+                  <span class="sr-only">{trendSpoken(card.change.percent, card.change.good)}</span>
                 </p>
               {/if}
             </div>

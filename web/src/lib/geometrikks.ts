@@ -108,7 +108,14 @@ export function timing(seconds: unknown, timed: unknown): string {
   if ((numberOf(timed) ?? 0) <= 0 || time === null) {
     return 'N/A';
   }
-  return time < 1 ? `${Math.round(time * 1000)} ms` : `${time.toFixed(2)} s`;
+  const ms = Math.round(time * 1000);
+  return ms < 1000 ? `${ms} ms` : `${time.toFixed(2)} s`;
+}
+
+/** What a screen reader says of a trend: the direction and whether it is better. */
+export function trendSpoken(percent: number, good: boolean): string {
+  const direction = percent >= 0 ? 'Up' : 'Down';
+  return `${direction} ${Math.abs(percent).toFixed(1)} percent, ${good ? 'better' : 'worse'}`;
 }
 
 /** The text of a trend: an arrow for the sign and the size of the change. */
@@ -143,21 +150,21 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
       title: 'Traffic Overview',
       cards: [
         {
-          label: 'Total Requests',
+          label: 'Access Log Records',
           value: count(period.totalRequests),
           change: changeOf(changes, 'logRecords', grows),
         },
         {
-          label: 'Geo Events',
+          label: 'Geo Event Records',
           value: count(period.totalGeoEvents),
           change: changeOf(changes, 'geoRecords', grows),
         },
+        { label: 'Unique Countries', value: count(period.uniqueCountries) },
         {
-          label: 'Unique IPs',
-          value: count(period.uniqueIps),
-          change: changeOf(changes, 'uniqueIps', grows),
+          label: 'Malformed Requests',
+          value: count(period.malformedRequests),
+          change: changeOf(changes, 'malformedRate', (value) => value < 0),
         },
-        { label: 'Countries', value: count(period.uniqueCountries) },
       ],
     });
   }
@@ -170,28 +177,33 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
       title: 'HTTP Status Codes',
       cards: [
         {
-          label: '2xx Success',
+          label: 'Success (2xx)',
           value: share(period.status2xx, total),
           subtitle: `${count(period.status2xx)} requests`,
           tone: 'success',
         },
         {
-          label: '3xx Redirect',
+          label: 'Redirects (3xx)',
           value: count(period.status3xx),
           subtitle: of(period.status3xx),
           tone: 'info',
         },
         {
-          label: '4xx Client Error',
+          label: 'Client Errors (4xx)',
           value: count(period.status4xx),
           subtitle: of(period.status4xx),
           tone: 'warning',
         },
         {
-          label: '5xx Server Error',
+          label: 'Server Errors (5xx)',
           value: count(period.status5xx),
           subtitle: of(period.status5xx),
           tone: 'error',
+        },
+        {
+          label: 'Unique IPs',
+          value: count(period.uniqueIps),
+          change: changeOf(changes, 'uniqueIps', grows),
         },
       ],
     });
@@ -203,25 +215,20 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
       title: 'Performance & Bandwidth',
       cards: [
         {
-          label: 'Avg Response Time',
+          label: 'Avg Request Time',
           value: timing(period.avgRequestTime, period.timedRequests),
           change: changeOf(changes, 'avgRequestTime', (value) => value <= 0),
         },
         {
-          label: 'Max Response Time',
+          label: 'Max Request Time',
           value: timing(period.maxRequestTime, period.timedRequests),
         },
         {
-          label: 'Data Sent',
+          label: 'Total Bandwidth',
           value: bytes(period.totalBytesSent),
-          subtitle: `${bytes(period.avgBytesPerRequest)} per request`,
           change: changeOf(changes, 'bytesSent', grows),
         },
-        {
-          label: 'Malformed Requests',
-          value: count(period.malformedRequests),
-          change: changeOf(changes, 'malformedRate', (value) => value < 0),
-        },
+        { label: 'Avg Request Size', value: bytes(period.avgBytesPerRequest) },
       ],
     });
   }
@@ -236,23 +243,23 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
     if (whole <= 0) {
       section.note = 'No ASN data';
     } else {
-      section.cards.push({
-        label: 'Hosting',
-        value: share(hosting, whole),
-        subtitle: `${count(hosting)} requests`,
-      });
       if (drop !== null) {
         section.cards.push({
-          label: 'DROP',
+          label: 'Spamhaus DROP',
           value: share(drop, whole),
           subtitle: `${count(drop)} requests`,
         });
       }
+      section.cards.push({
+        label: 'Hosting Traffic',
+        value: share(hosting, whole),
+        subtitle: `${count(hosting)} requests`,
+      });
       if (origin.top) {
         section.cards.push({
-          label: 'Top ASN',
+          label: 'Top Network',
           value: origin.top.organization || `AS${origin.top.asn}`,
-          subtitle: `AS${origin.top.asn} · ${count(origin.top.hits)} requests`,
+          subtitle: `AS${origin.top.asn} - ${count(origin.top.hits)} requests`,
         });
       }
     }

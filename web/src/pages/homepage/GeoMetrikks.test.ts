@@ -61,7 +61,11 @@ describe('GeoMetrikks', () => {
     }
     expect(screen.getByText('Last 7 days')).toBeTruthy();
     expect(text(screen.getByRole('region', { name: 'HTTP Status Codes' }))).toContain('92.8%');
-    expect(text(screen.getByRole('region', { name: 'Traffic Overview' }))).toContain('▲ 12.3%');
+    const traffic = screen.getByRole('region', { name: 'Traffic Overview' });
+    expect(text(traffic)).toContain('▲ 12.3%');
+    // A screen reader hears the direction and whether it is better.
+    expect(text(traffic)).toContain('Up 12.3 percent, better');
+    expect(traffic.querySelector('.sr-only')).not.toBeNull();
   });
 
   it('shows no title when it is off, and No ASN data for an empty origin', async () => {

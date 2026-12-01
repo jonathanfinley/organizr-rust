@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cards, type GeoMetrikksAnswer, type Section } from './geometrikks';
+import { cards, timing, trendSpoken, type GeoMetrikksAnswer, type Section } from './geometrikks';
 
 const PERIOD = {
   totalRequests: 4271,
@@ -46,6 +46,39 @@ const card = (sections: Section[], id: Section['id'], label: string) =>
   sections.find((one) => one.id === id)?.cards.find((one) => one.label === label);
 
 describe('cards', () => {
+  it('groups the cards as the Overview of GeoMetrikks does', () => {
+    const labels = Object.fromEntries(
+      cards(answer()).map((one) => [one.id, one.cards.map((c) => c.label)]),
+    );
+    expect(labels).toEqual({
+      traffic: [
+        'Access Log Records',
+        'Geo Event Records',
+        'Unique Countries',
+        'Malformed Requests',
+      ],
+      status: [
+        'Success (2xx)',
+        'Redirects (3xx)',
+        'Client Errors (4xx)',
+        'Server Errors (5xx)',
+        'Unique IPs',
+      ],
+      performance: ['Avg Request Time', 'Max Request Time', 'Total Bandwidth', 'Avg Request Size'],
+      origin: ['Spamhaus DROP', 'Hosting Traffic', 'Top Network'],
+    });
+    expect(card(cards(answer()), 'origin', 'Top Network')?.subtitle).toBe(
+      'AS4213 - 2,150 requests',
+    );
+  });
+
+  it('chooses the unit of a time after rounding, and speaks a trend', () => {
+    expect(timing(0.9996, 10)).toBe('1.00 s');
+    expect(timing(0.9994, 10)).toBe('999 ms');
+    expect(trendSpoken(12.3, true)).toBe('Up 12.3 percent, better');
+    expect(trendSpoken(-4, false)).toBe('Down 4.0 percent, worse');
+  });
+
   it('formats the numbers of the owner as GeoMetrikks does', () => {
     const sections = cards(answer());
     expect(sections.map((one) => one.title)).toEqual([
@@ -54,16 +87,16 @@ describe('cards', () => {
       'Performance & Bandwidth',
       'Traffic Origin',
     ]);
-    expect(card(sections, 'traffic', 'Total Requests')?.value).toBe('4,271');
-    expect(card(sections, 'status', '2xx Success')?.value).toBe('92.8%');
-    expect(card(sections, 'status', '4xx Client Error')?.subtitle).toBe('4.6% of requests');
-    expect(card(sections, 'performance', 'Avg Response Time')?.value).toBe('177 ms');
-    expect(card(sections, 'performance', 'Max Response Time')?.value).toBe('2.21 s');
-    expect(card(sections, 'performance', 'Data Sent')?.value).toBe('47.7 MB');
-    expect(card(sections, 'performance', 'Data Sent')?.subtitle).toBe('11.4 KB per request');
-    expect(card(sections, 'origin', 'Hosting')?.value).toBe('0.2%');
-    expect(card(sections, 'origin', 'DROP')?.value).toBe('0.0%');
-    expect(card(sections, 'origin', 'Top ASN')?.value).toBe('Krypt Technologies');
+    expect(card(sections, 'traffic', 'Access Log Records')?.value).toBe('4,271');
+    expect(card(sections, 'status', 'Success (2xx)')?.value).toBe('92.8%');
+    expect(card(sections, 'status', 'Client Errors (4xx)')?.subtitle).toBe('4.6% of requests');
+    expect(card(sections, 'performance', 'Avg Request Time')?.value).toBe('177 ms');
+    expect(card(sections, 'performance', 'Max Request Time')?.value).toBe('2.21 s');
+    expect(card(sections, 'performance', 'Total Bandwidth')?.value).toBe('47.7 MB');
+    expect(card(sections, 'performance', 'Avg Request Size')?.value).toBe('11.4 KB');
+    expect(card(sections, 'origin', 'Hosting Traffic')?.value).toBe('0.2%');
+    expect(card(sections, 'origin', 'Spamhaus DROP')?.value).toBe('0.0%');
+    expect(card(sections, 'origin', 'Top Network')?.value).toBe('Krypt Technologies');
   });
 
   it('shows a trend only for a change that is a number, good or bad by its rule', () => {
@@ -86,13 +119,13 @@ describe('cards', () => {
         },
       }),
     );
-    expect(card(sections, 'traffic', 'Total Requests')?.change).toEqual({
+    expect(card(sections, 'traffic', 'Access Log Records')?.change).toEqual({
       percent: 12.3,
       good: true,
     });
-    expect(card(sections, 'performance', 'Avg Response Time')?.change?.good).toBe(false);
-    expect(card(sections, 'performance', 'Malformed Requests')?.change?.good).toBe(true);
-    expect(card(sections, 'performance', 'Data Sent')?.change).toBeUndefined();
+    expect(card(sections, 'performance', 'Avg Request Time')?.change?.good).toBe(false);
+    expect(card(sections, 'traffic', 'Malformed Requests')?.change?.good).toBe(true);
+    expect(card(sections, 'performance', 'Total Bandwidth')?.change).toBeUndefined();
   });
 
   it('says N/A for the timings when no request was timed, and has no NaN', () => {
@@ -104,8 +137,8 @@ describe('cards', () => {
         },
       }),
     );
-    expect(card(sections, 'performance', 'Avg Response Time')?.value).toBe('N/A');
-    expect(card(sections, 'performance', 'Max Response Time')?.value).toBe('N/A');
+    expect(card(sections, 'performance', 'Avg Request Time')?.value).toBe('N/A');
+    expect(card(sections, 'performance', 'Max Request Time')?.value).toBe('N/A');
     expect(JSON.stringify(sections)).not.toContain('NaN');
   });
 
@@ -118,8 +151,8 @@ describe('cards', () => {
     expect(origin?.cards).toEqual([]);
 
     const nodrop = cards(answer({ origin: { ...ORIGIN, drop: null } }));
-    expect(card(nodrop, 'origin', 'DROP')).toBeUndefined();
-    expect(card(nodrop, 'origin', 'Hosting')?.value).toBe('0.2%');
+    expect(card(nodrop, 'origin', 'Spamhaus DROP')).toBeUndefined();
+    expect(card(nodrop, 'origin', 'Hosting Traffic')?.value).toBe('0.2%');
   });
 
   it('leaves out a section that is off, and all when there is no data', () => {
