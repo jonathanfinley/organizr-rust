@@ -436,9 +436,12 @@ async fn recent_items_bring_their_wide_pictures_into_the_cache() {
             "{kept:?}"
         );
         assert!(
-            server.seen().iter().any(|seen| seen
-                .path
-                .starts_with("/photo/:/transcode?height=675&width=1200")),
+            server.seen().iter().any(|seen| {
+                seen.path.starts_with("/photo/:/transcode?")
+                    && seen
+                        .path
+                        .ends_with("url=%2Flibrary%2Fmetadata%2F815%2Fart%2F1")
+            }),
             "{:?}",
             server
                 .seen()

@@ -18,7 +18,7 @@ class Frames {
 
   /** Loads the frame of a tab again, at the address of the tab. */
   reload(id: number) {
-    delete this.addresses[id];
+    this.forgetAddress(id);
     this.loads[id] = (this.loads[id] ?? 0) + 1;
   }
 
@@ -35,7 +35,16 @@ class Frames {
   /** Takes the frame of a tab away. The tab loads again when it is opened again. */
   close(id: number) {
     this.opened = this.opened.filter((one) => one !== id);
-    delete this.addresses[id];
+    this.forgetAddress(id);
+  }
+
+  /** Drops the address that a frame shows in the place of the address of its tab. */
+  private forgetAddress(id: number) {
+    if (id in this.addresses) {
+      this.addresses = Object.fromEntries(
+        Object.entries(this.addresses).filter(([key]) => Number(key) !== id),
+      );
+    }
   }
 
   /** Forgets every frame. */
