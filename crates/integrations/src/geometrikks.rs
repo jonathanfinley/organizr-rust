@@ -87,7 +87,7 @@ impl Install<'_> {
             self.url.trim().trim_end_matches('/')
         );
         let response = http
-            .client(&url, self.never_check_certificate)
+            .keyed_client(&url, self.never_check_certificate)
             .get(&url)
             .bearer_auth(self.key.trim())
             .timeout(TIME_LIMIT)
