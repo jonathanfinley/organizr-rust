@@ -8,6 +8,7 @@
   "baseBranchPatterns": ["develop"],
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "7 days",
+  "npmrc": "allow-remote=all",
   "prConcurrentLimit": 5,
   "labels": ["dependencies"],
   "lockFileMaintenance": {
