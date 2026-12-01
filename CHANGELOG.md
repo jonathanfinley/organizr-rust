@@ -21,6 +21,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The modern layout, with brand themes (Plex, Jellyfin, Emby, Silo) and scene themes. Each person picks a layout, theme and color set. See [Appearance](docs/appearance.md).
 - The Plex Libraries plugin shares and unshares the libraries of your Plex server (D-121).
 - The Netronome homepage item shows the last speed test of a Netronome install (D-128).
+- The GeoMetrikks homepage item shows the stat cards of GeoMetrikks' Overview page: traffic, HTTP status codes, performance and bandwidth, and traffic origin, each with its own switch, for the last hour, 24 hours, 7 days or 30 days (D-215). See [GeoMetrikks](docs/homepage.md#-geometrikks).
 - An Admin or a Co-Admin removes the second factor of a user who lost the authenticator app, in **Manage Users** or with `organizr reset-second-factor --user <name>` (D-129). See [Lost your phone?](docs/second-factor.md#-lost-your-phone).
 - `organizr check` asks your services what a login and the homepage ask them, all at once. See [Checking your services](docs/checking-your-services.md).
 - `organizr restore` puts a backup back. See [Backups](docs/backups.md).

@@ -18,11 +18,11 @@ A tab, a category or a group of an old install names its picture by path or icon
 
 ## 🌄 Pictures
 
-The folder `web/public/plugins/images` holds 217 files:
+The folder `web/public/plugins/images` holds 218 files:
 
 | Place | Files | What they are |
 |---|---|---|
-| `tabs/` | 169 | Logos of applications and services: 168 for tabs, and the Netronome logo of the homepage item |
+| `tabs/` | 170 | Logos of applications and services: 168 for tabs, and the Netronome and GeoMetrikks logos of the homepage items |
 | `categories/` | 1 | The picture of the category "Unsorted" |
 | `groups/` | 22 | Pictures for groups of users |
 | `homepage/` | 7 | Stand-in pictures of the homepage, such as "Poster coming soon" (`no-list.png`) |
@@ -30,9 +30,9 @@ The folder `web/public/plugins/images` holds 217 files:
 | `plugins/` | 7 | The card pictures of the seven built-in plugins: Bookmark, Chat, Health Checks, Invites, PHP Mailer, Plex Libraries and Speed Test |
 | `bookmark.png`, `default_user.png`, `login-register.jpg` | 3 | The bookmark picture, the picture of a user without one, and the default wallpaper of the login page and the lock screen |
 
-All of them but one come from Organizr 2.1.5000. The six plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)).
+All of them but two come from Organizr 2.1.5000. The six plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)).
 
-The one exception is `tabs/netronome.png`, the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It isn't offered as a tab picture. It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128).
+The two exceptions are `tabs/netronome.png` and `tabs/geometrikks.png`. Neither is offered as a tab picture. `tabs/netronome.png` is the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128). `tabs/geometrikks.png` is the icon of [GeoMetrikks](https://github.com/GilbN/geometrikks) for the GeoMetrikks homepage item, used in the same two places. It comes from GeoMetrikks, which is published under the MIT License, Copyright (c) 2026 GilbN (D-215).
 
 The pictures come with Organizr, which is published under the GNU General Public License, version 3. A logo of an application or a service is a trademark of its owner. Organizr uses it only to show a link to that application or service.
 

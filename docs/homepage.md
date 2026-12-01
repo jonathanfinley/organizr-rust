@@ -173,6 +173,7 @@ What the file must be, and what it does:
 | | [📉 Netdata](#-netdata) | Up to seven rings, gauges or numbers |
 | | [⚡ Speedtest Tracker](#-speedtest-tracker) | The last speed test |
 | | [📡 Netronome](#-netronome) | The last speed test, with the average of a time range |
+| | [🌍 GeoMetrikks](#-geometrikks) | The stat cards of GeoMetrikks: traffic, status codes, speed and origin |
 | | [📶 UniFi](#-unifi) | Wi-Fi, LAN, WAN and VPN of a UniFi network |
 | | [🐙 OctoPrint](#-octoprint) | Your 3D printer and its webcam |
 | | [⛅ Weather and air](#-weather-and-air) | Weather, air quality and pollen |
@@ -1161,6 +1162,34 @@ A chart whose entry is missing or incomplete shows the reason and no number. A c
 - The last test is always the newest one of the install, even when it's older than the time range.
 - Netronome's other data, such as the packet loss monitors and the agents, needs a login, so the item doesn't show it.
 - The item's tile in the Homepage Order and its card in the settings use the Speedtest Tracker picture.
+
+### 🌍 GeoMetrikks
+
+**Shows:** the stat cards of the Overview page of [GeoMetrikks](https://github.com/GilbN/geometrikks), an access-log and geo-location tracker, without its charts. There are four sections, and each has its own switch: **Traffic Overview** (log records, geo event records, countries and malformed requests), **HTTP Status Codes** (2xx, 3xx, 4xx and 5xx, and unique IP addresses), **Performance & Bandwidth** (average and maximum request time, bandwidth and request size) and **Traffic Origin** (the share of Spamhaus DROP and hosting networks, and the top network). The numbers cover the window you pick. PHP Organizr has no such item.
+
+**You need:** GeoMetrikks' address and a **Read** API key. Make the key in GeoMetrikks under Settings › API keys. Organizr sends the key from the server, and it never reaches your browser or an error message.
+
+| Section › Label | Key | Notes |
+|---|---|---|
+| Enable › **Enable** / **Minimum Authentication** | `homepageGeoMetrikksEnabled` / `homepageGeoMetrikksAuth` | |
+| Connection › **URL** | `geoMetrikksURL` | Use the local address and port, or a local DNS name: `http://geometrikks:8000` |
+| Connection › **API Key** | `geoMetrikksApiKey` | A Read key. Organizr stores it sealed |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `geoMetrikksDisableCertCheck` / `geoMetrikksUseCustomCertificate` | |
+| Sections › **Traffic Overview** / **HTTP Status Codes** / **Performance & Bandwidth** / **Traffic Origin** | `homepageGeoMetrikksTraffic` / `homepageGeoMetrikksStatus` / `homepageGeoMetrikksPerformance` / `homepageGeoMetrikksOrigin` | All four are on by default |
+| Options › **Window** | `homepageGeoMetrikksWindow` | **Last Hour** (`1h`), **Last 24 Hours** (`24h`, the default), **Last 7 Days** (`7d`) or **Last 30 Days** (`30d`) |
+| Options › **Refresh Seconds** | `homepageGeoMetrikksRefresh` | Default 60,000 ms (1 minute) |
+| Options › **Title** / **Toggle Title** | `homepageGeoMetrikksHeader` / `homepageGeoMetrikksHeaderToggle` | |
+| Homepage Order | `homepageOrderGeoMetrikks` | |
+
+**Test:** **Test Connection** (`test/geometrikks`) asks GeoMetrikks for its summary. If the test fails, it says why: GeoMetrikks can't be reached, it refused the key, the key isn't allowed to read (expired, or not a Read key), GeoMetrikks answered with another status, or the address doesn't answer as GeoMetrikks.
+
+**Good to know:**
+
+- Organizr asks GeoMetrikks only for the sections that are switched on. With all four off, it sends no request and the card shows only its title.
+- A small arrow with a percentage shows how a number changed against the period before. It shows only when GeoMetrikks has an earlier period, so a new install shows none.
+- When the log format has no request times, the two timing cards show "N/A".
+- When GeoMetrikks has no ASN data for the window, Traffic Origin says "No ASN data". The Spamhaus DROP card shows only when GeoMetrikks sends a DROP count, which needs its DROP lists loaded.
+- If GeoMetrikks is down, the card shows an error line and the other items keep working.
 
 ### 📶 UniFi
 

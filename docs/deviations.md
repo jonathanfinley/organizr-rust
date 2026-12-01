@@ -47,17 +47,17 @@ What stays exactly as in PHP is listed in [Kept exactly as PHP has it](#-kept-ex
 | The import from PHP Organizr | D-14, D-24, D-41, D-56, D-148, D-156, D-158, D-211 |
 | Users and groups | D-05, D-15, D-31, D-36, D-37, D-38, D-51, D-52, D-57, D-82, D-129, D-160, D-164, D-185, D-186, D-188, D-213 |
 | Tabs and categories | D-28, D-32, D-39, D-47, D-48, D-174 |
-| Settings and configuration | D-06, D-07, D-14, D-29, D-45, D-53, D-96, D-106, D-112, D-116, D-155, D-162, D-191, D-206, D-211, D-212 |
-| Pictures, icons and favicons | D-10, D-54, D-56, D-93, D-123, D-126, D-168, D-214 |
+| Settings and configuration | D-06, D-07, D-14, D-29, D-45, D-53, D-96, D-106, D-112, D-116, D-155, D-162, D-191, D-206, D-211, D-212, D-215 |
+| Pictures, icons and favicons | D-10, D-54, D-56, D-93, D-123, D-126, D-168, D-214, D-215 |
 | Backups and restore | D-10, D-26, D-74, D-147, D-169, D-183 |
 | Updates | D-23 |
 | Log, errors and request ids | D-13, D-34, D-84, D-190 |
 | The server and its connections | D-200 |
 | E-mail | D-09, D-58, D-82, D-138, D-144, D-160, D-179, D-193, D-197 |
 | Scheduled jobs | D-33, D-43, D-66, D-74, D-172 |
-| Homepage items | D-61 to D-65, D-70, D-71, D-77 to D-81, D-100 to D-103, D-108, D-113, D-115, D-123, D-126, D-128, D-137, D-142, D-151, D-152, D-153, D-154, D-165, D-166, D-167, D-175, D-176, D-177, D-196, D-201, D-202, D-203, D-204, D-205, D-206, D-207, D-208, D-210, D-212, D-214 |
+| Homepage items | D-61 to D-65, D-70, D-71, D-77 to D-81, D-100 to D-103, D-108, D-113, D-115, D-123, D-126, D-128, D-137, D-142, D-151, D-152, D-153, D-154, D-165, D-166, D-167, D-175, D-176, D-177, D-196, D-201, D-202, D-203, D-204, D-205, D-206, D-207, D-208, D-210, D-212, D-214, D-215 |
 | Custom HTML items | D-61, D-76, D-111, D-131 |
-| Connection tests (`/test/*`) | D-72, D-77, D-78, D-79, D-80, D-81, D-86, D-101, D-102, D-137, D-154, D-165, D-172, D-203, D-204, D-206 |
+| Connection tests (`/test/*`) | D-72, D-77, D-78, D-79, D-80, D-81, D-86, D-101, D-102, D-137, D-154, D-165, D-172, D-203, D-204, D-206, D-215 |
 | Certificates and TLS | D-11, D-17, D-60, D-85, D-86, D-98, D-104 |
 | Outbound requests and SSRF | D-08, D-16, D-55, D-81, D-91, D-122, D-137, D-154, D-165, D-166, D-167, D-194 |
 | Built-in plugins | D-44, D-66, D-67, D-68, D-69, D-94, D-95, D-115, D-116, D-118 to D-121, D-130, D-134, D-144, D-149, D-180, D-181, D-182, D-193, D-194 |
@@ -117,11 +117,12 @@ Every route is below `/api/v2`. Entries that touch every route: D-03 (same-origi
 | `/homepage/tautulli/*`, `/homepage/weather/*` | D-63, D-81, D-177, D-202 |
 | `/homepage/pihole/stats`, `/homepage/adguard/stats` | D-71, D-80, D-101, D-102, D-165, D-203, D-204, D-205 |
 | `/homepage/netdata`, `monitorr`, `octoprint`, `unifi`, `prompage`, `jellystat` | D-80, D-81, D-165, D-175, D-196, D-201 |
+| `/homepage/geometrikks/data` | D-215 |
 | `/homepage/netronome/data` | D-128 |
 | `/homepage/healthchecks` | D-165 |
 | `/homepage/kuma/data` | D-166 |
 | `/homepage/donate*`, `/homepage/youtube/{query}`, `POST /homepage/scrape` | D-16, D-81, D-152 |
-| `/test/{service}` | D-72, D-77, D-78, D-79, D-80, D-81, D-86, D-101, D-102, D-137, D-154, D-165, D-172, D-203, D-204, D-206 |
+| `/test/{service}` | D-72, D-77, D-78, D-79, D-80, D-81, D-86, D-101, D-102, D-137, D-154, D-165, D-172, D-203, D-204, D-206, D-215 |
 | `/socks/…`, `/multiple/socks/…` | D-91, D-137, D-154 |
 | `/plugins`, `/plugins/manage/{plugin}`, `/plugins/marketplace` | D-94, D-116 |
 | `/plugins/chat/*` | D-44, D-95 |

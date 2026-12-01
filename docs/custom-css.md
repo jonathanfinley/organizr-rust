@@ -165,10 +165,12 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-card-more` | Both | The times of a health check, which a click shows |
 | `.org-tone-success`, `.org-tone-warning`, `.org-tone-error`, `.org-tone-info`, `.org-tone-primary` | Both | The state of a card. Each sets the variable `--org-state`, which colors the edge and the icon |
 | `.org-fill` | Both | A box filled with the color of its state, with `.org-tone-success`, `.org-tone-warning`, `.org-tone-error`, `.org-tone-info`, `.org-tone-primary` or `.org-tone-neutral` |
-| `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint, Speedtest and Netronome items |
+| `.org-tile` | Both | A dark tile in the Monitorr, UniFi, OctoPrint, Speedtest, Netronome and GeoMetrikks items |
 | `.org-adguard-card` | Both | A card of numbers in the AdGuard Home item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
 | `.org-pihole-card` | Both | A tile of numbers in the Pi-hole item. The item sets its color itself, so change it with `background-color`, `color` or `box-shadow` |
 | `.org-speedtest-icon` | Both | The icon of a card in the Speedtest and Netronome items. The item sets its color itself, so change it with `color` or `background-color` |
+| `.org-gmk-value` | Both | The big number of a card in the GeoMetrikks item |
+| `.org-gmk-trend` | Both | The trend of a card in the GeoMetrikks item: an arrow and the change against the period before. It shows only when GeoMetrikks has an earlier period |
 | `.org-netdata` | Both | The row of charts in the Netdata item |
 | `.org-netdata-chart` | Both | One chart of the Netdata item, with `.org-netdata-ring`, `.org-netdata-gauge` or `.org-netdata-number` for its display |
 | `.org-netdata-error` | Both | A chart without a number, which shows its title and the reason |
@@ -233,7 +235,7 @@ On the modern layout, `.org-tile`, `.org-fill`, `.org-adguard-card`, `.org-pihol
 
 Each item also has the attribute `data-item` with the item's key, for example `data-item="homepageOrdercustomhtml01"`. Use it to aim at one of several items of the same kind.
 
-The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `overseerr`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `radarrqueue`, `rtorrent`, `sabnzbd`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
+The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `geometrikks`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `overseerr`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `radarrqueue`, `rtorrent`, `sabnzbd`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
 
 ### 📅 Calendar
 
