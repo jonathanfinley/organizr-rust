@@ -14,6 +14,7 @@ pub mod emby_join;
 pub mod emby_live_tv;
 pub mod frames;
 pub mod ftp;
+pub mod geometrikks;
 pub mod health_checks;
 pub mod http;
 pub mod ical;
