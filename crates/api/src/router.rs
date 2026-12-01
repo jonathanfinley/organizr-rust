@@ -385,6 +385,10 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
             &get(homepage::speedtest_tracker::data),
         )?
         .route("/homepage/netronome/data", &get(homepage::netronome::data))?
+        .route(
+            "/homepage/geometrikks/data",
+            &get(homepage::geometrikks::data),
+        )?
         .route("/homepage/octoprint/data", &get(homepage::octoprint::data))?
         .route("/homepage/unifi/data", &get(homepage::unifi::data))?
         .route(

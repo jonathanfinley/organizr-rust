@@ -3165,3 +3165,69 @@ pub async fn socks_app() -> StandIn {
     )
     .await
 }
+
+/// The read key of the `GeoMetrikks` stand-in.
+pub const GEOMETRIKKS_KEY: &str = "gmk_made-up-read-key";
+
+fn has_geometrikks_key(headers: &HeaderMap) -> bool {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        == Some(format!("Bearer {GEOMETRIKKS_KEY}").as_str())
+}
+
+fn geometrikks_refusal() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        axum::Json(json!({"error": "invalid API key"})),
+    )
+        .into_response()
+}
+
+async fn geometrikks_summary(headers: HeaderMap) -> Response {
+    if !has_geometrikks_key(&headers) {
+        return geometrikks_refusal();
+    }
+    axum::Json(json!({
+        "currentPeriod": {
+            "totalRequests": 4271, "timedRequests": 4271, "totalGeoEvents": 4271,
+            "uniqueIps": 21, "uniqueCountries": 5, "totalBytesSent": 50_032_348,
+            "avgBytesPerRequest": 11_714.434_090_376_96,
+            "status2xx": 3964, "status3xx": 110, "status4xx": 197, "status5xx": 0,
+            "avgRequestTime": 0.177_351_674_081_010_07, "maxRequestTime": 2.211,
+            "malformedRequests": 1, "errorRate": 0.046_125_029_267_150_55,
+        },
+        "previousPeriod": null,
+        "percentChanges": null,
+    }))
+    .into_response()
+}
+
+async fn geometrikks_top_asns(headers: HeaderMap) -> Response {
+    if !has_geometrikks_key(&headers) {
+        return geometrikks_refusal();
+    }
+    axum::Json(json!({
+        "startDate": "2026-11-30T00:00:00Z", "endDate": "2026-12-01T00:00:00Z",
+        "totalRequests": 4286, "totalBytes": 50_123_712,
+        "items": [{"asn": 4213, "organization": "Krypt Technologies",
+                   "hits": 2150, "totalBytes": 17_573_958, "category": "other"}],
+        "categories": [
+            {"category": "drop", "hits": 0, "totalBytes": 0},
+            {"category": "hosting", "hits": 9, "totalBytes": 132_228},
+            {"category": "other", "hits": 4277, "totalBytes": 49_991_484},
+        ],
+        "dropAsnCount": 0,
+    }))
+    .into_response()
+}
+
+/// A stand-in for `GeoMetrikks`: the summary and the top ASNs, for a Bearer key.
+pub async fn geometrikks() -> StandIn {
+    StandIn::start(
+        Router::new()
+            .route("/api/v1/analytics/summary", get(geometrikks_summary))
+            .route("/api/v1/analytics/top-asns", get(geometrikks_top_asns)),
+    )
+    .await
+}

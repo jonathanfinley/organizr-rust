@@ -13,6 +13,7 @@ pub mod downloaders;
 pub mod downloaders_more;
 pub mod emby;
 pub mod emby_live_tv;
+pub mod geometrikks;
 pub mod health_checks;
 pub mod helpers;
 pub mod html;
@@ -189,6 +190,7 @@ fn item_of(key: &'static str) -> Option<(Item, Permissions)> {
         "homepageOrderMonitorr" => ("monitorr", monitorr::permissions()),
         "homepageOrderSpeedtest" => ("speedtest", speedtest_tracker::permissions()),
         "homepageOrderNetronome" => ("netronome", netronome::permissions()),
+        "homepageOrderGeoMetrikks" => ("geometrikks", geometrikks::permissions()),
         "homepageOrderOctoprint" => ("octoprint", octoprint::permissions()),
         "homepageOrderunifi" => ("unifi", unifi::permissions()),
         "homepageOrderPromPage" => ("prompage", prompage::permissions()),
