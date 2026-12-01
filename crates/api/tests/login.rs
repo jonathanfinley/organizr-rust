@@ -298,6 +298,19 @@ async fn password_of_digits_can_be_sent_as_a_number() {
     .await;
 }
 
+/// The settings of the install with `rememberMeDays` set to a text. A function of its
+/// own keeps the large `Settings` value out of the future of the test.
+fn remember_settings(days: &str) -> Settings {
+    let mut settings = Settings::defaults();
+    settings
+        .set("uuid", &json!(seed::INSTALL_ID))
+        .expect("the value is valid");
+    settings
+        .set("rememberMeDays", &json!(days))
+        .expect("the value is valid");
+    settings
+}
+
 #[tokio::test]
 async fn remembered_login_lasts_the_days_of_the_setting_but_at_most_a_year() {
     on_each_engine(async |database| {
@@ -309,14 +322,7 @@ async fn remembered_login_lasts_the_days_of_the_setting_but_at_most_a_year() {
         });
 
         for (setting, days) in [("30", 30), ("1000", 365)] {
-            let mut settings = Settings::defaults();
-            settings
-                .set("uuid", &json!(seed::INSTALL_ID))
-                .expect("the value is valid");
-            settings
-                .set("rememberMeDays", &json!(setting))
-                .expect("the value is valid");
-            let app = app_with(database, settings);
+            let app = app_with(database, remember_settings(setting));
 
             let answer = post_login(&app, &body, &[], "198.51.100.7:50000").await;
 
