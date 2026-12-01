@@ -41,7 +41,7 @@ export const GEOMETRIKKS: HomepageItemForm = {
             key: 'geoMetrikksApiKey',
             kind: 'secret',
             label: 'API Key',
-            help: 'The API key of GeoMetrikks. It is sent as a bearer token.',
+            help: "A Read API key from GeoMetrikks' Settings › API keys",
           },
           {
             key: 'geoMetrikksDisableCertCheck',
@@ -53,6 +53,27 @@ export const GEOMETRIKKS: HomepageItemForm = {
             kind: 'switch',
             label: 'Use Custom Certificate',
           },
+          {
+            kind: 'button',
+            label: 'Test Connection',
+            help: 'Remember! Please save before using the test button!',
+            text: 'Test Connection',
+            action: { kind: 'test', path: 'test/geometrikks', method: 'POST' },
+          },
+        ],
+      },
+      {
+        id: 'sections',
+        title: 'Sections',
+        entries: [
+          { key: 'homepageGeoMetrikksTraffic', kind: 'switch', label: 'Traffic Overview' },
+          { key: 'homepageGeoMetrikksStatus', kind: 'switch', label: 'HTTP Status Codes' },
+          {
+            key: 'homepageGeoMetrikksPerformance',
+            kind: 'switch',
+            label: 'Performance & Bandwidth',
+          },
+          { key: 'homepageGeoMetrikksOrigin', kind: 'switch', label: 'Traffic Origin' },
         ],
       },
       {
@@ -62,7 +83,7 @@ export const GEOMETRIKKS: HomepageItemForm = {
           {
             key: 'homepageGeoMetrikksWindow',
             kind: 'select',
-            label: 'Time Window',
+            label: 'Window',
             help: 'The period that the numbers are taken from',
             choices: [
               { label: 'Last Hour', value: '1h' },
@@ -71,15 +92,12 @@ export const GEOMETRIKKS: HomepageItemForm = {
               { label: 'Last 30 Days', value: '30d' },
             ],
           },
-          { key: 'homepageGeoMetrikksTraffic', kind: 'switch', label: 'Show Traffic' },
-          { key: 'homepageGeoMetrikksStatus', kind: 'switch', label: 'Show Status' },
-          { key: 'homepageGeoMetrikksPerformance', kind: 'switch', label: 'Show Performance' },
-          { key: 'homepageGeoMetrikksOrigin', kind: 'switch', label: 'Show Traffic Origin' },
           {
             key: 'homepageGeoMetrikksRefresh',
             kind: 'select',
             label: 'Refresh Seconds',
             choices: [
+              { label: '30 [30 Seconds]', value: '30000' },
               { label: '60 [1 Minute]', value: '60000' },
               { label: '300 [5 Minutes]', value: '300000' },
               { label: '600 [10 Minutes]', value: '600000' },

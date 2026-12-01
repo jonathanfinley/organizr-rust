@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+
+import { cards, type GeoMetrikksAnswer, type Section } from './geometrikks';
+
+const PERIOD = {
+  totalRequests: 4271,
+  timedRequests: 4271,
+  totalGeoEvents: 4271,
+  uniqueIps: 21,
+  uniqueCountries: 5,
+  totalBytesSent: 50032348,
+  avgBytesPerRequest: 11714.43409037696,
+  status2xx: 3964,
+  status3xx: 110,
+  status4xx: 197,
+  status5xx: 0,
+  avgRequestTime: 0.17735167408101007,
+  maxRequestTime: 2.211,
+  malformedRequests: 1,
+};
+
+const ORIGIN = {
+  totalRequests: 4286,
+  top: { asn: 4213, organization: 'Krypt Technologies', hits: 2150 },
+  drop: 0,
+  hosting: 9,
+  other: 4277,
+  dropAsnCount: 0,
+};
+
+function answer(over: Partial<GeoMetrikksAnswer> = {}): GeoMetrikksAnswer {
+  return {
+    options: {
+      title: 'GeoMetrikks',
+      titleToggle: true,
+      window: '24h',
+      sections: { traffic: true, status: true, performance: true, origin: true },
+    },
+    summary: { currentPeriod: PERIOD, percentChanges: null },
+    origin: ORIGIN,
+    ...over,
+  };
+}
+
+const card = (sections: Section[], id: Section['id'], label: string) =>
+  sections.find((one) => one.id === id)?.cards.find((one) => one.label === label);
+
+describe('cards', () => {
+  it('formats the numbers of the owner as GeoMetrikks does', () => {
+    const sections = cards(answer());
+    expect(sections.map((one) => one.title)).toEqual([
+      'Traffic Overview',
+      'HTTP Status Codes',
+      'Performance & Bandwidth',
+      'Traffic Origin',
+    ]);
+    expect(card(sections, 'traffic', 'Total Requests')?.value).toBe('4,271');
+    expect(card(sections, 'status', '2xx Success')?.value).toBe('92.8%');
+    expect(card(sections, 'status', '4xx Client Error')?.subtitle).toBe('4.6% of requests');
+    expect(card(sections, 'performance', 'Avg Response Time')?.value).toBe('177 ms');
+    expect(card(sections, 'performance', 'Max Response Time')?.value).toBe('2.21 s');
+    expect(card(sections, 'performance', 'Data Sent')?.value).toBe('47.7 MB');
+    expect(card(sections, 'performance', 'Data Sent')?.subtitle).toBe('11.4 KB per request');
+    expect(card(sections, 'origin', 'Hosting')?.value).toBe('0.2%');
+    expect(card(sections, 'origin', 'DROP')?.value).toBe('0.0%');
+    expect(card(sections, 'origin', 'Top ASN')?.value).toBe('Krypt Technologies');
+  });
+
+  it('shows a trend only for a change that is a number, good or bad by its rule', () => {
+    expect(
+      cards(answer())
+        .flatMap((one) => one.cards)
+        .filter((one) => one.change),
+    ).toEqual([]);
+
+    const sections = cards(
+      answer({
+        summary: {
+          currentPeriod: PERIOD,
+          percentChanges: {
+            logRecords: 12.3,
+            avgRequestTime: 4,
+            malformedRate: -2,
+            bytesSent: null,
+          },
+        },
+      }),
+    );
+    expect(card(sections, 'traffic', 'Total Requests')?.change).toEqual({
+      percent: 12.3,
+      good: true,
+    });
+    expect(card(sections, 'performance', 'Avg Response Time')?.change?.good).toBe(false);
+    expect(card(sections, 'performance', 'Malformed Requests')?.change?.good).toBe(true);
+    expect(card(sections, 'performance', 'Data Sent')?.change).toBeUndefined();
+  });
+
+  it('says N/A for the timings when no request was timed, and has no NaN', () => {
+    const sections = cards(
+      answer({
+        summary: {
+          currentPeriod: { ...PERIOD, timedRequests: 0, avgRequestTime: 0, maxRequestTime: 0 },
+          percentChanges: null,
+        },
+      }),
+    );
+    expect(card(sections, 'performance', 'Avg Response Time')?.value).toBe('N/A');
+    expect(card(sections, 'performance', 'Max Response Time')?.value).toBe('N/A');
+    expect(JSON.stringify(sections)).not.toContain('NaN');
+  });
+
+  it('says No ASN data for categories that are all zero, and hides DROP when it is null', () => {
+    const empty = cards(
+      answer({ origin: { ...ORIGIN, totalRequests: 0, top: null, hosting: 0, other: 0 } }),
+    );
+    const origin = empty.find((one) => one.id === 'origin');
+    expect(origin?.note).toBe('No ASN data');
+    expect(origin?.cards).toEqual([]);
+
+    const nodrop = cards(answer({ origin: { ...ORIGIN, drop: null } }));
+    expect(card(nodrop, 'origin', 'DROP')).toBeUndefined();
+    expect(card(nodrop, 'origin', 'Hosting')?.value).toBe('0.2%');
+  });
+
+  it('leaves out a section that is off, and all when there is no data', () => {
+    const base = answer();
+    const off = cards({
+      ...base,
+      options: {
+        ...base.options,
+        sections: { ...base.options.sections, status: false, origin: false },
+      },
+    });
+    expect(off.map((one) => one.id)).toEqual(['traffic', 'performance']);
+    expect(cards(answer({ summary: null, origin: null }))).toEqual([]);
+  });
+});

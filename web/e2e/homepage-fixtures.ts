@@ -1264,6 +1264,72 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
     ],
   },
   {
+    kind: 'geometrikks',
+    settings: {
+      homepageGeoMetrikksEnabled: true,
+      geoMetrikksURL: 'https://geometrikks.invalid',
+      geoMetrikksApiKey: 'fixture-key',
+    },
+    routes: [
+      {
+        pattern: 'homepage/geometrikks/data',
+        normal: {
+          options: {
+            title: 'GeoMetrikks',
+            titleToggle: true,
+            window: '24h',
+            sections: { traffic: true, status: true, performance: true, origin: true },
+          },
+          summary: {
+            currentPeriod: {
+              totalRequests: 4271,
+              timedRequests: 4271,
+              totalGeoEvents: 4271,
+              uniqueIps: 21,
+              uniqueCountries: 5,
+              totalBytesSent: 50032348,
+              avgBytesPerRequest: 11714.43409037696,
+              status2xx: 3964,
+              status3xx: 110,
+              status4xx: 197,
+              status5xx: 0,
+              avgRequestTime: 0.17735167408101007,
+              maxRequestTime: 2.211,
+              malformedRequests: 1,
+              errorRate: 0,
+            },
+            percentChanges: { logRecords: 12.3, avgRequestTime: -4, bytesSent: 8.5 },
+          },
+          origin: {
+            totalRequests: 4286,
+            top: { asn: 4213, organization: 'Krypt Technologies', hits: 2150 },
+            drop: 0,
+            hosting: 9,
+            other: 4277,
+            dropAsnCount: 0,
+          },
+        },
+        empty: {
+          options: {
+            title: 'GeoMetrikks',
+            titleToggle: true,
+            window: '24h',
+            sections: { traffic: true, status: true, performance: true, origin: true },
+          },
+          summary: null,
+          origin: {
+            totalRequests: 0,
+            top: null,
+            drop: null,
+            hosting: 0,
+            other: 0,
+            dropAsnCount: 0,
+          },
+        },
+      },
+    ],
+  },
+  {
     kind: 'octoprint',
     settings: {
       homepageOctoprintEnabled: true,

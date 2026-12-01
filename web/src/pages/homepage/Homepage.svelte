@@ -17,6 +17,7 @@
   import Donate from './Donate.svelte';
   import Downloaders from './Downloaders.svelte';
   import EmbyLiveTv from './EmbyLiveTv.svelte';
+  import GeoMetrikks from './GeoMetrikks.svelte';
   import HealthChecks from './HealthChecks.svelte';
   import Indexers from './Indexers.svelte';
   import Jdownloader from './Jdownloader.svelte';
@@ -79,6 +80,7 @@
     'monitorr',
     'speedtest',
     'netronome',
+    'geometrikks',
     'octoprint',
     'unifi',
     'prompage',
@@ -205,6 +207,8 @@
           <SpeedtestTracker />
         {:else if item.kind === 'netronome'}
           <Netronome />
+        {:else if item.kind === 'geometrikks'}
+          <GeoMetrikks />
         {:else if item.kind === 'octoprint'}
           <Octoprint />
         {:else if item.kind === 'unifi'}

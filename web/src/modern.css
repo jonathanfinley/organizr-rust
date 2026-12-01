@@ -1895,6 +1895,17 @@
     box-shadow: inset 4px 0 0 0 var(--org-state);
   }
 
+  /* The numbers and trends of GeoMetrikks: the tone a little toward the text, to read on
+     the tile of the theme. */
+  [data-layout='modern'] .org-gmk-value,
+  [data-layout='modern'] .org-gmk-trend {
+    color: color-mix(
+      in oklab,
+      var(--org-state, var(--color-base-content)) 75%,
+      var(--color-base-content)
+    );
+  }
+
   /* The icons of Speedtest Tracker: the color of the card a little toward the text. */
   [data-layout='modern'] .org-speedtest-icon {
     color: color-mix(in oklab, var(--org-state) 75%, var(--color-base-content));

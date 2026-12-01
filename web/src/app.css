@@ -3651,6 +3651,13 @@
     color: var(--org-state);
   }
 
+  /* The GeoMetrikks item: the number of a card and its trend take the color of the tone of
+     the card (`--org-state`), or the text color of the card when it has none. */
+  .org-gmk-value,
+  .org-gmk-trend {
+    color: var(--org-state, inherit);
+  }
+
   /*
    * The weather item: an icon, a temperature and a time in each cell of the rows of the
    * next hours and days, and a colored badge for the air quality index. The badge colors

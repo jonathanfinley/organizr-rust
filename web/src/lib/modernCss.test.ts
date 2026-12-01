@@ -208,6 +208,8 @@ const HOMEPAGE_CLASSES = [
   'org-tile',
   'org-fill',
   'org-adguard-card',
+  'org-gmk-value',
+  'org-gmk-trend',
   'org-pihole-card',
   'org-speedtest-icon',
   'org-calendar-other',
