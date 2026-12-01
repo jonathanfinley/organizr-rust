@@ -3,6 +3,7 @@
 import { api, failureText } from './api';
 import { browserStorage, copyJellyfinLogin } from './jellyfinSso';
 import { applyLook, type Look } from './look';
+import { syncThemeColorSoon } from './themeColor';
 import { applyCustomScript, applyIcons, DEFAULT_THEME } from './theme';
 import {
   CO_ADMIN,
@@ -49,6 +50,7 @@ class Session {
       this.error = null;
       document.title = data.appearance.title || 'Organizr';
       applyLook(this.look, data.theme, data.appearance);
+      syncThemeColorSoon();
       applyIcons(data.appearance.favIcons);
       applyCustomScript(data.appearance, data.status.status === 'ok');
       if (data.user?.loggedin) {

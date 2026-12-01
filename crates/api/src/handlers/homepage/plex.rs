@@ -157,6 +157,67 @@ impl Asked {
     }
 }
 
+/// How many wide pictures of recently added items one load of the list fetches.
+const WIDE_PICTURES_PER_LOAD: usize = 12;
+
+/// Fetches the wide pictures of recently added items that the cache does not hold yet,
+/// in the background. The login page picks its random wallpaper from the wide pictures
+/// of the cache (`useRandomMediaImage`), which PHP only has once something played while
+/// Organizr was open, so its wallpaper hardly ever changes (PHP Organizr issue #1937).
+fn keep_wide_pictures_later(
+    state: &AppState,
+    asked: &Asked,
+    http: organizr_integrations::http::Outbound,
+    items: &[Value],
+    wide: (u32, u32),
+) {
+    let Some(cache) = state.picture_cache().cloned() else {
+        return;
+    };
+    let wanted: Vec<(String, String)> = items
+        .iter()
+        .filter_map(|item| {
+            let picture = item.get("nowPlayingThumb")?.as_str()?;
+            let key = item.get("nowPlayingKey")?.as_str()?;
+            if key == "no-np" || !plex_server::is_library_picture(picture) {
+                return None;
+            }
+            let name = format!("plex-{}", plex_server::picture_name(picture, wide, key));
+            (picture_cache::is_cache_name(&name) && !cache.is_fresh(&name))
+                .then(|| (picture.to_owned(), name))
+        })
+        .take(WIDE_PICTURES_PER_LOAD)
+        .collect();
+    if wanted.is_empty() {
+        return;
+    }
+    let url = asked.url.clone();
+    let token = asked.settings.plex_token.clone();
+    let never_check_certificate = asked.settings.plex_disable_cert_check;
+    tokio::spawn(async move {
+        let server = Server {
+            url: &url,
+            token: &token,
+            timeout: None,
+            never_check_certificate,
+        };
+        for (picture, name) in wanted {
+            match server.picture(&http, &picture, wide, PICTURE_LIMIT).await {
+                Ok(Some(content)) if picture_cache::picture_type(&content).is_some() => {
+                    if let Err(error) = cache.keep(&name, &content).await {
+                        tracing::warn!(%error, "a wide picture of the Plex server could not be kept");
+                    }
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::debug!(%error, "a wide picture of the Plex server could not be loaded");
+                    break;
+                }
+            }
+        }
+    });
+}
+
 /// Whether the picture cache holds a fresh picture of the server with the given key.
 fn cache_check(cache: Option<&PictureCache>) -> impl Fn(&str) -> bool + '_ {
     move |key: &str| cache.is_some_and(|cache| cache.is_fresh(&format!("plex-{key}")))
@@ -297,6 +358,9 @@ pub async fn recent(
     if let Some(added) = &mut added {
         let time = |item: &Value| item.get("addedAt").and_then(Value::as_i64).unwrap_or(0);
         added.sort_by_key(|item| std::cmp::Reverse(time(item)));
+    }
+    if let Some(added) = &added {
+        keep_wide_pictures_later(&state, &asked, http.clone(), added, context.wide);
     }
     Ok(Envelope::success(asked.answer(added.map(Value::from))))
 }

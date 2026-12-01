@@ -3,6 +3,8 @@
   // then what the server knows more, as the metadata pop-up of PHP Organizr.
   import Dialog from '../../components/Dialog.svelte';
   import { api, failureText } from '../../lib/api';
+  import { frames } from '../../lib/frames.svelte';
+  import { framedTabNamed } from '../../lib/menu';
   import {
     linkOf,
     pictureAddress,
@@ -10,6 +12,8 @@
     type PlexItem,
     subtitleOf,
   } from '../../lib/plex';
+  import { router, tabHash } from '../../lib/route.svelte';
+  import { session } from '../../lib/session.svelte';
 
   let {
     item,
@@ -52,6 +56,19 @@
   const genres = $derived(Array.isArray(shown.metadata?.genres) ? shown.metadata.genres : []);
   const actors = $derived(Array.isArray(shown.metadata?.actors) ? shown.metadata.actors : []);
   const picture = $derived(pictureAddress(shown.nowPlayingImageURL));
+  // The Organizr tab of the server, when "Tab Name" names one: the item opens inside it.
+  const tab = $derived(
+    item.openTab && item.tabName ? framedTabNamed(session.tabs, item.tabName) : undefined,
+  );
+
+  function openInTab() {
+    if (!tab || !link) {
+      return;
+    }
+    frames.openAt(tab.id, link);
+    router.go(tabHash(tab.name));
+    onclose();
+  }
 </script>
 
 <Dialog title={item.title} {onclose}>
@@ -93,7 +110,9 @@
     </p>
   {/if}
   <div class="modal-action">
-    {#if link}
+    {#if link && tab}
+      <button type="button" class="btn" onclick={openInTab}>Open in {serverName}</button>
+    {:else if link}
       <a class="btn" href={link} target="_blank" rel="noopener noreferrer">
         Open in {serverName}
       </a>

@@ -80,3 +80,66 @@ async fn caller_cannot_put_one_picture_under_the_name_of_another() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn recent_items_bring_their_wide_pictures_into_the_cache() {
+    // The login page picks its random wallpaper from the wide pictures of the cache
+    // (PHP Organizr issue #1937).
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = organizr_testkit::homepage_services::jellyfin().await;
+        let folder = tempfile::tempdir().expect("a folder for the pictures");
+        let app = installed_app_in(database, folder.path());
+        let saved = call(
+            &app,
+            As::Admin,
+            "PUT",
+            "/config",
+            Some(json!({
+                "homepageJellyfinEnabled": true,
+                "homepageJellyfinAuth": 4,
+                "homepageJellyfinRecent": true,
+                "homepageJellyfinRecentAuth": 4,
+                "jellyfinURL": server.url(),
+                "jellyfinToken": organizr_testkit::homepage_services::MEDIA_SERVER_KEY,
+            })),
+        )
+        .await;
+        assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+
+        let recent = call(&app, As::Admin, "GET", "/homepage/jellyfin/recent", None).await;
+        assert_eq!(recent.status, StatusCode::OK, "{}", recent.body);
+        let mut kept = Vec::new();
+        for _ in 0..50 {
+            kept = std::fs::read_dir(folder.path().join("cache"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| name.ends_with("-np.jpg"))
+                .collect::<Vec<_>>();
+            if !kept.is_empty() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        assert!(!kept.is_empty(), "no wide picture was kept");
+        assert!(
+            kept.iter().all(|name| name.starts_with("jellyfin-")),
+            "{kept:?}"
+        );
+        assert!(
+            server
+                .seen()
+                .iter()
+                .any(|seen| seen.path.starts_with("/Items/815/Images/Backdrop?")),
+            "{:?}",
+            server
+                .seen()
+                .into_iter()
+                .map(|seen| seen.path)
+                .collect::<Vec<_>>()
+        );
+    })
+    .await;
+}

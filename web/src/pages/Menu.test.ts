@@ -219,7 +219,7 @@ describe('TabFrames', () => {
     return [...container.querySelectorAll('iframe')].map((frame) => ({
       title: frame.title,
       address: frame.getAttribute('src'),
-      hidden: frame.classList.contains('hidden'),
+      hidden: frame.classList.contains('org-frame-away'),
     }));
   }
 

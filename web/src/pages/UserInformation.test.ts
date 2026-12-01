@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { session } from '../lib/session.svelte';
+import type { Launch } from '../lib/types';
 import { stubApi } from '../test-helpers';
 import UserInformation from './UserInformation.svelte';
 
@@ -84,5 +86,40 @@ describe('the panel User Information of the account page', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Username taken');
+  });
+});
+
+describe('the password fields with a sign-in through a back end', () => {
+  afterEach(() => {
+    session.launch = null;
+  });
+
+  function signIn(authType: string, groupID: number) {
+    session.launch = {
+      user: { groupID },
+      settings: { misc: { authType, authBackend: 'ldap' } },
+    } as unknown as Launch;
+  }
+
+  it('leaves them out with Backend Only, and says where to change the password', async () => {
+    signIn('external', 4);
+    await show();
+    expect(screen.getByText('You log in with your LDAP password. Change it there.')).toBeTruthy();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.queryByLabelText('Verify Password')).toBeNull();
+  });
+
+  it('keeps them with Organizr DB + Backend, and says the back end replaces it', async () => {
+    signIn('both', 4);
+    await show();
+    expect(screen.getByText(/When you do, it replaces the password set here/)).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+  });
+
+  it('keeps them for an Admin, whose password no back end replaces', async () => {
+    signIn('external', 0);
+    await show();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+    expect(screen.queryByText(/LDAP password/)).toBeNull();
   });
 });

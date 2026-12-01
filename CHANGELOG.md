@@ -30,6 +30,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Changed
 
+- The page **Account** shows no password fields to a user who logs in only through LDAP, FTP, Plex, Emby or Jellyfin (**Backend Only**), and says to change the password there. With **Organizr DB + Backend**, a note says that a login through the service replaces the password set here. Admins and Co-Admins see the fields as before (D-213, PHP Organizr issue #1662).
+- **Use Random Media Wallpaper From Media Server** has more to pick from: each load of **Recently added** for Plex, Emby or Jellyfin also keeps the wide pictures of its items. Before, only what played while Organizr was open counted, so the wallpaper hardly ever changed (D-214, PHP Organizr issue #1937).
 - One container, with no PHP, web server or cron. Updates mean pulling a new image.
 - The set-up wizard asks for a set-up code from the log, so nobody else can take over a new install.
 - The set-up code lasts until the install is set up. It no longer changes at each start, so the wizard's own restart doesn't ask for a new one (D-211).
@@ -62,6 +64,9 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- Tabs that stay open in the background keep their full size, so a page in a frame (a dashboard, a chart) no longer draws itself at the wrong size and stays that way when you come back (PHP Organizr issue #2089).
+- On a phone, the browser's bar takes the background color of your theme and color set, and changes with them (PHP Organizr issue #1773).
+- The link in the details of a Plex, Emby or Jellyfin poster opens in the Organizr tab that **Tab Name** names, by name or number, when that tab opens in a frame. Before, it always opened a new browser tab (PHP Organizr issues #1884 and #1918).
 - A stored password, token or key can be removed in the settings: the new trash button next to the field removes it at the next **Save**. Before, an empty field always kept the stored value.
 - A Pi-hole address that ends in `/admin`, as Pi-hole 5 addresses did, works with Pi-hole 6. Before, the test said "Login failed" (D-203).
 - When Pi-hole refuses the connection, the error says that Pi-hole 6 serves its API on the port of its web interface (D-203).

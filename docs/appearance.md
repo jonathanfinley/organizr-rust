@@ -148,7 +148,7 @@ Your [custom CSS](custom-css.md) comes after these colors, so it wins on both la
 
 The switch **Use Random Media Wallpaper From Media Server** (key `useRandomMediaImage`, off by default) is in the section **Login page** of **Appearance**. It shows a picture of something that was played as the background of the login page.
 
-Organizr picks the picture at random from the pictures that the homepage keeps of what plays now on Plex, Emby or Jellyfin, and of the Tautulli statistics. A picture counts only when it is at least as wide as the "playing now" pictures: 1200 pixels times the setting **Image Cache Quality** (`cacheImageSize`). Until the homepage has kept such a picture, the login page shows the **Login Wallpaper**, or no picture (D-123).
+Organizr picks the picture at random from the pictures that the homepage keeps of what plays now on Plex, Emby or Jellyfin, and of the Tautulli statistics. A picture counts only when it is at least as wide as the "playing now" pictures: 1200 pixels times the setting **Image Cache Quality** (`cacheImageSize`). Each load of **Recently added** on the homepage also keeps the wide pictures of up to 12 of its items, so the choice grows even when nothing plays while Organizr is open (D-214). Until the homepage has kept such a picture, the login page shows the **Login Wallpaper**, or no picture (D-123).
 
 ## 🔖 Icons of the page
 

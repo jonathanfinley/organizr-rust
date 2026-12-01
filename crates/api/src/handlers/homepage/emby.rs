@@ -274,7 +274,82 @@ async fn recent(request: Request<'_>, kind: Kind) -> Result<Envelope<Value>, Ref
         .map_err(|error| asked.unreachable(&error))?
         .ok_or_else(|| asked.refused())?;
     let is_cached = cache_check(kind, request.state.picture_cache());
-    Ok(answer(&emby::items(&added, &asked.context(&is_cached))))
+    let items = emby::items(&added, &asked.context(&is_cached));
+    let wide = asked.context(&is_cached).wide;
+    keep_wide_pictures_later(request.state, &asked, http.clone(), &items, wide);
+    Ok(answer(&items))
+}
+
+/// How many wide pictures of recently added items one load of the list fetches.
+const WIDE_PICTURES_PER_LOAD: usize = 12;
+
+/// Fetches the wide pictures of recently added items that the cache does not hold yet,
+/// in the background. The login page picks its random wallpaper from the wide pictures
+/// of the cache (`useRandomMediaImage`), which PHP only has once something played while
+/// Organizr was open, so its wallpaper hardly ever changes (PHP Organizr issue #1937).
+fn keep_wide_pictures_later(
+    state: &AppState,
+    asked: &Asked,
+    http: Outbound,
+    items: &[Value],
+    wide: (u32, u32),
+) {
+    let Some(cache) = state.picture_cache().cloned() else {
+        return;
+    };
+    let kind = asked.kind;
+    let wanted: Vec<(String, String, String)> = items
+        .iter()
+        .filter_map(|item| {
+            let id = item.get("nowPlayingThumb")?.as_str()?;
+            let picture = item.get("nowPlayingImageType")?.as_str()?;
+            let key = item.get("nowPlayingKey")?.as_str()?;
+            if !emby::is_id(id) || !PICTURE_TYPES.contains(&picture) {
+                return None;
+            }
+            let name = format!(
+                "{}-{}",
+                kind.source(),
+                emby::picture_name(id, picture, wide, key)?
+            );
+            (picture_cache::is_cache_name(&name) && !cache.is_fresh(&name))
+                .then(|| (id.to_owned(), picture.to_owned(), name))
+        })
+        .take(WIDE_PICTURES_PER_LOAD)
+        .collect();
+    if wanted.is_empty() {
+        return;
+    }
+    let url = asked.url.clone();
+    let install = install(&asked.settings, kind);
+    let token = install.token.to_owned();
+    let never_check_certificate = install.never_check;
+    tokio::spawn(async move {
+        let server = Server {
+            kind,
+            url: &url,
+            token: &token,
+            timeout: None,
+            never_check_certificate,
+        };
+        for (id, picture, name) in wanted {
+            match server
+                .picture(&http, (&id, &picture), wide, PICTURE_LIMIT)
+                .await
+            {
+                Ok(Some(content)) if picture_cache::picture_type(&content).is_some() => {
+                    if let Err(error) = cache.keep(&name, &content).await {
+                        tracing::warn!(%error, "a wide picture of the media server could not be kept");
+                    }
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::debug!(%error, server = kind.name(), "a wide picture of the media server could not be loaded");
+                    break;
+                }
+            }
+        }
+    });
 }
 
 /// The details of the item whose key the body names.

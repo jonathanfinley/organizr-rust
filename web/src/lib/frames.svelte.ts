@@ -6,6 +6,8 @@ class Frames {
   opened = $state<number[]>([]);
   /** How often each frame was loaded again. A new number makes a new frame. */
   loads = $state<Record<number, number>>({});
+  /** An address that a frame shows in the place of the address of its tab. */
+  addresses = $state<Record<number, string>>({});
 
   /** Marks a tab as opened, so it gets a frame and keeps it. */
   open(id: number) {
@@ -14,20 +16,33 @@ class Frames {
     }
   }
 
-  /** Loads the frame of a tab again. */
+  /** Loads the frame of a tab again, at the address of the tab. */
   reload(id: number) {
+    delete this.addresses[id];
     this.loads[id] = (this.loads[id] ?? 0) + 1;
+  }
+
+  /**
+   * Opens a tab with another address in its frame: the page of an item of a media
+   * server, as the "Tab Name" of PHP Organizr does (PHP issue #1884).
+   */
+  openAt(id: number, address: string) {
+    this.addresses[id] = address;
+    this.loads[id] = (this.loads[id] ?? 0) + 1;
+    this.open(id);
   }
 
   /** Takes the frame of a tab away. The tab loads again when it is opened again. */
   close(id: number) {
     this.opened = this.opened.filter((one) => one !== id);
+    delete this.addresses[id];
   }
 
   /** Forgets every frame. */
   reset() {
     this.opened = [];
     this.loads = {};
+    this.addresses = {};
   }
 }
 

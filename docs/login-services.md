@@ -54,6 +54,11 @@ When the service says yes, Organizr picks the Organizr account like this:
 
 After someone changes their password on the service, **the old one keeps working in Organizr** (with **Organizr DB + Backend**) until they log in once with the new one.
 
+**The page Account** (**User Information**) follows **Authentication Type** for people who aren't Admins or Co-Admins (D-213):
+
+- With **Backend Only**, it shows no password fields, and says "You log in with your LDAP password. Change it there." (or FTP, Plex, Emby, Jellyfin). A password set in Organizr would do nothing.
+- With **Organizr DB + Backend**, the fields stay, and a note says that a login through the service replaces the password set here.
+
 ### 🧱 Failed logins
 
 - A login that the service refuses counts as a failed login. After **Max Login Attempts** (**Settings › System Settings › Login & Security**, section **Lockout and sessions**), the client address and the name are locked out for a while, whatever the service says.

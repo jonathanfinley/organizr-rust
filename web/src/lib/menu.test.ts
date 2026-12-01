@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMenu, contentFor, shownTab, startTab, type Caller } from './menu';
+import { buildMenu, contentFor, framedTabNamed, shownTab, startTab, type Caller } from './menu';
 import type { MenuCategory, MenuTab } from './types';
 
 function tab(id: number, name: string, changes: Partial<MenuTab> = {}): MenuTab {
@@ -225,5 +225,30 @@ describe('shownTab', () => {
     expect(shownTab(contentFor(byTab, tabs, ADMIN), byTab, tabs)).toBe(SETTINGS);
     expect(shownTab(contentFor(byPage, tabs, ADMIN), byPage, tabs)).toBeUndefined();
     expect(shownTab({ kind: 'login' }, { page: 'login' }, tabs)).toBeUndefined();
+  });
+});
+
+describe('framedTabNamed', () => {
+  const tabs = [
+    tab(3, 'Plex'),
+    tab(5, 'Media Server'),
+    tab(7, 'Jellyfin', { type: 2 }),
+    tab(8, 'Homepage', { type: 0 }),
+  ];
+
+  it('finds a framed tab by its name in any letter case, or by its id', () => {
+    expect(framedTabNamed(tabs, 'plex')?.id).toBe(3);
+    expect(framedTabNamed(tabs, ' PLEX ')?.id).toBe(3);
+    // A dash stands for a space, as in the address of a tab.
+    expect(framedTabNamed(tabs, 'media-server')?.id).toBe(5);
+    expect(framedTabNamed(tabs, '3')?.id).toBe(3);
+  });
+
+  it('finds no tab that opens in a new window or is no frame, and none for nothing', () => {
+    expect(framedTabNamed(tabs, 'Jellyfin')).toBeUndefined();
+    expect(framedTabNamed(tabs, '7')).toBeUndefined();
+    expect(framedTabNamed(tabs, 'Homepage')).toBeUndefined();
+    expect(framedTabNamed(tabs, 'Emby')).toBeUndefined();
+    expect(framedTabNamed(tabs, '')).toBeUndefined();
   });
 });

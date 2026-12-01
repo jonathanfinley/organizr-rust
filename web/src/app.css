@@ -2807,6 +2807,12 @@
     font-weight: 500;
   }
 
+  /* The frame of a tab that is not shown: full size, but neither seen nor reachable. */
+  .org-frame-away {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   /* The steps of the set-up wizard, as the panels of PHP. */
   .org-wizard-panel {
     padding: 0 25px 25px;

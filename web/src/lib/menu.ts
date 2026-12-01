@@ -58,6 +58,25 @@ export function opensNewWindow(tab: MenuTab): boolean {
 }
 
 /**
+ * The tab that a "Tab Name" setting of a media server names: a tab of the menu with that
+ * name, in any letter case, or with that id. Only a tab that opens in a frame counts,
+ * since the address of the item opens inside it. PHP looks for the name only, and its
+ * setting broke when its tabs moved to ids (PHP issue #1884), so both count here.
+ */
+export function framedTabNamed(tabs: MenuTab[], name: string): MenuTab | undefined {
+  const wanted = name.trim();
+  if (wanted === '') {
+    return undefined;
+  }
+  const framed = tabs.filter((tab) => tab.type === 1 && !opensNewWindow(tab) && tabAddress(tab));
+  const lower = wanted.toLowerCase().replaceAll('-', ' ');
+  return (
+    framed.find((tab) => tab.name.toLowerCase().replaceAll('-', ' ') === lower) ??
+    (/^\d+$/.test(wanted) ? framed.find((tab) => tab.id === Number(wanted)) : undefined)
+  );
+}
+
+/**
  * The address that a tab opens, in a frame or a new window. An address that runs a
  * script is no address.
  */

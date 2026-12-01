@@ -215,7 +215,7 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 | Media search › **Libraries to Exclude** | `homepagePlexSearchExclude` | Left out of the search |
 | Media search › **Media Search Server** | `mediaSearchType` | `plex` (Emby is listed as not available, as in PHP) |
 | Playlists › **Enable** / **Minimum Authentication** | `homepagePlexPlaylist` / `homepagePlexPlaylistAuth` | Video playlists |
-| Options › **Plex Tab Name** | `plexTabName` | Your Organizr tab that shows Plex |
+| Options › **Plex Tab Name** | `plexTabName` | Your Organizr tab that shows Plex, by name or number. With **Plex Tab WAN URL** set too, the link of a poster opens in that tab |
 | Options › **Plex Tab WAN URL** | `plexTabURL` | Where the "open in Plex" link goes; empty means `app.plex.tv` |
 | Options › **Image Cache Quality** | `cacheImageSize` | Picture size; shared with Emby, Jellyfin and Tautulli |
 | Options › **Use Tautulli custom names for users** | `homepageUseCustomStreamNames` | Shows the names Tautulli has for your users |
@@ -227,7 +227,8 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 
 - You need the level of Plex *and* the level of the item. Without the **User Information** levels, the server doesn't send names and addresses.
 - **Playing now:** each stream shows its picture, how much was watched, and how it reaches its player.
-- **Recently added:** films, series and music, newest first. A poster opens the details, with a link to the item in Plex Web.
+- **Recently added:** films, series and music, newest first. A poster opens the details, with a link to the item in Plex Web. The server also keeps the wide pictures of these items, for the [random wallpaper of the login page](appearance.md) (D-214).
+- **Tab Name:** the link in the details opens in the Organizr tab that **Plex Tab Name** names, when that tab opens in a frame. The name is compared without letter case, and a dash counts as a space; the number of the tab works too. Without such a tab, the link opens in a new browser tab, as before.
 - **Playlists:** the video playlists of the token's owner. A playlist with "private" in its title is not shown.
 - **Pictures:** the server fetches Plex pictures in the size the homepage shows and keeps each for a week in the `cache` folder of the data folder. You need the Plex level to load a picture. A missing poster shows PHP's "Poster coming soon" picture, also when a poster fails to load (D-126).
 - **Search My Media:** the search button in the top bar opens **Search My Media**. It asks Plex half a second after you stop typing and shows the matches as posters; a poster opens its details. It only shows when the search is on, you have its level, and a Plex token is saved. As in PHP Organizr, it works with Plex only. A script can search with `GET /api/v2/homepage/plex/search/<text>`.
@@ -254,7 +255,7 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 | Recent items › **Minimum Authentication** | `homepageEmbyRecentAuth` | `homepageJellyfinRecentAuth` |
 | Recent items › **Item Limit** / **Refresh Seconds** | `homepageRecentLimit` / `homepageRecentRefresh` | same (shared with Plex) |
 | Options › **Emby/Jellyfin Homepage Link URL** | `homepageEmbyLink` | `homepageJellyfinLink` |
-| Options › **Emby/Jellyfin Tab Name** | `embyTabName` | `jellyfinTabName` |
+| Options › **Emby/Jellyfin Tab Name** | `embyTabName` | `jellyfinTabName` (your Organizr tab that shows the server, by name or number: the link of a poster opens in that tab; for Emby, set **Emby Tab WAN URL** too) |
 | Options › **Emby Tab WAN URL** | `embyTabURL` (address of Emby from outside your network) | (none) |
 | Options › **Image Cache Quality** | `cacheImageSize` | same (shared with Plex) |
 | Homepage Order | `homepageOrderembynowplaying`, `homepageOrderembyrecent` | `homepageOrderjellyfinnowplaying`, `homepageOrderjellyfinrecent` |
@@ -273,7 +274,8 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 - Jellyfin 10.9 or later is needed for **Recently added** and the details of a poster: Organizr asks Jellyfin's `/Items/Latest` and `/Items/{id}` with the user in the query. Older routes under `/Users/{id}` are kept in Jellyfin 12 only "for backwards compatibility" (D-210).
 - **Recently added** lists items that one server user hasn't played: the user with your Organizr name (capital letters don't matter), or else an administrator of the server.
 - A poster opens its details. The link to the web interface comes from **Homepage Link URL**: Organizr puts the item's ID in place of `{id}` and the server's ID in place of `{serverId}`. Empty means no link.
-- Pictures are fetched and cached for a week, as for Plex. You need the Emby/Jellyfin level to load them.
+- With **Tab Name** set (and, for Emby, **Emby Tab WAN URL**), the link opens in that Organizr tab when it opens in a frame, as for Plex. Otherwise it opens in a new browser tab.
+- Pictures are fetched and cached for a week, as for Plex. You need the Emby/Jellyfin level to load them. **Recently added** also keeps the wide pictures of its items, for the random wallpaper of the login page (D-214).
 
 ### 📡 Emby live TV
 

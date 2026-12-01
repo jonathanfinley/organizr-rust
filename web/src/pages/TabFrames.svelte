@@ -33,12 +33,15 @@
   );
 </script>
 
-<!-- The key holds the number of loads, so "load again" makes a new frame. -->
+<!-- The key holds the number of loads, so "load again" makes a new frame. A frame of a
+     tab that is not shown keeps its full size and is only made invisible: an application
+     that still loads there measures its window as it is, instead of as nothing (PHP
+     Organizr issue #2089). -->
 {#each loaded as tab (`${tab.id}:${frames.loads[tab.id] ?? 0}`)}
   <iframe
     class="absolute inset-0 size-full border-0"
-    class:hidden={tab.id !== shown}
-    src={tabAddress(tab)}
+    class:org-frame-away={tab.id !== shown}
+    src={frames.addresses[tab.id] ?? tabAddress(tab)}
     title={tab.name}
     allow="fullscreen"
   ></iframe>

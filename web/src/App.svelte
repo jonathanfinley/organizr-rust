@@ -10,6 +10,7 @@
   import { sceneOnPage } from './lib/scene';
   import { router } from './lib/route.svelte';
   import { session } from './lib/session.svelte';
+  import { syncThemeColorSoon } from './lib/themeColor';
   import { lockAccount } from './lib/shellActions';
   import Content from './pages/Content.svelte';
   import Locked from './pages/Locked.svelte';
@@ -54,6 +55,7 @@
       void loadModernStyles().then(
         () => {
           modernStyled = true;
+          syncThemeColorSoon();
         },
         () => {
           stylesFailed = true;

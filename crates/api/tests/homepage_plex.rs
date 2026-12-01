@@ -391,3 +391,61 @@ async fn pictures_are_fetched_and_kept(database: &Database) {
 async fn pictures_of_the_server_are_fetched_in_a_size_and_kept() {
     on_each_engine(pictures_are_fetched_and_kept).await;
 }
+
+/// The names of the wide pictures in the cache folder, once the background fetch kept
+/// at least one, or none after a few seconds.
+async fn wide_pictures_kept(folder: &std::path::Path) -> Vec<String> {
+    for _ in 0..50 {
+        let names: Vec<String> = std::fs::read_dir(folder.join("cache"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with("-np.jpg"))
+            .collect();
+        if !names.is_empty() {
+            return names;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    Vec::new()
+}
+
+#[tokio::test]
+async fn recent_items_bring_their_wide_pictures_into_the_cache() {
+    // The login page picks its random wallpaper from the wide pictures of the cache
+    // (PHP Organizr issue #1937).
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::plex_server().await;
+        let folder = tempfile::tempdir().expect("a temporary folder can be made");
+        let app = installed_app_in(database, folder.path());
+        let body: serde_json::Map<String, Value> = settings(&server, &[])
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect();
+        let saved = call(&app, As::Admin, "PUT", "/config", Some(Value::Object(body))).await;
+        assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+
+        let recent = call(&app, As::Admin, "GET", "/homepage/plex/recent", None).await;
+        assert_eq!(recent.status, StatusCode::OK, "{}", recent.body);
+        let kept = wide_pictures_kept(folder.path()).await;
+        assert!(!kept.is_empty(), "no wide picture was kept");
+        assert!(
+            kept.iter().all(|name| name.starts_with("plex-")),
+            "{kept:?}"
+        );
+        assert!(
+            server.seen().iter().any(|seen| seen
+                .path
+                .starts_with("/photo/:/transcode?height=675&width=1200")),
+            "{:?}",
+            server
+                .seen()
+                .into_iter()
+                .map(|seen| seen.path)
+                .collect::<Vec<_>>()
+        );
+    })
+    .await;
+}

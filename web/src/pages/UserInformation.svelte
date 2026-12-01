@@ -42,6 +42,28 @@
     return fields;
   });
 
+  /** The names of the back ends of the sign-in, as the settings name them. */
+  const BACKENDS: Record<string, string> = {
+    ldap: 'LDAP',
+    ftp: 'FTP',
+    plex: 'Plex',
+    emby_local: 'Emby',
+    emby_connect: 'Emby',
+    emby_all: 'Emby',
+    jellyfin: 'Jellyfin',
+  };
+  const misc = $derived(session.launch?.settings.misc);
+  const backend = $derived(BACKENDS[misc?.authBackend ?? ''] ?? 'the other service');
+  // No back end replaces the password of an Admin or a Co-Admin, so theirs always counts.
+  const isStaff = $derived((session.launch?.user?.groupID ?? 999) <= 1);
+  /**
+   * How the sign-in uses the password of this form (PHP Organizr issue #1662): with
+   * "Backend Only" it never counts, so the fields are left out; with "Organizr DB +
+   * Backend" a login through the back end replaces it.
+   */
+  const backendOnly = $derived(!isStaff && misc?.authType === 'external');
+  const backendToo = $derived(!isStaff && misc?.authType === 'both');
+
   /** Whether the change needs the current password: a new password or a new address. */
   const needsCurrent = $derived('password' in changes || 'email' in changes);
 
@@ -91,7 +113,20 @@
 <section class="card org-account-panel" aria-labelledby="user-information-title">
   <div class="card-body">
     <h2 id="user-information-title" class="card-title">User Information</h2>
-    {#if me?.authService && me.authService !== 'internal'}
+    {#if backendOnly}
+      <div class="org-notice org-notice-warning mb-4">
+        <h3>Password Notice</h3>
+        <p>You log in with your {backend} password. Change it there.</p>
+      </div>
+    {:else if backendToo}
+      <div class="org-notice org-notice-warning mb-4">
+        <h3>Password Notice</h3>
+        <p>
+          You can also log in with your {backend} password. When you do, it replaces the password set
+          here.
+        </p>
+      </div>
+    {:else if me?.authService && me.authService !== 'internal'}
       <div class="org-notice org-notice-warning mb-4">
         <h3>Password Notice</h3>
         <p>
@@ -128,26 +163,28 @@
             autocomplete="email"
           />
         </div>
-        <div class="org-form-group">
-          <label class="org-form-label" for="account-password">Password</label>
-          <input
-            id="account-password"
-            class="org-form-control"
-            type="password"
-            bind:value={password}
-            autocomplete="new-password"
-          />
-        </div>
-        <div class="org-form-group">
-          <label class="org-form-label" for="account-verify">Verify Password</label>
-          <input
-            id="account-verify"
-            class="org-form-control"
-            type="password"
-            bind:value={verify}
-            autocomplete="new-password"
-          />
-        </div>
+        {#if !backendOnly}
+          <div class="org-form-group">
+            <label class="org-form-label" for="account-password">Password</label>
+            <input
+              id="account-password"
+              class="org-form-control"
+              type="password"
+              bind:value={password}
+              autocomplete="new-password"
+            />
+          </div>
+          <div class="org-form-group">
+            <label class="org-form-label" for="account-verify">Verify Password</label>
+            <input
+              id="account-verify"
+              class="org-form-control"
+              type="password"
+              bind:value={verify}
+              autocomplete="new-password"
+            />
+          </div>
+        {/if}
         {#if needsCurrent}
           <div class="org-form-group">
             <label class="org-form-label" for="account-current">Current Password</label>

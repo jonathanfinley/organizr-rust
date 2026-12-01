@@ -205,6 +205,10 @@ export interface Launch {
       oAuthLogin?: boolean;
     };
     misc: {
+      /** The sign-in method: `internal`, `both` (Organizr DB + Backend) or `external`. */
+      authType?: string;
+      /** The back end of the sign-in, for example `ldap`. */
+      authBackend?: string;
       /** Whether the tabs without a heading stand above the categories or below them. */
       unsortedTabs: UnsortedPlace;
       /** The id of the install. */

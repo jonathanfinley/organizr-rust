@@ -44,6 +44,10 @@ export interface PlexItem {
   user: string;
   /** The address of the item in the web interface of the server, when there is one. */
   address: string | null;
+  /** Whether the address opens in the Organizr tab of `tabName`, as PHP's "Tab Name". */
+  openTab?: boolean;
+  /** The Organizr tab of the server: its name, or its id. */
+  tabName?: string;
   /** Plex sends the resolution as a text. Emby and Jellyfin send the width in pixels. */
   userStream?: {
     platform?: string;
