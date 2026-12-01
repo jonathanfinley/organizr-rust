@@ -89,6 +89,7 @@ plugins/images/tabs/forgejo.png
 plugins/images/tabs/freenas-logo.png
 plugins/images/tabs/freenas.png
 plugins/images/tabs/fritzbox.png
+plugins/images/tabs/geometrikks.png
 plugins/images/tabs/gitea.png
 plugins/images/tabs/gitlab.png
 plugins/images/tabs/gitter.png
