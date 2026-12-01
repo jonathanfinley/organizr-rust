@@ -768,6 +768,62 @@ async fn co_admin_enters_the_secret_again_with_a_new_address() {
 }
 
 #[tokio::test]
+async fn geometrikks_key_is_sealed_and_needs_entering_again_with_a_new_address() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let app = installed_app(database);
+        let co_admin = seed::logged_in(database, &app, "cora", 1).await;
+        change(
+            &app,
+            json!({
+                "geoMetrikksURL": "http://geometrikks.lan:8080",
+                "geoMetrikksApiKey": "the-geometrikks-key",
+            }),
+        )
+        .await;
+
+        // The key is stored sealed and shown masked (D-215).
+        let stored = rows(database).await;
+        let sealed: String = serde_json::from_str(&stored["geoMetrikksApiKey"])
+            .expect("the stored value is JSON text");
+        assert!(sealed.starts_with(PREFIX), "{sealed}");
+        assert!(!stored["geoMetrikksApiKey"].contains("the-geometrikks-key"));
+        assert_eq!(setting(&app, "geoMetrikksApiKey").await, json!(SECURE));
+
+        // A Co-Admin who changes the address enters the key again (D-191).
+        let answer = call(
+            &app,
+            As::User(&co_admin),
+            "PUT",
+            "/config",
+            Some(json!({"geoMetrikksURL": "http://elsewhere.example"})),
+        )
+        .await;
+        assert_refused(
+            &answer,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Config item: geoMetrikksApiKey must be entered again when geoMetrikksURL changes",
+        );
+        assert_eq!(
+            setting(&app, "geoMetrikksURL").await,
+            json!("http://geometrikks.lan:8080")
+        );
+
+        // The Admin changes the address alone and keeps the key.
+        change(
+            &app,
+            json!({"geoMetrikksURL": "http://geometrikks.example"}),
+        )
+        .await;
+        let (settings, _) = stored_settings(database, &seed::secrets())
+            .await
+            .expect("the settings can be read");
+        assert_eq!(settings.geo_metrikks_api_key, "the-geometrikks-key");
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn new_api_key_works_at_once_and_the_old_one_does_not() {
     on_each_engine(async |database| {
         seed::installed(database).await;

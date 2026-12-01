@@ -139,6 +139,7 @@ fn launch_differences(replay: Replay, case: &str) -> Replay {
             }
         });
     let replay = netronome_differences(replay, case, sorted_later);
+    let replay = geometrikks_differences(replay, case, sorted_later);
     // The switches of Shuck Stop, which was removed (D-116).
     let replay = SHUCK_STOP_SWITCHES.iter().fold(replay, |replay, key| {
         replay.deviation_without("D-116", case, &format!("/response/data/plugins/{key}"))
@@ -163,6 +164,25 @@ fn netronome_differences(replay: Replay, case: &str, sorted_later: bool) -> Repl
         "/response/data/settings/homepage/order",
         "homepageOrderNetronome",
         json!("49"),
+    )
+}
+
+/// The `GeoMetrikks` item of this application in a launch (D-215): its time between two
+/// loads, and its place after the places of PHP.
+fn geometrikks_differences(replay: Replay, case: &str, sorted_later: bool) -> Replay {
+    let refresh = "/response/data/settings/homepage/refresh";
+    let (key, value) = ("homepageGeoMetrikksRefresh", json!("60000"));
+    let replay = if sorted_later {
+        replay.deviation_adds("D-215", case, refresh, key, value)
+    } else {
+        replay.deviation_adds_in_order("D-215", case, refresh, key, value)
+    };
+    replay.deviation_adds(
+        "D-215",
+        case,
+        "/response/data/settings/homepage/order",
+        "homepageOrderGeoMetrikks",
+        json!("50"),
     )
 }
 
@@ -689,6 +709,31 @@ const PHP_ONLY_CONFIG: [&str; 8] = [
     "organizrHash",
 ];
 
+/// The settings of the `GeoMetrikks` item, which this application has and PHP does not
+/// (D-215).
+fn geometrikks_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
+    for (key, value) in [
+        ("geoMetrikksApiKey", json!("")),
+        ("geoMetrikksDisableCertCheck", json!(false)),
+        ("geoMetrikksURL", json!("")),
+        ("geoMetrikksUseCustomCertificate", json!(false)),
+        ("homepageGeoMetrikksAuth", json!("1")),
+        ("homepageGeoMetrikksEnabled", json!(false)),
+        ("homepageGeoMetrikksHeader", json!("GeoMetrikks")),
+        ("homepageGeoMetrikksHeaderToggle", json!(true)),
+        ("homepageGeoMetrikksOrigin", json!(true)),
+        ("homepageGeoMetrikksPerformance", json!(true)),
+        ("homepageGeoMetrikksRefresh", json!("60000")),
+        ("homepageGeoMetrikksStatus", json!(true)),
+        ("homepageGeoMetrikksTraffic", json!(true)),
+        ("homepageGeoMetrikksWindow", json!("24h")),
+        ("homepageOrderGeoMetrikks", json!("50")),
+    ] {
+        replay = replay.deviation_adds_in_order("D-215", case, data, key, value);
+    }
+    replay
+}
+
 /// The token and the settings of each chart of the Netdata item on its v3 API, which this
 /// application has and PHP does not (D-201).
 fn netdata_settings(replay: Replay, case: &str, data: &str) -> Replay {
@@ -784,7 +829,8 @@ async fn config_routes_answer_like_php() {
         ] {
             replay = replay.deviation_adds_in_order("D-128", all, data, key, value);
         }
-        replay = netdata_settings(replay, all, data);
+        // The settings of the `GeoMetrikks` item (D-215) and of Netdata.
+        replay = netdata_settings(geometrikks_settings(replay, all, data), all, data);
         // The place name and the AQI scale of the weather item on Open-Meteo (D-202).
         for (key, value) in [
             ("homepageWeatherAndAirAqiScale", json!("us")),

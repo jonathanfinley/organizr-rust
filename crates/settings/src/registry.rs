@@ -591,6 +591,7 @@ settings! {
     homepage_order_user_watch_stats: TextNumber<u32> = "homepageOrderUserWatchStats", 47;
     homepage_order_jelly_stat: TextNumber<u32> = "homepageOrderJellyStat", 48;
     homepage_order_netronome: TextNumber<u32> = "homepageOrderNetronome", 49;
+    homepage_order_geo_metrikks: TextNumber<u32> = "homepageOrderGeoMetrikks", 50;
     homepage_emby_live_tv_tracker_enabled: Flag = "homepageEmbyLiveTVTrackerEnabled", false;
     homepage_emby_live_tv_tracker_auth: TextNumber<u32> = "homepageEmbyLiveTVTrackerAuth", 1;
     homepage_emby_live_tv_tracker_refresh: TextNumber<u64> = "homepageEmbyLiveTVTrackerRefresh", 5;
@@ -829,6 +830,20 @@ settings! {
     homepage_netronome_header_toggle: Flag = "homepageNetronomeHeaderToggle", true;
     homepage_netronome_header: Text = "homepageNetronomeHeader", "Netronome".to_owned();
     homepage_netronome_time_range: Text = "homepageNetronomeTimeRange", "week".to_owned();
+    homepage_geo_metrikks_enabled: Flag = "homepageGeoMetrikksEnabled", false;
+    homepage_geo_metrikks_auth: TextNumber<u32> = "homepageGeoMetrikksAuth", 1;
+    homepage_geo_metrikks_refresh: TextNumber<u64> = "homepageGeoMetrikksRefresh", 60_000;
+    geo_metrikks_url: Text = "geoMetrikksURL", String::new();
+    geo_metrikks_api_key: Secret = "geoMetrikksApiKey", String::new();
+    geo_metrikks_disable_cert_check: Flag = "geoMetrikksDisableCertCheck", false;
+    geo_metrikks_use_custom_certificate: Flag = "geoMetrikksUseCustomCertificate", false;
+    homepage_geo_metrikks_header: Text = "homepageGeoMetrikksHeader", "GeoMetrikks".to_owned();
+    homepage_geo_metrikks_header_toggle: Flag = "homepageGeoMetrikksHeaderToggle", true;
+    homepage_geo_metrikks_window: Text = "homepageGeoMetrikksWindow", "24h".to_owned();
+    homepage_geo_metrikks_traffic: Flag = "homepageGeoMetrikksTraffic", true;
+    homepage_geo_metrikks_status: Flag = "homepageGeoMetrikksStatus", true;
+    homepage_geo_metrikks_performance: Flag = "homepageGeoMetrikksPerformance", true;
+    homepage_geo_metrikks_origin: Flag = "homepageGeoMetrikksOrigin", true;
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1300,7 +1315,7 @@ mod tests {
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
-    /// (D-212).
+    /// (D-212), and those of the `GeoMetrikks` item (D-215).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1319,6 +1334,21 @@ mod tests {
             ("homepageNetronomeHeaderToggle", json!(true)),
             ("homepageNetronomeHeader", json!("Netronome")),
             ("homepageNetronomeTimeRange", json!("week")),
+            ("homepageOrderGeoMetrikks", json!("50")),
+            ("homepageGeoMetrikksEnabled", json!(false)),
+            ("homepageGeoMetrikksAuth", json!("1")),
+            ("homepageGeoMetrikksRefresh", json!("60000")),
+            ("geoMetrikksURL", json!("")),
+            ("geoMetrikksApiKey", json!("")),
+            ("geoMetrikksDisableCertCheck", json!(false)),
+            ("geoMetrikksUseCustomCertificate", json!(false)),
+            ("homepageGeoMetrikksHeader", json!("GeoMetrikks")),
+            ("homepageGeoMetrikksHeaderToggle", json!(true)),
+            ("homepageGeoMetrikksWindow", json!("24h")),
+            ("homepageGeoMetrikksTraffic", json!(true)),
+            ("homepageGeoMetrikksStatus", json!(true)),
+            ("homepageGeoMetrikksPerformance", json!(true)),
+            ("homepageGeoMetrikksOrigin", json!(true)),
             ("allowedHosts", json!("")),
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),

@@ -215,6 +215,12 @@ export const ORDER_TILES: Record<string, OrderTile> = {
     image: 'plugins/images/tabs/netronome.png',
     enabledBy: ['homepageNetronomeEnabled'],
   },
+  // An item of this application only (D-215).
+  homepageOrderGeoMetrikks: {
+    color: 'bg-success',
+    image: 'plugins/images/tabs/geometrikks.png',
+    enabledBy: ['homepageGeoMetrikksEnabled'],
+  },
   homepageOrderNetdata: {
     color: 'bg-success',
     image: 'plugins/images/tabs/netdata.png',

@@ -1048,5 +1048,21 @@
   "plugin-chat": {
     "CHAT-Auth-include": "select",
     "CHAT-messageLoadLimit": "number"
+  },
+  "homepage-geometrikks": {
+    "homepageGeoMetrikksEnabled": "switch",
+    "homepageGeoMetrikksAuth": "select",
+    "geoMetrikksURL": "text",
+    "geoMetrikksApiKey": "secret",
+    "geoMetrikksDisableCertCheck": "switch",
+    "geoMetrikksUseCustomCertificate": "switch",
+    "homepageGeoMetrikksWindow": "select",
+    "homepageGeoMetrikksTraffic": "switch",
+    "homepageGeoMetrikksStatus": "switch",
+    "homepageGeoMetrikksPerformance": "switch",
+    "homepageGeoMetrikksOrigin": "switch",
+    "homepageGeoMetrikksRefresh": "select",
+    "homepageGeoMetrikksHeader": "text",
+    "homepageGeoMetrikksHeaderToggle": "switch"
   }
 }

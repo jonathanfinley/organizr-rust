@@ -124,8 +124,8 @@ describe('the definitions of the settings forms', () => {
     expect([...new Set(notMasked)]).toEqual([]);
   });
 
-  it('hold the forty-one homepage items and the six plugin forms', () => {
-    expect(HOMEPAGE_ITEMS).toHaveLength(41);
+  it('hold the forty-two homepage items and the six plugin forms', () => {
+    expect(HOMEPAGE_ITEMS).toHaveLength(42);
     expect(Object.keys(PLUGIN_FORMS).sort()).toEqual([
       'chat',
       'healthchecks',

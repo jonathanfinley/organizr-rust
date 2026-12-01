@@ -30,6 +30,7 @@ import { LIDARR } from './homepage/lidarr';
 import { MISC } from './homepage/misc';
 import { MONITORR } from './homepage/monitorr';
 import { NETDATA } from './homepage/netdata';
+import { GEOMETRIKKS } from './homepage/geometrikks';
 import { NETRONOME } from './homepage/netronome';
 import { NZBGET } from './homepage/nzbget';
 import { OCTOPRINT } from './homepage/octoprint';
@@ -109,6 +110,7 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
   SONARR,
   SPEEDTEST,
   NETRONOME,
+  GEOMETRIKKS,
   TAUTULLI,
   TRAKT,
   TRANSMISSION,
