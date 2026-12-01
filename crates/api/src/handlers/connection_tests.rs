@@ -16,6 +16,7 @@ use organizr_integrations::downloaders::{
 use organizr_integrations::downloaders_more::ClientError;
 use organizr_integrations::emby::Kind as MediaServer;
 use organizr_integrations::emby_live_tv;
+use organizr_integrations::geometrikks::{self, Install as GeoMetrikks};
 use organizr_integrations::http::Outbound;
 use organizr_integrations::indexers::Kind as Indexer;
 use organizr_integrations::jellystat::Install as JellyStat;
@@ -30,8 +31,8 @@ use crate::envelope::Envelope;
 use crate::handlers::fields::Refusal;
 use crate::handlers::homepage::downloaders_more::{self as more, Asked};
 use crate::handlers::homepage::{
-    PATH_ONLY, Permissions, emby, emby_live_tv as live_tv, indexers, is_path_only, jellystat,
-    no_requests, service_url, unifi,
+    PATH_ONLY, Permissions, emby, emby_live_tv as live_tv, geometrikks as homepage_geometrikks,
+    indexers, is_path_only, jellystat, no_requests, service_url, unifi,
 };
 use crate::state::AppState;
 
@@ -775,6 +776,28 @@ async fn jelly_stat(test: &Test<'_>, caller: &Caller) -> Outcome {
     Err(refused(StatusCode::INTERNAL_SERVER_ERROR, message))
 }
 
+/// `GeoMetrikks`: the summary of the window of the settings.
+async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
+    let settings = test.state.settings();
+    homepage_geometrikks::permissions().check(&settings, caller)?;
+    let url = full_address(&settings.geo_metrikks_url)?;
+    let install = GeoMetrikks {
+        url: &url,
+        key: &settings.geo_metrikks_api_key,
+        never_check_certificate: settings.geo_metrikks_disable_cert_check,
+    };
+    let window = geometrikks::window(&settings.homepage_geo_metrikks_window);
+    match install.summary(test.http, window).await {
+        Ok(_) => Ok(
+            Envelope::success(Value::Null).with_message("Successfully connected to GeoMetrikks")
+        ),
+        Err(error) => Err(refused(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Connection test failed: {error}"),
+        )),
+    }
+}
+
 /// The services that have a test.
 #[derive(Debug, Clone, Copy)]
 enum Service {
@@ -804,6 +827,7 @@ enum Service {
     UnifiSites,
     EmbyLiveTv,
     JellyStat,
+    GeoMetrikks,
 }
 
 /// Whether the requests of the test of a service also trust the authority that an
@@ -832,6 +856,7 @@ const fn uses_custom_certificate(service: Service, settings: &Settings) -> bool 
         Service::Prowlarr => settings.prowlarr_use_custom_certificate,
         Service::Unifi | Service::UnifiSites => settings.unifi_use_custom_certificate,
         Service::JellyStat => settings.jelly_stat_use_custom_certificate,
+        Service::GeoMetrikks => settings.geo_metrikks_use_custom_certificate,
         // Pi-hole and AdGuard Home have no such setting.
         Service::Pihole | Service::Adguard => false,
     }
@@ -898,6 +923,7 @@ async fn run(state: &AppState, caller: &Caller, service: Service) -> Outcome {
         Service::UnifiSites => unifi_sites(&test, caller).await,
         Service::EmbyLiveTv => emby_live_television(&test, caller).await,
         Service::JellyStat => jelly_stat(&test, caller).await,
+        Service::GeoMetrikks => geo_metrikks(&test, caller).await,
     }
 }
 
@@ -1043,6 +1069,11 @@ test_route!(
     /// `POST /test/jellystat`.
     test_jellystat,
     Service::JellyStat
+);
+test_route!(
+    /// `POST /test/geometrikks`.
+    test_geometrikks,
+    Service::GeoMetrikks
 );
 
 #[cfg(test)]

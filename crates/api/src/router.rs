@@ -574,6 +574,7 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
             &post(connection_tests::test_emby_live_tv),
         )?
         .route("/test/jellystat", &post(connection_tests::test_jellystat))?
+        .route("/test/geometrikks", &post(connection_tests::test_geometrikks))?
         .route("/test/iframe", &post(more_tests::test_iframe))?
         .route("/test/path", &post(more_tests::test_path))?
         .route("/test/folder", &post(more_tests::test_folder))?

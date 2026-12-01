@@ -9,6 +9,7 @@ use jiff::Timestamp;
 use organizr_integrations::couchpotato::Install as CouchPotato;
 use organizr_integrations::downloaders::{Client as Downloader, Login};
 use organizr_integrations::emby::{Kind as MediaServer, Server as MediaServerInstall};
+use organizr_integrations::geometrikks::{self, Install as GeoMetrikks};
 use organizr_integrations::http::Outbound;
 use organizr_integrations::indexers::{Install as IndexerInstall, Kind as Indexer};
 use organizr_integrations::jellystat::Install as JellyStat;
@@ -495,6 +496,7 @@ async fn ask_monitors(settings: &Settings, http: &Outbound, lines: &mut Vec<Line
         .await;
     }
     ask_netronome(settings, http, lines).await;
+    ask_geometrikks(settings, http, lines).await;
     ask_octoprint_and_unifi(settings, http, lines).await;
 }
 
@@ -520,6 +522,27 @@ async fn ask_netronome(settings: &Settings, http: &Outbound, lines: &mut Vec<Lin
             Err(error) => failed(error),
         },
     )
+    .await;
+}
+
+/// `GeoMetrikks` gives its summary of the window of the settings.
+async fn ask_geometrikks(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
+    if settings.geo_metrikks_url.is_empty() {
+        return;
+    }
+    let question = "GeoMetrikks gives its analytics".to_owned();
+    asked(question, &settings.geo_metrikks_url, lines, async |url| {
+        let install = GeoMetrikks {
+            url,
+            key: &settings.geo_metrikks_api_key,
+            never_check_certificate: settings.geo_metrikks_disable_cert_check,
+        };
+        let window = geometrikks::window(&settings.homepage_geo_metrikks_window);
+        match install.summary(http, window).await {
+            Ok(_) => Outcome::Passed,
+            Err(error) => failed(error.to_string()),
+        }
+    })
     .await;
 }
 
@@ -578,9 +601,9 @@ pub async fn ask(settings: &Settings, http: &Outbound, trakt_api: &str) -> Vec<L
 mod tests {
     use organizr_integrations::http::Outbound;
     use organizr_testkit::homepage_services::{
-        self, COUCHPOTATO_KEY, DELUGE_PASSWORD, JACKETT_KEY, JDOWNLOADER_LOGIN, JELLYSTAT_KEY,
-        MEDIA_SERVER_KEY, OCTOPRINT_KEY, OMBI_KEY, PROWLARR_KEY, RTORRENT_LOGIN, SICKRAGE_KEY,
-        TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN, UTORRENT_LOGIN,
+        self, COUCHPOTATO_KEY, DELUGE_PASSWORD, GEOMETRIKKS_KEY, JACKETT_KEY, JDOWNLOADER_LOGIN,
+        JELLYSTAT_KEY, MEDIA_SERVER_KEY, OCTOPRINT_KEY, OMBI_KEY, PROWLARR_KEY, RTORRENT_LOGIN,
+        SICKRAGE_KEY, TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN, UTORRENT_LOGIN,
     };
     use organizr_testkit::installed_settings;
     use serde_json::{Value, json};
@@ -611,7 +634,7 @@ mod tests {
     }
 
     /// The questions of a report that asks every application of this part.
-    const QUESTIONS: [&str; 20] = [
+    const QUESTIONS: [&str; 21] = [
         "The Emby server lists what plays now",
         "The Jellyfin server lists what plays now",
         "JellyStat gives its libraries",
@@ -630,6 +653,7 @@ mod tests {
         "Monitorr gives the states of its services",
         "Speedtest Tracker gives its last result",
         "Netronome gives its speed tests",
+        "GeoMetrikks gives its analytics",
         "OctoPrint gives its job",
         "UniFi takes the login and gives the health of the site",
     ];
@@ -669,6 +693,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one stand-in and its settings for each application of the report"
+    )]
     async fn every_application_that_answers_as_expected_passes() {
         let (emby, jellyfin, jellystat) = (
             homepage_services::emby().await,
@@ -697,10 +725,11 @@ mod tests {
             homepage_services::monitorr().await,
             homepage_services::speedtest_tracker().await,
         );
-        let (octoprint, unifi, netronome) = (
+        let (octoprint, unifi, netronome, geometrikks) = (
             homepage_services::octoprint().await,
             homepage_services::unifi_classic().await,
             homepage_services::netronome().await,
+            homepage_services::geometrikks().await,
         );
         let settings: Vec<(&str, Value)> = vec![
             ("embyURL", json!(emby.url())),
@@ -738,6 +767,8 @@ mod tests {
             ("monitorrURL", json!(monitorr.url())),
             ("speedtestURL", json!(speedtest.url())),
             ("netronomeURL", json!(netronome.url())),
+            ("geoMetrikksURL", json!(geometrikks.url())),
+            ("geoMetrikksApiKey", json!(GEOMETRIKKS_KEY)),
             ("octoprintURL", json!(octoprint.url())),
             ("octoprintToken", json!(OCTOPRINT_KEY)),
             ("unifiURL", json!(unifi.url())),
@@ -766,6 +797,7 @@ mod tests {
             JACKETT_KEY,
             PROWLARR_KEY,
             OCTOPRINT_KEY,
+            GEOMETRIKKS_KEY,
             UNIFI_LOGIN.1,
             "127.0.0.1",
         ] {
@@ -794,11 +826,12 @@ mod tests {
             homepage_services::prowlarr().await,
             homepage_services::adguard_with_login().await,
         );
-        let (netdata, monitorr, octoprint, unifi) = (
+        let (netdata, monitorr, octoprint, unifi, geometrikks) = (
             homepage_services::netdata().await,
             homepage_services::monitorr().await,
             homepage_services::octoprint().await,
             homepage_services::unifi_classic().await,
+            homepage_services::geometrikks().await,
         );
         let wrong = json!("a-wrong-key");
         let settings: Vec<(&str, Value)> = vec![
@@ -839,6 +872,8 @@ mod tests {
             ("monitorrURL", json!(netdata.url())),
             ("speedtestURL", json!(netdata.url())),
             ("netronomeURL", json!(netdata.url())),
+            ("geoMetrikksURL", json!(geometrikks.url())),
+            ("geoMetrikksApiKey", wrong.clone()),
             ("octoprintURL", json!(octoprint.url())),
             ("octoprintToken", wrong.clone()),
             ("unifiURL", json!(unifi.url())),

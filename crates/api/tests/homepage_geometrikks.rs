@@ -15,6 +15,7 @@ use organizr_testkit::{installed_app_with, seed};
 use serde_json::{Value, json};
 
 const DATA: &str = "/homepage/geometrikks/data";
+const TEST: &str = "/test/geometrikks";
 
 type Changed = Vec<(&'static str, Value)>;
 
@@ -191,6 +192,68 @@ async fn caller_without_the_level_is_refused() {
             assert_eq!(answer.status, StatusCode::UNAUTHORIZED);
         }
         assert_eq!(service.seen().len(), 0);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn connection_test_asks_for_the_summary_and_names_no_key() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks().await;
+        let url = service.url();
+        let test = async |changed: &Changed| {
+            call(
+                &installed_app_with(database, changed),
+                As::Admin,
+                "POST",
+                TEST,
+                None,
+            )
+            .await
+        };
+
+        let answer = test(&settings(&url)).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(
+            answer.message(),
+            json!("Successfully connected to GeoMetrikks")
+        );
+        assert_eq!(service.seen().len(), 1);
+
+        let wrong = test(&with(
+            settings(&url),
+            &[("geoMetrikksApiKey", json!("a-wrong-key"))],
+        ))
+        .await;
+        assert_eq!(wrong.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            wrong.message(),
+            json!("Connection test failed: GeoMetrikks refused the API key")
+        );
+        assert!(!wrong.body.contains("a-wrong-key"));
+        assert!(!wrong.body.contains("127.0.0.1"));
+
+        // A missing address or key is refused before a request goes out.
+        let seen = service.seen().len();
+        let no_key = test(&with(settings(&url), &[("geoMetrikksApiKey", json!(""))])).await;
+        assert_eq!(
+            no_key.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            no_key.body
+        );
+        assert_eq!(service.seen().len(), seen);
+
+        // A user of the item cannot run the test.
+        let app = installed_app_with(database, &settings(&url));
+        let user = seed::logged_in(database, &app, "uma", 4).await;
+        let answer = call(&app, As::User(&user), "POST", TEST, None).await;
+        assert_eq!(answer.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            call(&app, As::Guest, "POST", TEST, None).await.status,
+            StatusCode::UNAUTHORIZED
+        );
     })
     .await;
 }
