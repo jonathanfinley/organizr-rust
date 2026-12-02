@@ -362,7 +362,11 @@ describe('ModernShell', () => {
     expect(aside).toHaveClass('m-sidebar-icons');
     expect(aside).not.toHaveClass('m-sidebar-over');
     expect(document.querySelector('.org-content')).toHaveClass('m-with-menu', 'm-with-icons');
-    expect(document.querySelector('.org-sidebar-head')).toBeNull();
+    // The head keeps its place, so the menu doesn't move when the column opens (issue #4);
+    // only its word is hidden.
+    const head = aside.querySelector('.org-sidebar-head') as HTMLElement;
+    expect(head).not.toBeNull();
+    expect(head.querySelector('.sr-only')).toHaveTextContent('Navigation');
 
     // A category shows its picture only; it is open because it holds the shown tab, so the
     // pictures of its tabs stand under it.

@@ -454,9 +454,11 @@
           onfocusin={focusIn}
           onfocusout={focusOut}
         >
-          {#if !icons}
-            <div class="org-sidebar-head">Navigation</div>
-          {/if}
+          <!-- The head stays in the column of icons too, so the menu doesn't move when the
+               column opens (issue #4). Only the word is hidden there. -->
+          <div class="org-sidebar-head">
+            <span class={icons ? 'sr-only' : undefined}>Navigation</span>
+          </div>
           <Menu
             variant="modern"
             collapsed={icons}
