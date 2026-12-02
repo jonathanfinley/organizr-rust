@@ -58,6 +58,8 @@ Both ways run the same import, with the same report. It writes all or nothing, i
 
    ![The report of the wizard before the import: what comes along with its counts, what is left out, and what to look at, above the Import button](images/wizard-import-report.png)
 
+   The backup holds only the folder `data` of the old install. Pictures that you put into `plugins/images` (often `plugins/images/tabs`) for a category, a group, the logo or the login wallpaper are not in it. The wizard lists them under **Pictures missing from the backup**. Copy each one from the old install and choose it in its field: the report updates, and the import copies the picture. Skip one, and choose another picture after the import.
+
 8. Select **Import**. Wrong backup? **Choose another backup** takes you back.
 9. On "The import is complete", select **Download secret.key**, and keep the file in a safe place, away from your backups. Without it, the passwords and tokens in the database can't be read again. See [Secrets](secrets.md#-after-an-import-in-the-wizard).
 10. Select **Log in**, and log in with your old user name and password.

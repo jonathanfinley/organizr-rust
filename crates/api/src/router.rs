@@ -77,6 +77,12 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
                     + UPLOAD_OVERHEAD,
             ))),
         )?
+        .route(
+            "/wizard/import/picture",
+            &post(wizard_setup::upload_picture.layer(DefaultBodyLimit::max(
+                wizard_setup::LARGEST_PICTURE + UPLOAD_OVERHEAD,
+            ))),
+        )?
         .route("/wizard/import", &post(wizard_setup::run_import))?
         .route("/wizard/secret-key", &get(wizard_setup::download_key))?
         .route("/login", &post(login::login))?

@@ -65,6 +65,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- The import of a PHP backup no longer loses the pictures that were in `plugins/images`, such as those of categories, groups, the logo and the login wallpaper. PHP's backup holds only its folder `data`, so the set-up wizard now lists these pictures under **Pictures missing from the backup** and takes each one as an upload. A **Login Wallpaper** that lists several pictures, separated by commas, now moves each one (D-211, issue #9).
 - The code of the second factor is a step of its own: after a login with Plex or with a password, the page says the first step worked and shows only the code field, with **Back** to start over. Before, the code field appeared under the empty name and password fields, which looked like a failed Plex login (D-218, issue #8).
 - Closing a tab shows the tab you viewed last before it, instead of the homepage, and no longer closes the categories of the menu (D-217, issue #5).
 - Tabs that are loaded glow in the menu, as in PHP Organizr, in the menu accent of each color set, so you can tell them from tabs not opened yet (issue #6).
