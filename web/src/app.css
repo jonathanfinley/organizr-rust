@@ -3652,10 +3652,15 @@
   }
 
   /* The GeoMetrikks item: the number of a card and its trend take the color of the tone of
-     the card (`--org-state`), or the text color of the card when it has none. */
+     the card (`--org-state`), mixed with the text color of the theme so that it reads on a
+     light tile as on a dark one, or the text color when the card has no tone. */
   .org-gmk-value,
   .org-gmk-trend {
-    color: var(--org-state, inherit);
+    color: color-mix(
+      in oklab,
+      var(--org-state, var(--color-base-content)) 50%,
+      var(--color-base-content)
+    );
   }
 
   /*

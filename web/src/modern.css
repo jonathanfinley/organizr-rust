@@ -1901,7 +1901,7 @@
   [data-layout='modern'] .org-gmk-trend {
     color: color-mix(
       in oklab,
-      var(--org-state, var(--color-base-content)) 75%,
+      var(--org-state, var(--color-base-content)) 50%,
       var(--color-base-content)
     );
   }
