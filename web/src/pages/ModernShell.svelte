@@ -140,6 +140,8 @@
   const shownTab = $derived(session.tabs.find((tab) => tab.id === shown));
   const canSpeedTest = $derived(canUse('SPEEDTEST'));
   const canInvite = $derived(canUse('INVITES'));
+  // A guest gets the invite code in the menu, as in PHP, when Invites is on (issue #9).
+  const guestInvites = $derived(session.launch?.plugins['INVITES-enabled'] === true);
   const canChat = $derived(canUse('CHAT'));
   // A page of the interface itself has no tab: the bar names the page instead, but only
   // when the person can see that page (a visitor who is logged out sees the log in page).
@@ -434,6 +436,36 @@
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item onSelect={lock}>Lock Screen</DropdownMenu.Item>
                 <DropdownMenu.Item onSelect={logOut}>Logout</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          {:else if guestInvites}
+            <!-- As in PHP, a guest's menu has the login and, with Invites on, the invite
+                 code. -->
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <Button
+                    variant="ghost"
+                    class={[barButton, 'm-user gap-2 font-medium']}
+                    aria-label="Menu of the guest"
+                    {...props}
+                  >
+                    <LogInIcon class="size-4" aria-hidden="true" />
+                    <span>Guest</span>
+                  </Button>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end" class="w-52">
+                <DropdownMenu.Item>
+                  {#snippet child({ props })}
+                    <a href={PAGES.login} {...props}>Login/Register</a>
+                  {/snippet}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item>
+                  {#snippet child({ props })}
+                    <a href={PAGES.useInvite} {...props}>Use Invite Code</a>
+                  {/snippet}
+                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Root>
           {:else}

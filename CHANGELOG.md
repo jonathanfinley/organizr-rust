@@ -65,6 +65,8 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- **Hide Registration** and **Disable Recover Password** work: the login page hides **Make an account** and **Forgot your password?**, and their pages show the login page instead (D-216, issue #9).
+- **Use Invite Code** moved from the login page to the **Guest** menu at the top right, as in PHP Organizr. The menu shows when the Invites plugin is on (issue #9).
 - Logout loads the start page fresh, as PHP Organizr does, so you land on the login page and nothing of the logged-in page, such as an open tab, stays behind. The logout of the lock screen does the same (issue #10).
 - The modern sidebar no longer jumps down when it opens from the column of icons: the **Navigation** heading keeps its place in both, with its word hidden in the column (issue #4).
 - A wrong password writes `Wrong Password` in the log again, and a wrong second-factor code `Incorrect 2FA`, with the typed name as the user, as in PHP Organizr. Existing fail2ban filters for Organizr match again. See [fail2ban](docs/log.md#-fail2ban) (issue #13).

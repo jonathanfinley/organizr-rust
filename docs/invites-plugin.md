@@ -69,7 +69,7 @@ When Organizr can send e-mail, the person also gets an e-mail with the code and 
 
 The person you invited does this. They don't need an Organizr account.
 
-1. Open Organizr. On the login page, select **Use an invite code**.
+1. Open Organizr. Open the **Guest** menu at the top right and select **Use Invite Code**, or use the link in the invite e-mail.
 2. Enter the code. Letter case doesn't matter.
 3. Pick one of the three choices:
 

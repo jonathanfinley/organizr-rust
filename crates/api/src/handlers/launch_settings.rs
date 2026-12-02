@@ -167,6 +167,10 @@ impl Visitor<'_> {
                 "localAddress": self.stored("localAddress"),
                 "enableLocalAddressForward": self.stored("enableLocalAddressForward"),
                 "oidc": crate::handlers::oidc::login_page(settings),
+                // The links of the login page that PHP writes into the page on the server
+                // (D-216).
+                "hideRegistration": self.stored("hideRegistration"),
+                "disableRecoverPass": self.stored("disableRecoverPass"),
             },
             "misc": self.miscellaneous(),
             "menuLink": {

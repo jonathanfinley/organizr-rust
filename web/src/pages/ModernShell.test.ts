@@ -101,10 +101,14 @@ async function openShell(
     categories?: MenuCategory[];
     search?: unknown;
     groupID?: number;
+    plugins?: Record<string, unknown>;
   } = {},
 ) {
   const answer = launch(loggedIn, changes.groupID);
   const data = answer.data as Record<string, unknown>;
+  if (changes.plugins) {
+    data.plugins = { includes: {}, ...changes.plugins };
+  }
   data.tabs = changes.tabs ?? TABS;
   data.categories = changes.categories ?? CATEGORIES;
   if (changes.search) {
@@ -244,6 +248,24 @@ describe('ModernShell', () => {
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '#/login');
     expect(screen.queryByRole('button', { name: 'Look' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Menu of the user' })).not.toBeInTheDocument();
+  });
+
+  it('guest_menu_offers_the_invite_code_when_invites_are_on', async () => {
+    await openShell(false, undefined, { plugins: { 'INVITES-enabled': true } });
+
+    // As in PHP, the menu of the guest has the login and the invite code (issue #9).
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Menu of the guest' }), {
+      key: 'Enter',
+    });
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Login/Register' })).toHaveAttribute(
+      'href',
+      '#/login',
+    );
+    expect(within(menu).getByRole('menuitem', { name: 'Use Invite Code' })).toHaveAttribute(
+      'href',
+      '#/invite',
+    );
   });
 
   it('look_button_opens_the_picker', async () => {

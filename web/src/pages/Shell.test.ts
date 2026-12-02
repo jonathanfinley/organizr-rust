@@ -52,4 +52,39 @@ describe('Shell', () => {
     expect(within(themes).getByRole('radio', { name: 'Organizr' })).toBeChecked();
     expect(within(themes).getByRole('radio', { name: 'Nord' })).not.toBeChecked();
   });
+
+  it('the_guest_menu_offers_the_invite_code_when_invites_are_on', async () => {
+    stubApi({
+      'GET launch': {
+        data: {
+          user: { username: 'guest', group: 'Guest', groupID: 999, loggedin: false },
+          look: { layout: 'og', theme: 'Organizr', colorSet: 'dark', source: 'default' },
+          tabs: [],
+          categories: [],
+          plugins: { includes: {}, 'INVITES-enabled': true },
+          appearance: { title: 'My Organizr', useLogo: false },
+          settings: {
+            sso: { plex: { oAuthEnabled: false } },
+            homepage: { refresh: {}, options: {} },
+            misc: { checkForUpdate: false },
+            ping: { auth: 999, adminRefresh: 60000, everyoneRefresh: 60000 },
+          },
+          status: { status: 'ok' },
+        },
+      },
+    });
+    await session.load();
+    render(Shell, { shown: undefined, children: page });
+
+    // As in PHP, the menu of the guest has the login and the invite code (issue #9).
+    const menu = screen.getByLabelText('Menu of the guest').closest('details') as HTMLElement;
+    expect(within(menu).getByRole('link', { name: 'Login/Register' })).toHaveAttribute(
+      'href',
+      '#/login',
+    );
+    expect(within(menu).getByRole('link', { name: 'Use Invite Code' })).toHaveAttribute(
+      'href',
+      '#/invite',
+    );
+  });
 });

@@ -31,8 +31,13 @@
   // The token of a login at Plex. With it, the login needs no name and no password.
   let tokenOfPlex = $state<string | null>(null);
 
-  // The server sends a new password by e-mail only when its mail plugin is on.
-  const canRecover = $derived(session.launch?.plugins['PHPMAILER-enabled'] === true);
+  // The server sends a new password by e-mail only when its mail plugin is on. The settings
+  // may hide the links to a new password and to a new account (D-216).
+  const login = $derived(session.launch?.settings.login);
+  const canRecover = $derived(
+    session.launch?.plugins['PHPMAILER-enabled'] === true && login?.disableRecoverPass !== true,
+  );
+  const canRegister = $derived(login?.hideRegistration !== true);
   const canUsePlex = $derived(session.launch?.settings.sso.plex.oAuthEnabled === true);
   // The providers of the OpenID Connect login that the server has switched on.
   let providers = $state<OidcProvider[]>([]);
@@ -257,12 +262,9 @@
             Forgot your password?
           </a>
         {/if}
-        <a class="link link-hover w-full text-center text-sm" href={PAGES.register}>
-          Make an account
-        </a>
-        {#if session.launch?.plugins['INVITES-enabled'] === true}
-          <a class="link link-hover w-full text-center text-sm" href={PAGES.useInvite}>
-            Use an invite code
+        {#if canRegister}
+          <a class="link link-hover w-full text-center text-sm" href={PAGES.register}>
+            Make an account
           </a>
         {/if}
       </div>

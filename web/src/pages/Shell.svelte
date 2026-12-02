@@ -72,6 +72,8 @@
 
   const canSpeedTest = $derived(canUse('SPEEDTEST'));
   const canInvite = $derived(canUse('INVITES'));
+  // A guest gets the invite code in the menu, as in PHP, when Invites is on (issue #9).
+  const guestInvites = $derived(session.launch?.plugins['INVITES-enabled'] === true);
   const canChat = $derived(canUse('CHAT'));
 
   const title = $derived(session.launch?.appearance.title || 'Organizr');
@@ -197,6 +199,18 @@
           </li>
           <li><button onclick={lock}>Lock Screen</button></li>
           <li><button onclick={logOut}>Logout</button></li>
+        </ul>
+      </details>
+    {:else if guestInvites}
+      <!-- As in PHP, a guest's menu has the login and, with Invites on, the invite code. -->
+      <details class="dropdown dropdown-end" bind:this={userMenu}>
+        <summary class="org-header-link gap-2 font-medium" aria-label="Menu of the guest">
+          <img class="size-6 rounded-full" src="plugins/images/default_user.png" alt="" />
+          <span>Guest</span>
+        </summary>
+        <ul class="menu dropdown-content bg-neutral z-30 w-52 p-0 py-1 shadow">
+          <li><a href={PAGES.login} onclick={closeUserMenu}>Login/Register</a></li>
+          <li><a href={PAGES.useInvite} onclick={closeUserMenu}>Use Invite Code</a></li>
         </ul>
       </details>
     {:else}

@@ -1380,11 +1380,12 @@ test('the Admin makes an invite, and a guest finds the page for its code', async
   const code = (await table.locator('tbody td').first().textContent()) ?? '';
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
 
-  // A guest gets the page from the login page, and from the link of the e-mail.
+  // A guest gets the page from the guest menu, as in PHP, and from the link of the e-mail.
   await page.context().clearCookies();
   await page.goto('./#/login');
   await page.reload();
-  await page.getByRole('link', { name: 'Use an invite code' }).click();
+  await page.getByLabel('Menu of the guest').click();
+  await page.getByText('Use Invite Code', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Use an invite code' })).toBeVisible();
   await page.goto(`./?invite=${code}`);
   await expect(page.getByLabel('Invite code')).toHaveValue(code);

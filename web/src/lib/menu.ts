@@ -125,6 +125,10 @@ export interface Caller {
   loggedIn: boolean;
   /** Whether the caller may manage tabs and categories. */
   canManage: boolean;
+  /** Whether the page to make an account is open; `hideRegistration` closes it (D-216). */
+  canRegister?: boolean;
+  /** Whether the page for a new password is open; `disableRecoverPass` closes it (D-216). */
+  canRecover?: boolean;
 }
 
 function contentOfTab(tab: MenuTab, caller: Caller): Content {
@@ -153,9 +157,15 @@ export function contentFor(route: Route, tabs: MenuTab[], caller: Caller): Conte
     case 'login':
       return caller.loggedIn ? contentFor({ page: 'home' }, tabs, caller) : { kind: 'login' };
     case 'register':
-      return caller.loggedIn ? contentFor({ page: 'home' }, tabs, caller) : { kind: 'register' };
+      if (caller.loggedIn) {
+        return contentFor({ page: 'home' }, tabs, caller);
+      }
+      return caller.canRegister === false ? { kind: 'login' } : { kind: 'register' };
     case 'recover':
-      return caller.loggedIn ? contentFor({ page: 'home' }, tabs, caller) : { kind: 'recover' };
+      if (caller.loggedIn) {
+        return contentFor({ page: 'home' }, tabs, caller);
+      }
+      return caller.canRecover === false ? { kind: 'login' } : { kind: 'recover' };
     case 'account':
       return caller.loggedIn ? { kind: 'account' } : { kind: 'login' };
     case 'speedTest':

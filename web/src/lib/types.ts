@@ -188,6 +188,10 @@ export interface Launch {
     login?: {
       /** The login with an OpenID Connect provider. */
       oidc?: OidcLaunch;
+      /** Whether the login page hides its link to make an account (D-216). */
+      hideRegistration?: boolean;
+      /** Whether the login page hides its link to a new password (D-216). */
+      disableRecoverPass?: boolean;
     };
     /** The Inactivity Lock: as PHP stores them, the switch and numbers may come as text. */
     lockout?: {

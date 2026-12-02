@@ -144,6 +144,32 @@ describe('Login', () => {
     );
   });
 
+  /** Shows the login page as a guest, with these plugins and switches of the login page. */
+  async function showAsGuest(plugins: Record<string, unknown>, login: Record<string, unknown>) {
+    const launch = LAUNCH['GET launch'].data;
+    const settings = { ...launch.settings, login };
+    stubApi({ 'GET launch': { data: { ...launch, user: null, plugins, settings } } });
+    await session.load();
+    return render(Login);
+  }
+
+  it('hides the links that the settings switch off (issue #9)', async () => {
+    const mail = { 'PHPMAILER-enabled': true };
+    const shown = await showAsGuest(mail, { hideRegistration: false, disableRecoverPass: false });
+    expect(screen.getByRole('link', { name: 'Forgot your password?' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Make an account' })).toBeInTheDocument();
+    shown.unmount();
+
+    await showAsGuest(mail, { hideRegistration: true, disableRecoverPass: true });
+    expect(screen.queryByRole('link', { name: 'Forgot your password?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Make an account' })).not.toBeInTheDocument();
+  });
+
+  it('leaves the invite code to the menu of the guest, as PHP does (issue #9)', async () => {
+    await showAsGuest({ 'INVITES-enabled': true }, {});
+    expect(screen.queryByRole('link', { name: /invite code/i })).not.toBeInTheDocument();
+  });
+
   /** Shows the login page of an install with the OpenID Connect login of `oidc`. */
   async function showWithOidc(
     oidc: { enabled: boolean; autoRedirect: string; logoutURL: string },
