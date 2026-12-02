@@ -15,6 +15,14 @@
     'homepageGeoMetrikksRefresh',
   );
 
+  /** The columns of a section on wide screens, as GeoMetrikks sets them. */
+  const COLUMNS: Record<string, string> = {
+    traffic: 'sm:grid-cols-2 lg:grid-cols-4',
+    status: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+    performance: 'sm:grid-cols-2 lg:grid-cols-4',
+    origin: 'sm:grid-cols-2 lg:grid-cols-3',
+  };
+
   const sections = $derived(item.data ? cards(item.data) : []);
 </script>
 
@@ -33,7 +41,7 @@
       {#if section.note}
         <p class="text-sm">{section.note}</p>
       {:else}
-        <div class="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid gap-2.5 {COLUMNS[section.id]}">
           {#each section.cards as card (card.label)}
             <div
               class="org-tile {card.tone

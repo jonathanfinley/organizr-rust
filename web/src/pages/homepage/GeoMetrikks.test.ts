@@ -59,7 +59,7 @@ describe('GeoMetrikks', () => {
     ]) {
       expect(screen.getByRole('region', { name })).toBeTruthy();
     }
-    expect(screen.getByText('Last 7 days')).toBeTruthy();
+    expect(screen.getAllByText('Last 7 days').length).toBeGreaterThan(0);
     expect(text(screen.getByRole('region', { name: 'HTTP Status Codes' }))).toContain('92.8%');
     const traffic = screen.getByRole('region', { name: 'Traffic Overview' });
     expect(text(traffic)).toContain('▲ 12.3%');
@@ -89,16 +89,19 @@ describe('GeoMetrikks', () => {
 
     expect(await screen.findByText('No ASN data')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: /Visitors/ })).toBeNull();
-    expect(screen.getByText('Last 7 days')).toBeTruthy();
+    expect(screen.getAllByText('Last 7 days').length).toBeGreaterThan(0);
   });
 
   it('shows the message of an error answer', async () => {
     stubApi({
-      'GET homepage/geometrikks/data': { status: 409, message: 'GeoMetrikks refused the API key' },
+      'GET homepage/geometrikks/data': {
+        status: 409,
+        message: 'GeoMetrikks refused the API key (wrong, revoked or expired)',
+      },
     });
     render(GeoMetrikks);
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'GeoMetrikks refused the API key',
+      'GeoMetrikks refused the API key (wrong, revoked or expired)',
     );
   });
 });

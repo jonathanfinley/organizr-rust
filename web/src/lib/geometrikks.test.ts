@@ -72,6 +72,38 @@ describe('cards', () => {
     );
   });
 
+  it('gives the cards the subtitles of GeoMetrikks', () => {
+    const sections = cards(answer());
+    expect(card(sections, 'traffic', 'Access Log Records')?.subtitle).toBe('Last 24 hours');
+    expect(card(sections, 'traffic', 'Geo Event Records')?.subtitle).toBe('Last 24 hours');
+    expect(card(sections, 'traffic', 'Malformed Requests')?.subtitle).toBe('Last 24 hours');
+    expect(card(sections, 'traffic', 'Unique Countries')?.subtitle).toBe('Active locations');
+    expect(card(sections, 'status', 'Unique IPs')?.subtitle).toBe('Active visitors');
+    expect(card(sections, 'performance', 'Avg Request Time')?.subtitle).toBe('Response time');
+    expect(card(sections, 'performance', 'Max Request Time')?.subtitle).toBe('Peak latency');
+    expect(card(sections, 'performance', 'Total Bandwidth')?.subtitle).toBe('Data transferred');
+    expect(card(sections, 'performance', 'Avg Request Size')?.subtitle).toBe('Per request');
+    expect(card(sections, 'origin', 'Hosting Traffic')?.subtitle).toMatch(/^of [\d,]+ requests$/);
+  });
+
+  it('says how many requests carry a timing when only some do', () => {
+    const base = answer();
+    const partial: GeoMetrikksAnswer = {
+      ...base,
+      summary: {
+        currentPeriod: { ...base.summary?.currentPeriod, totalRequests: 200, timedRequests: 50 },
+        percentChanges: base.summary?.percentChanges ?? null,
+      },
+    };
+    const sections = cards(partial);
+    expect(card(sections, 'performance', 'Avg Request Time')?.subtitle).toBe(
+      'From 25% of requests',
+    );
+    expect(card(sections, 'performance', 'Max Request Time')?.subtitle).toBe(
+      'From 25% of requests',
+    );
+  });
+
   it('chooses the unit of a time after rounding, and speaks a trend', () => {
     expect(timing(0.9996, 10)).toBe('1.00 s');
     expect(timing(0.9994, 10)).toBe('999 ms');

@@ -137,12 +137,29 @@ function changeOf(
 
 const grows = (value: number) => value >= 0;
 
+/** The line under a timing card, as GeoMetrikks' `timingSubtitle` says it. */
+function timingSubtitle(timed: unknown, total: unknown, whenFull: string): string {
+  const timedCount = numberOf(timed) ?? 0;
+  const totalCount = numberOf(total) ?? 0;
+  if (totalCount <= 0) {
+    return 'No requests in this range';
+  }
+  if (timedCount <= 0) {
+    return 'No timing field in the log format.';
+  }
+  if (timedCount < totalCount) {
+    return `From ${Math.round((timedCount / totalCount) * 100)}% of requests`;
+  }
+  return whenFull;
+}
+
 /** The sections that the options switch on, with the cards of each. */
 export function cards(answer: GeoMetrikksAnswer): Section[] {
   const sections: Section[] = [];
   const on = answer.options.sections;
   const period = answer.summary?.currentPeriod;
   const changes = answer.summary?.percentChanges ?? null;
+  const range = WINDOWS[answer.options.window] ?? '';
 
   if (period && on.traffic) {
     sections.push({
@@ -152,17 +169,24 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
         {
           label: 'Access Log Records',
           value: count(period.totalRequests),
+          subtitle: range,
           change: changeOf(changes, 'logRecords', grows),
         },
         {
           label: 'Geo Event Records',
           value: count(period.totalGeoEvents),
+          subtitle: range,
           change: changeOf(changes, 'geoRecords', grows),
         },
-        { label: 'Unique Countries', value: count(period.uniqueCountries) },
+        {
+          label: 'Unique Countries',
+          value: count(period.uniqueCountries),
+          subtitle: 'Active locations',
+        },
         {
           label: 'Malformed Requests',
           value: count(period.malformedRequests),
+          subtitle: range,
           change: changeOf(changes, 'malformedRate', (value) => value < 0),
         },
       ],
@@ -203,6 +227,7 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
         {
           label: 'Unique IPs',
           value: count(period.uniqueIps),
+          subtitle: 'Active visitors',
           change: changeOf(changes, 'uniqueIps', grows),
         },
       ],
@@ -217,18 +242,25 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
         {
           label: 'Avg Request Time',
           value: timing(period.avgRequestTime, period.timedRequests),
+          subtitle: timingSubtitle(period.timedRequests, period.totalRequests, 'Response time'),
           change: changeOf(changes, 'avgRequestTime', (value) => value <= 0),
         },
         {
           label: 'Max Request Time',
           value: timing(period.maxRequestTime, period.timedRequests),
+          subtitle: timingSubtitle(period.timedRequests, period.totalRequests, 'Peak latency'),
         },
         {
           label: 'Total Bandwidth',
           value: bytes(period.totalBytesSent),
+          subtitle: 'Data transferred',
           change: changeOf(changes, 'bytesSent', grows),
         },
-        { label: 'Avg Request Size', value: bytes(period.avgBytesPerRequest) },
+        {
+          label: 'Avg Request Size',
+          value: bytes(period.avgBytesPerRequest),
+          subtitle: 'Per request',
+        },
       ],
     });
   }
@@ -253,7 +285,7 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
       section.cards.push({
         label: 'Hosting Traffic',
         value: share(hosting, whole),
-        subtitle: `${count(hosting)} requests`,
+        subtitle: `of ${count(whole)} requests`,
       });
       if (origin.top) {
         section.cards.push({

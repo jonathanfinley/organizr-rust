@@ -52,10 +52,10 @@ impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unreachable(error) => write!(f, "GeoMetrikks cannot be reached: {error}"),
-            Self::KeyRefused => f.write_str("GeoMetrikks refused the API key"),
-            Self::NotAllowed => f.write_str(
-                "The API key may not read the analytics of GeoMetrikks (expired, or not a Read key)",
-            ),
+            Self::KeyRefused => {
+                f.write_str("GeoMetrikks refused the API key (wrong, revoked or expired)")
+            }
+            Self::NotAllowed => f.write_str("GeoMetrikks did not allow the request (status 403)"),
             Self::Status(code) => write!(f, "GeoMetrikks answered with status {code}"),
             Self::NotGeoMetrikks => f.write_str("The address does not answer as GeoMetrikks"),
         }
@@ -250,7 +250,11 @@ mod tests {
     fn failure_texts_name_no_key_and_no_address() {
         assert_eq!(
             Failure::KeyRefused.to_string(),
-            "GeoMetrikks refused the API key"
+            "GeoMetrikks refused the API key (wrong, revoked or expired)"
+        );
+        assert_eq!(
+            Failure::NotAllowed.to_string(),
+            "GeoMetrikks did not allow the request (status 403)"
         );
         assert_eq!(
             Failure::Status(500).to_string(),

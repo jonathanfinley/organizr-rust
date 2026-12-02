@@ -1181,11 +1181,11 @@ A chart whose entry is missing or incomplete shows the reason and no number. A c
 | Options › **Title** / **Toggle Title** | `homepageGeoMetrikksHeader` / `homepageGeoMetrikksHeaderToggle` | |
 | Homepage Order | `homepageOrderGeoMetrikks` | |
 
-**Test:** **Test Connection** (`test/geometrikks`) asks GeoMetrikks for its summary. If the test fails, it says why: GeoMetrikks can't be reached, it refused the key, the key isn't allowed to read (expired, or not a Read key), GeoMetrikks answered with another status, or the address doesn't answer as GeoMetrikks.
+**Test:** **Test Connection** (`test/geometrikks`) asks GeoMetrikks for its summary. If the test fails, it says why: GeoMetrikks can't be reached, it refused the key (wrong, revoked or expired), it did not allow the request (status 403), GeoMetrikks answered with another status, or the address doesn't answer as GeoMetrikks.
 
 **Good to know:**
 
-- Organizr asks GeoMetrikks only for the sections that are switched on. With all four off, it sends no request and the card shows only its title.
+- Organizr asks GeoMetrikks only for the sections that are switched on. With all four off, it sends no request and the card shows only its title and the window label.
 - A small arrow with a percentage shows how a number changed against the period before. It shows only when GeoMetrikks has an earlier period, so a new install shows none.
 - When the log format has no request times, the two timing cards show "N/A".
 - When GeoMetrikks has no ASN data for the window, Traffic Origin says "No ASN data". The Spamhaus DROP card shows only when GeoMetrikks sends a DROP count, which needs its DROP lists loaded.
