@@ -2,6 +2,7 @@
   // The menu at the left: the tabs that the caller sees, under their categories.
 
   import Picture from '../components/Picture.svelte';
+  import { isLoaded } from '../lib/frames.svelte';
   import { buildMenu, opensNewWindow, tabAddress } from '../lib/menu';
   import { pingStatus, pingTime, type PingResult } from '../lib/pings';
   import { tabHash } from '../lib/route.svelte';
@@ -110,6 +111,7 @@
         aria-label={tab.name}
         translate="no"
         aria-current={tab.id === shown ? 'page' : undefined}
+        data-loaded={isLoaded(tab) ? '' : undefined}
       >
         <Picture image={tab.image} name={tab.name} large={og} />
         {#if !icons}

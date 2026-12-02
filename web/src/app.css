@@ -1876,6 +1876,13 @@
     box-shadow: inset 4px 0 0 0 #5f5f62;
   }
 
+  /* A tab whose frame is loaded glows, as the class tabLoaded of PHP Organizr does, in the
+     accent of the menu of each color set (issue #6). */
+  .org-menu a[data-loaded] > :first-child,
+  .org-menu a[data-loaded] > .truncate {
+    filter: drop-shadow(0 0 5px var(--org-sidebar-active, #2cabe4));
+  }
+
   .org-menu .org-label {
     margin-left: auto;
     padding: 5px 8px;

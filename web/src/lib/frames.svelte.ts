@@ -1,6 +1,9 @@
 // The frames of the tabs that are loaded, so the bar at the top can load one again or
 // close it.
 
+import { opensNewWindow, tabAddress } from './menu';
+import type { MenuTab } from './types';
+
 class Frames {
   /** The ids of the tabs that the person has opened. */
   opened = $state<number[]>([]);
@@ -56,3 +59,16 @@ class Frames {
 }
 
 export const frames = new Frames();
+
+/**
+ * Whether a tab has a frame now: a framed tab with an address, opened once or marked
+ * "preload". The frames, the marks of the menu and closing a tab all ask this.
+ */
+export function isLoaded(tab: MenuTab): boolean {
+  return (
+    tab.type === 1 &&
+    !opensNewWindow(tab) &&
+    Boolean(tabAddress(tab)) &&
+    (frames.opened.includes(tab.id) || tab.preload === 1)
+  );
+}
