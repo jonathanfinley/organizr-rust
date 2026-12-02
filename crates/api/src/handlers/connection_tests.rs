@@ -776,7 +776,7 @@ async fn jelly_stat(test: &Test<'_>, caller: &Caller) -> Outcome {
     Err(refused(StatusCode::INTERNAL_SERVER_ERROR, message))
 }
 
-/// `GeoMetrikks`: the summary of the window of the settings.
+/// `GeoMetrikks`: what it says about the key.
 async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
     let settings = test.state.settings();
     homepage_geometrikks::permissions().check(&settings, caller)?;
@@ -786,11 +786,11 @@ async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
         key: &settings.geo_metrikks_api_key,
         never_check_certificate: settings.geo_metrikks_disable_cert_check,
     };
-    let window = geometrikks::window(&settings.homepage_geo_metrikks_window);
-    match install.summary(test.http, window).await {
-        Ok(_) => Ok(
-            Envelope::success(Value::Null).with_message("Successfully connected to GeoMetrikks")
-        ),
+    match install.connection(test.http).await {
+        Ok(connection) => {
+            Ok(Envelope::success(Value::Null)
+                .with_message(geometrikks::connected_text(&connection)))
+        }
         Err(error) => Err(refused(
             StatusCode::INTERNAL_SERVER_ERROR,
             format!("Connection test failed: {error}"),

@@ -9,7 +9,7 @@ use jiff::Timestamp;
 use organizr_integrations::couchpotato::Install as CouchPotato;
 use organizr_integrations::downloaders::{Client as Downloader, Login};
 use organizr_integrations::emby::{Kind as MediaServer, Server as MediaServerInstall};
-use organizr_integrations::geometrikks::{self, Install as GeoMetrikks};
+use organizr_integrations::geometrikks::Install as GeoMetrikks;
 use organizr_integrations::http::Outbound;
 use organizr_integrations::indexers::{Install as IndexerInstall, Kind as Indexer};
 use organizr_integrations::jellystat::Install as JellyStat;
@@ -525,7 +525,7 @@ async fn ask_netronome(settings: &Settings, http: &Outbound, lines: &mut Vec<Lin
     .await;
 }
 
-/// `GeoMetrikks` gives its summary of the window of the settings.
+/// `GeoMetrikks` says what it knows about the key.
 async fn ask_geometrikks(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
     if settings.geo_metrikks_url.is_empty() {
         return;
@@ -537,8 +537,7 @@ async fn ask_geometrikks(settings: &Settings, http: &Outbound, lines: &mut Vec<L
             key: &settings.geo_metrikks_api_key,
             never_check_certificate: settings.geo_metrikks_disable_cert_check,
         };
-        let window = geometrikks::window(&settings.homepage_geo_metrikks_window);
-        match install.summary(http, window).await {
+        match install.connection(http).await {
             Ok(_) => Outcome::Passed,
             Err(error) => failed(error.to_string()),
         }
@@ -888,6 +887,51 @@ mod tests {
         assert_eq!(report(&lines), all("FAILED"), "{lines:?}");
         let text = printed(&lines);
         assert!(!text.contains("127.0.0.1"), "{text}");
+    }
+
+    #[tokio::test]
+    async fn geometrikks_is_checked_with_the_key_and_names_a_missing_key() {
+        let (geometrikks, trakt) = (
+            homepage_services::geometrikks().await,
+            homepage_services::trakt().await,
+        );
+        let http = Outbound::new().expect("the client can be made");
+        let line = |lines: &[Line]| {
+            report(lines)
+                .into_iter()
+                .find(|line| line.ends_with("GeoMetrikks gives its analytics"))
+                .expect("a GeoMetrikks line")
+        };
+
+        let settings: Vec<(&str, Value)> = vec![
+            ("geoMetrikksURL", json!(geometrikks.url())),
+            ("geoMetrikksApiKey", json!(GEOMETRIKKS_KEY)),
+        ];
+        let lines = ask(&installed_settings(&settings), &http, &trakt.url()).await;
+        assert_eq!(line(&lines), "ok GeoMetrikks gives its analytics");
+        let seen = geometrikks.seen();
+        assert_eq!(seen.len(), 1);
+        assert!(seen[0].path.starts_with("/api/v1/auth/connection"));
+
+        let settings: Vec<(&str, Value)> = vec![
+            ("geoMetrikksURL", json!(geometrikks.url())),
+            ("geoMetrikksApiKey", json!("")),
+        ];
+        let lines = ask(&installed_settings(&settings), &http, &trakt.url()).await;
+        assert_eq!(line(&lines), "FAILED GeoMetrikks gives its analytics");
+        assert!(printed(&lines).contains("No API key is set"), "{lines:?}");
+        assert_eq!(geometrikks.seen().len(), 1, "no request for an empty key");
+
+        let settings: Vec<(&str, Value)> = vec![
+            ("geoMetrikksURL", json!(geometrikks.url())),
+            ("geoMetrikksApiKey", json!("a-wrong-key")),
+        ];
+        let lines = ask(&installed_settings(&settings), &http, &trakt.url()).await;
+        assert!(
+            printed(&lines).contains("GeoMetrikks refused the API key (wrong or revoked)"),
+            "{lines:?}"
+        );
+        assert!(!printed(&lines).contains("a-wrong-key"));
     }
 
     #[tokio::test]

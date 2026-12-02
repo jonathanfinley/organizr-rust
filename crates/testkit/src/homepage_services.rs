@@ -3179,9 +3179,54 @@ fn has_geometrikks_key(headers: &HeaderMap) -> bool {
 fn geometrikks_refusal() -> Response {
     (
         StatusCode::UNAUTHORIZED,
-        axum::Json(json!({"error": "invalid API key"})),
+        axum::Json(
+            json!({"status_code": 401, "detail": "Invalid API key", "code": "api_key_invalid"}),
+        ),
     )
         .into_response()
+}
+
+async fn geometrikks_connection(headers: HeaderMap) -> Response {
+    if !has_geometrikks_key(&headers) {
+        return geometrikks_refusal();
+    }
+    axum::Json(json!({
+        "mode": "apiKey", "appVersion": "0.27.0", "apiVersion": "1",
+        "capabilities": ["asn", "drop", "analyticsHostFilter"],
+        "name": "Read-Only", "scope": "read", "expiresAt": null,
+    }))
+    .into_response()
+}
+
+async fn geometrikks_integration(headers: HeaderMap) -> Response {
+    if !has_geometrikks_key(&headers) {
+        return geometrikks_refusal();
+    }
+    axum::Json(json!({
+        "generatedAt": "2026-12-02T11:36:53.196163Z",
+        "traffic": {"available": true, "reason": null, "data": {"totals": {}}},
+        "instances": {"available": true, "reason": null, "data": {
+            "checkedAt": "2026-12-02T11:36:53Z", "total": 1, "checkingIn": 1,
+            "warning": 0, "critical": 0,
+            "items": [{"instanceName": "head", "mode": "full", "checkingIn": true,
+                       "status": "ok", "lastSeen": "2026-12-02T11:36:50Z",
+                       "lastParsedAt": "2026-12-02T11:36:52Z"}]}},
+        "ingestion": {"available": true, "reason": null, "data": {
+            "running": true, "parsedLines": 124_548, "pendingRecords": 14,
+            "missingFiles": [], "lastRecordAt": "2026-12-02T11:36:52.393532+00:00",
+            "status": "running", "publishDropped": 0, "failedBatches": 0,
+            "failedRecords": 0, "unavailableSources": []}},
+        "crowdsec": {"available": false, "reason": "disabled", "data": null},
+    }))
+    .into_response()
+}
+
+async fn geometrikks_broken() -> Response {
+    StatusCode::INTERNAL_SERVER_ERROR.into_response()
+}
+
+async fn geometrikks_missing() -> Response {
+    StatusCode::NOT_FOUND.into_response()
 }
 
 async fn geometrikks_summary(headers: HeaderMap) -> Response {
@@ -3222,12 +3267,39 @@ async fn geometrikks_top_asns(headers: HeaderMap) -> Response {
     .into_response()
 }
 
-/// A stand-in for `GeoMetrikks`: the summary and the top ASNs, for a Bearer key.
+fn geometrikks_router() -> Router {
+    Router::new()
+        .route("/api/v1/analytics/summary", get(geometrikks_summary))
+        .route("/api/v1/auth/connection", get(geometrikks_connection))
+}
+
+/// A stand-in for `GeoMetrikks`: the summary, the top ASNs, the key and the health of the
+/// install, for a Bearer key.
 pub async fn geometrikks() -> StandIn {
     StandIn::start(
-        Router::new()
-            .route("/api/v1/analytics/summary", get(geometrikks_summary))
-            .route("/api/v1/analytics/top-asns", get(geometrikks_top_asns)),
+        geometrikks_router()
+            .route("/api/v1/analytics/top-asns", get(geometrikks_top_asns))
+            .route("/api/v1/integration/summary", get(geometrikks_integration)),
+    )
+    .await
+}
+
+/// The `GeoMetrikks` stand-in whose top-ASNs route answers 500.
+pub async fn geometrikks_without_origin() -> StandIn {
+    StandIn::start(
+        geometrikks_router()
+            .route("/api/v1/analytics/top-asns", get(geometrikks_broken))
+            .route("/api/v1/integration/summary", get(geometrikks_integration)),
+    )
+    .await
+}
+
+/// The `GeoMetrikks` stand-in of an older version: its integration summary route is missing.
+pub async fn geometrikks_older() -> StandIn {
+    StandIn::start(
+        geometrikks_router()
+            .route("/api/v1/analytics/top-asns", get(geometrikks_top_asns))
+            .route("/api/v1/integration/summary", get(geometrikks_missing)),
     )
     .await
 }

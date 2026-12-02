@@ -51,9 +51,13 @@ async fn data_holds_the_four_sections() {
             data["options"],
             json!({
                 "title": "GeoMetrikks", "titleToggle": true, "window": "24h",
-                "sections": {"traffic": true, "status": true, "performance": true, "origin": true},
+                "sections": {
+                    "traffic": true, "status": true, "performance": true, "origin": true,
+                    "instances": false, "ingestion": false, "crowdsec": false,
+                },
             })
         );
+        assert_eq!(data["health"], Value::Null);
         assert_eq!(data["summary"]["currentPeriod"]["totalRequests"], 4271);
         assert_eq!(data["summary"]["currentPeriod"]["uniqueIps"], 21);
         assert_eq!(data["summary"]["percentChanges"], Value::Null);
@@ -220,7 +224,12 @@ async fn connection_test_asks_for_the_summary_and_names_no_key() {
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
         assert_eq!(
             answer.message(),
-            json!("Successfully connected to GeoMetrikks")
+            json!("Connected to GeoMetrikks 0.27.0 with the read key \"Read-Only\"")
+        );
+        assert!(
+            service.seen()[0]
+                .path
+                .starts_with("/api/v1/auth/connection")
         );
         assert_eq!(service.seen().len(), 1);
 
@@ -237,14 +246,18 @@ async fn connection_test_asks_for_the_summary_and_names_no_key() {
         assert!(!wrong.body.contains("a-wrong-key"));
         assert!(!wrong.body.contains("127.0.0.1"));
 
-        // A missing address or key is refused before a request goes out.
+        // A missing key is named before a request goes out.
         let seen = service.seen().len();
         let no_key = test(&with(settings(&url), &[("geoMetrikksApiKey", json!(""))])).await;
         assert_eq!(
             no_key.status,
-            StatusCode::UNPROCESSABLE_ENTITY,
+            StatusCode::INTERNAL_SERVER_ERROR,
             "{}",
             no_key.body
+        );
+        assert_eq!(
+            no_key.message(),
+            json!("Connection test failed: No API key is set")
         );
         assert_eq!(service.seen().len(), seen);
 
@@ -257,6 +270,138 @@ async fn connection_test_asks_for_the_summary_and_names_no_key() {
             call(&app, As::Guest, "POST", TEST, None).await.status,
             StatusCode::UNAUTHORIZED
         );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn parts_fail_on_their_own() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks_without_origin().await;
+        let app = installed_app_with(database, &settings(&service.url()));
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        let data = answer.data();
+        assert_eq!(data["summary"]["currentPeriod"]["totalRequests"], 4271);
+        assert_eq!(
+            data["origin"],
+            json!({"error": "GeoMetrikks answered with status 500"})
+        );
+        assert_eq!(data["health"], Value::Null);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn all_parts_failing_is_one_error() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks().await;
+        let wrong = with(
+            settings(&service.url()),
+            &[
+                ("geoMetrikksApiKey", json!("gmk_made-up-wrong-key")),
+                ("homepageGeoMetrikksInstances", json!(true)),
+                ("homepageGeoMetrikksIngestion", json!(true)),
+                ("homepageGeoMetrikksCrowdsec", json!(true)),
+            ],
+        );
+        let app = installed_app_with(database, &wrong);
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            answer.message(),
+            json!("GeoMetrikks refused the API key (wrong or revoked)")
+        );
+        assert!(!answer.body.contains("gmk_made-up-wrong-key"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn health_is_asked_only_when_a_new_section_is_on() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks().await;
+        let app = installed_app_with(database, &settings(&service.url()));
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(
+            service
+                .seen()
+                .iter()
+                .all(|request| !request.path.contains("integration/summary"))
+        );
+
+        let on = with(
+            settings(&service.url()),
+            &[
+                ("homepageGeoMetrikksInstances", json!(true)),
+                ("homepageGeoMetrikksWindow", json!("7d")),
+            ],
+        );
+        let app = installed_app_with(database, &on);
+        let before = service.seen().len();
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(answer.data()["options"]["sections"]["instances"], true);
+        let health: Vec<_> = service.seen()[before..]
+            .iter()
+            .filter(|request| request.path.contains("integration/summary"))
+            .map(|request| request.path.clone())
+            .collect();
+        assert_eq!(health, ["/api/v1/integration/summary?window=7d"]);
+        let data = answer.data();
+        assert_eq!(data["health"]["instances"]["data"]["total"], 1);
+        assert_eq!(data["health"]["ingestion"]["data"]["pendingRecords"], 14);
+        assert_eq!(data["health"]["crowdsec"]["reason"], "disabled");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn older_geometrikks_gets_the_version_note() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks_older().await;
+        let on = with(
+            settings(&service.url()),
+            &[("homepageGeoMetrikksCrowdsec", json!(true))],
+        );
+        let app = installed_app_with(database, &on);
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        let data = answer.data();
+        assert_eq!(
+            data["health"],
+            json!({"error": "Needs GeoMetrikks 0.24 or later"})
+        );
+        assert_eq!(data["summary"]["currentPeriod"]["totalRequests"], 4271);
+        assert_eq!(data["origin"]["totalRequests"], 4286);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn empty_key_sends_nothing() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let service = homepage_services::geometrikks().await;
+        let none = with(
+            settings(&service.url()),
+            &[("geoMetrikksApiKey", json!(""))],
+        );
+        let app = installed_app_with(database, &none);
+        let answer = call(&app, As::Admin, "GET", DATA, None).await;
+        assert_eq!(
+            answer.status,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "{}",
+            answer.body
+        );
+        assert_eq!(answer.message(), json!("No API key is set"));
+        assert_eq!(service.seen().len(), 0);
     })
     .await;
 }
