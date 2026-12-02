@@ -36,6 +36,21 @@ fn status_differences(replay: Replay, case: &str, database: &Database) -> Replay
     }
 }
 
+/// The switches of the links of the login page, which PHP writes into the page (D-216).
+fn login_page_differences(replay: Replay, case: &str) -> Replay {
+    ["hideRegistration", "disableRecoverPass"]
+        .into_iter()
+        .fold(replay, |replay, key| {
+            replay.deviation_adds(
+                "D-216",
+                case,
+                "/response/data/settings/login",
+                key,
+                json!(false),
+            )
+        })
+}
+
 /// The differences that every launch answer has.
 fn launch_differences(replay: Replay, case: &str) -> Replay {
     let version = json!(env!("CARGO_PKG_VERSION"));
@@ -93,19 +108,7 @@ fn launch_differences(replay: Replay, case: &str) -> Replay {
         "oidc",
         json!({"enabled": false, "autoRedirect": "", "logoutURL": ""}),
     );
-    // The switches of the links of the login page, which PHP writes into the page (D-216).
-    let replay =
-        ["hideRegistration", "disableRecoverPass"]
-            .into_iter()
-            .fold(replay, |replay, key| {
-                replay.deviation_adds(
-                    "D-216",
-                    case,
-                    "/response/data/settings/login",
-                    key,
-                    json!(false),
-                )
-            });
+    let replay = login_page_differences(replay, case);
     // What the last version check found, for Admins and Co-Admins (D-23).
     let update = if ["launch_as_admin", "launch_with_tabs"].contains(&case) {
         json!({
