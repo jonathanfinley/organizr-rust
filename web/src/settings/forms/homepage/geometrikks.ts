@@ -74,6 +74,9 @@ export const GEOMETRIKKS: HomepageItemForm = {
             label: 'Performance & Bandwidth',
           },
           { key: 'homepageGeoMetrikksOrigin', kind: 'switch', label: 'Traffic Origin' },
+          { key: 'homepageGeoMetrikksInstances', kind: 'switch', label: 'Instances' },
+          { key: 'homepageGeoMetrikksIngestion', kind: 'switch', label: 'Ingestion' },
+          { key: 'homepageGeoMetrikksCrowdsec', kind: 'switch', label: 'CrowdSec' },
         ],
       },
       {

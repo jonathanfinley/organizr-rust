@@ -1061,6 +1061,9 @@
     "homepageGeoMetrikksStatus": "switch",
     "homepageGeoMetrikksPerformance": "switch",
     "homepageGeoMetrikksOrigin": "switch",
+    "homepageGeoMetrikksInstances": "switch",
+    "homepageGeoMetrikksIngestion": "switch",
+    "homepageGeoMetrikksCrowdsec": "switch",
     "homepageGeoMetrikksRefresh": "select",
     "homepageGeoMetrikksHeader": "text",
     "homepageGeoMetrikksHeaderToggle": "switch"

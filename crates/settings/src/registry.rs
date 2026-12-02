@@ -844,6 +844,9 @@ settings! {
     homepage_geo_metrikks_status: Flag = "homepageGeoMetrikksStatus", true;
     homepage_geo_metrikks_performance: Flag = "homepageGeoMetrikksPerformance", true;
     homepage_geo_metrikks_origin: Flag = "homepageGeoMetrikksOrigin", true;
+    homepage_geo_metrikks_instances: Flag = "homepageGeoMetrikksInstances", false;
+    homepage_geo_metrikks_ingestion: Flag = "homepageGeoMetrikksIngestion", false;
+    homepage_geo_metrikks_crowdsec: Flag = "homepageGeoMetrikksCrowdsec", false;
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1349,6 +1352,9 @@ mod tests {
             ("homepageGeoMetrikksStatus", json!(true)),
             ("homepageGeoMetrikksPerformance", json!(true)),
             ("homepageGeoMetrikksOrigin", json!(true)),
+            ("homepageGeoMetrikksInstances", json!(false)),
+            ("homepageGeoMetrikksIngestion", json!(false)),
+            ("homepageGeoMetrikksCrowdsec", json!(false)),
             ("allowedHosts", json!("")),
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),
