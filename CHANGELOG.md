@@ -21,7 +21,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - The modern layout, with brand themes (Plex, Jellyfin, Emby, Silo) and scene themes. Each person picks a layout, theme and color set. See [Appearance](docs/appearance.md).
 - The Plex Libraries plugin shares and unshares the libraries of your Plex server (D-121).
 - The Netronome homepage item shows the last speed test of a Netronome install (D-128).
-- The GeoMetrikks homepage item shows the stat cards of GeoMetrikks' Overview page: traffic, HTTP status codes, performance and bandwidth, and traffic origin, each with its own switch, for the last hour, 24 hours, 7 days or 30 days (D-215). See [GeoMetrikks](docs/homepage.md#-geometrikks).
+- The GeoMetrikks homepage item shows the stat cards of GeoMetrikks' Overview page: traffic, HTTP status codes, performance and bandwidth, and traffic origin, each with its own switch, for the last hour, 24 hours, 7 days or 30 days. Three more sections, off by default, show instances, ingestion and CrowdSec (they need GeoMetrikks 0.24 or later) (D-215). See [GeoMetrikks](docs/homepage.md#-geometrikks).
 - An Admin or a Co-Admin removes the second factor of a user who lost the authenticator app, in **Manage Users** or with `organizr reset-second-factor --user <name>` (D-129). See [Lost your phone?](docs/second-factor.md#-lost-your-phone).
 - `organizr check` asks your services what a login and the homepage ask them, all at once. See [Checking your services](docs/checking-your-services.md).
 - `organizr restore` puts a backup back. See [Backups](docs/backups.md).
@@ -65,6 +65,10 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- A failing part of the GeoMetrikks item no longer empties the whole card. Each section shows its own note, and the card shows one error line only when every request failed (D-215).
+- The GeoMetrikks key messages name the real cause: the key has expired, is wrong or revoked, GeoMetrikks cannot check keys right now, or no key is set. A URL without a key shows the card and says "No API key is set" (D-215).
+- Test Connection for GeoMetrikks names the GeoMetrikks version and the key, for example `Connected to GeoMetrikks 0.27.0 with the read key "Read-Only"` (D-215).
+- The GeoMetrikks cards show sizes under 1 KB in bytes and times under 1 ms in microseconds, as GeoMetrikks shows them (D-215).
 - Tabs that stay open in the background keep their full size, so a page in a frame (a dashboard, a chart) no longer draws itself at the wrong size and stays that way when you come back (PHP Organizr issue #2089).
 - On a phone, the browser's bar takes the background color of your theme and color set, and changes with them (PHP Organizr issue #1773).
 - The link in the details of a Plex, Emby or Jellyfin poster opens in the Organizr tab that **Tab Name** names, by name or number, when that tab opens in a frame. Before, it always opened a new browser tab (PHP Organizr issues #1884 and #1918).
