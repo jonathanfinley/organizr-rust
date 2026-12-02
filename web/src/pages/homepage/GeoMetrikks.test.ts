@@ -140,8 +140,7 @@ describe('GeoMetrikks', () => {
                 lastRecordAt: new Date(Date.now() - 5 * 60_000).toISOString(),
                 failedBatches: 0,
                 failedRecords: 0,
-                missingFiles: 2,
-                unavailableSources: 0,
+                unavailableSources: 2,
               },
             },
             crowdsec: { available: false, reason: 'disabled', data: null },
@@ -157,7 +156,7 @@ describe('GeoMetrikks', () => {
     const ingestion = screen.getByRole('region', { name: 'Ingestion' });
     expect(text(ingestion)).toContain('Running');
     expect(text(ingestion)).toContain('5 min ago');
-    expect(text(ingestion)).toContain('2 log files missing');
+    expect(text(ingestion)).toContain('2 log sources unavailable');
     expect(text(screen.getByRole('region', { name: 'CrowdSec' }))).toContain(
       'CrowdSec is turned off in GeoMetrikks',
     );

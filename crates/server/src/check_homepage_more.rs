@@ -530,7 +530,7 @@ async fn ask_geometrikks(settings: &Settings, http: &Outbound, lines: &mut Vec<L
     if settings.geo_metrikks_url.is_empty() {
         return;
     }
-    let question = "GeoMetrikks gives its analytics".to_owned();
+    let question = "GeoMetrikks accepts the API key".to_owned();
     asked(question, &settings.geo_metrikks_url, lines, async |url| {
         let install = GeoMetrikks {
             url,
@@ -652,7 +652,7 @@ mod tests {
         "Monitorr gives the states of its services",
         "Speedtest Tracker gives its last result",
         "Netronome gives its speed tests",
-        "GeoMetrikks gives its analytics",
+        "GeoMetrikks accepts the API key",
         "OctoPrint gives its job",
         "UniFi takes the login and gives the health of the site",
     ];
@@ -899,7 +899,7 @@ mod tests {
         let line = |lines: &[Line]| {
             report(lines)
                 .into_iter()
-                .find(|line| line.ends_with("GeoMetrikks gives its analytics"))
+                .find(|line| line.ends_with("GeoMetrikks accepts the API key"))
                 .expect("a GeoMetrikks line")
         };
 
@@ -908,7 +908,7 @@ mod tests {
             ("geoMetrikksApiKey", json!(GEOMETRIKKS_KEY)),
         ];
         let lines = ask(&installed_settings(&settings), &http, &trakt.url()).await;
-        assert_eq!(line(&lines), "ok GeoMetrikks gives its analytics");
+        assert_eq!(line(&lines), "ok GeoMetrikks accepts the API key");
         let seen = geometrikks.seen();
         assert_eq!(seen.len(), 1);
         assert!(seen[0].path.starts_with("/api/v1/auth/connection"));
@@ -918,7 +918,7 @@ mod tests {
             ("geoMetrikksApiKey", json!("")),
         ];
         let lines = ask(&installed_settings(&settings), &http, &trakt.url()).await;
-        assert_eq!(line(&lines), "FAILED GeoMetrikks gives its analytics");
+        assert_eq!(line(&lines), "FAILED GeoMetrikks accepts the API key");
         assert!(printed(&lines).contains("No API key is set"), "{lines:?}");
         assert_eq!(geometrikks.seen().len(), 1, "no request for an empty key");
 

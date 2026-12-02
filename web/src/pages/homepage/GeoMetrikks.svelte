@@ -23,7 +23,7 @@
     origin: 'sm:grid-cols-2 lg:grid-cols-3',
     instances: 'sm:grid-cols-2 lg:grid-cols-3',
     ingestion: 'sm:grid-cols-2 lg:grid-cols-4',
-    crowdsec: 'lg:grid-cols-1',
+    crowdsec: 'sm:grid-cols-2 lg:grid-cols-4',
   };
 
   const sections = $derived(item.data ? cards(item.data, Date.now()) : []);

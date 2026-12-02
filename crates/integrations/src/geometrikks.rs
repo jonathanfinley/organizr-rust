@@ -76,24 +76,44 @@ impl fmt::Display for Failure {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Connection {
     pub app_version: String,
-    pub scope: String,
-    pub name: String,
+    /// How `GeoMetrikks` checks keys: `apiKey`, `session` or `disabled` (or a new mode).
+    pub mode: String,
+    /// The scope of the key. `None` unless the mode is `apiKey`.
+    pub scope: Option<String>,
+    /// The name of the key. `None` unless the mode is `apiKey`.
+    pub name: Option<String>,
     /// When the key expires, as `GeoMetrikks` writes it. `None` for a key that never does.
     pub expires_at: Option<String>,
 }
 
-/// The text of a successful test: the version, the scope and the name of the key, and the
-/// day it expires.
+/// The text of a successful test: the version and, for an API key, its scope, name and the
+/// day it expires. With authentication off in `GeoMetrikks`, the key was not checked.
 pub fn connected_text(connection: &Connection) -> String {
-    let mut text = format!(
-        "Connected to GeoMetrikks {} with the {} key \"{}\"",
-        connection.app_version, connection.scope, connection.name
-    );
-    if let Some(expires) = &connection.expires_at {
-        let day: String = expires.chars().take(10).collect();
-        text = format!("{text} (expires {day})");
+    let version = &connection.app_version;
+    match (
+        connection.mode.as_str(),
+        &connection.name,
+        &connection.scope,
+    ) {
+        ("apiKey", Some(name), Some(scope)) => {
+            let scope = match scope.as_str() {
+                "read" => "read",
+                "read_write" => "read and write",
+                other => other,
+            };
+            let mut text =
+                format!("Connected to GeoMetrikks {version} with the {scope} key \"{name}\"");
+            if let Some(expires) = &connection.expires_at {
+                let day: String = expires.chars().take(10).collect();
+                text = format!("{text} (expires {day})");
+            }
+            text
+        }
+        ("disabled", _, _) => format!(
+            "Connected to GeoMetrikks {version} (authentication is turned off in GeoMetrikks, so the key was not checked)"
+        ),
+        _ => format!("Connected to GeoMetrikks {version}"),
     }
-    text
 }
 
 /// The failure for an answer that is no success. The 401 and 503 answers carry a `code` that
@@ -111,14 +131,16 @@ fn failure_of(status: u16, body: &Value, summary_route: bool) -> Failure {
 }
 
 impl Install<'_> {
-    /// What `GeoMetrikks` says about the key: its version, scope, name and expiry.
+    /// What `GeoMetrikks` says about the key: its version and mode, and for an API key its
+    /// scope, name and expiry.
     pub async fn connection(&self, http: &Outbound) -> Result<Connection, Failure> {
         let body = self.get(http, "auth/connection").await?;
         let text = |name: &str| body.get(name).and_then(Value::as_str).map(str::to_owned);
         Ok(Connection {
             app_version: text("appVersion").ok_or(Failure::NotGeoMetrikks)?,
-            scope: text("scope").ok_or(Failure::NotGeoMetrikks)?,
-            name: text("name").ok_or(Failure::NotGeoMetrikks)?,
+            mode: text("mode").unwrap_or_default(),
+            scope: text("scope"),
+            name: text("name"),
             expires_at: text("expiresAt"),
         })
     }
@@ -240,11 +262,15 @@ fn dashboard_of(body: &Value) -> Result<Value, Failure> {
                 "failedRecords",
             ],
         );
-        kept.insert("missingFiles".into(), count(data, "missingFiles"));
-        kept.insert(
-            "unavailableSources".into(),
-            count(data, "unavailableSources"),
-        );
+        // `GeoMetrikks` builds `missingFiles` from the same sources, so there is one count.
+        // Older versions send only `missingFiles`.
+        let unavailable = count(data, "unavailableSources");
+        let sources = if unavailable.as_u64().is_some_and(|n| n > 0) {
+            unavailable
+        } else {
+            count(data, "missingFiles")
+        };
+        kept.insert("unavailableSources".into(), sources);
         Value::Object(kept)
     };
     let crowdsec = |data: &Value| Value::Object(pick(data, &["activeDecisions"]));
@@ -459,8 +485,9 @@ mod tests {
     fn connected_text_names_the_key_and_its_expiry() {
         let mut connection = Connection {
             app_version: "0.27.0".into(),
-            scope: "read".into(),
-            name: "Read-Only".into(),
+            mode: "apiKey".into(),
+            scope: Some("read".into()),
+            name: Some("Read-Only".into()),
             expires_at: None,
         };
         assert_eq!(
@@ -472,6 +499,54 @@ mod tests {
             connected_text(&connection),
             "Connected to GeoMetrikks 0.27.0 with the read key \"Read-Only\" (expires 2027-03-04)"
         );
+    }
+
+    #[test]
+    fn connected_text_for_read_write_disabled_and_session() {
+        let mut connection = Connection {
+            app_version: "0.27.0".into(),
+            mode: "apiKey".into(),
+            scope: Some("read_write".into()),
+            name: Some("Admin".into()),
+            expires_at: None,
+        };
+        assert_eq!(
+            connected_text(&connection),
+            "Connected to GeoMetrikks 0.27.0 with the read and write key \"Admin\""
+        );
+        connection.scope = Some("other".into());
+        assert!(connected_text(&connection).contains("with the other key"));
+        let bare = |mode: &str| Connection {
+            app_version: "0.27.0".into(),
+            mode: mode.into(),
+            scope: None,
+            name: None,
+            expires_at: None,
+        };
+        assert_eq!(
+            connected_text(&bare("disabled")),
+            "Connected to GeoMetrikks 0.27.0 (authentication is turned off in GeoMetrikks, so the key was not checked)"
+        );
+        assert_eq!(
+            connected_text(&bare("session")),
+            "Connected to GeoMetrikks 0.27.0"
+        );
+    }
+
+    #[test]
+    fn dashboard_counts_unavailable_sources_once() {
+        let counted = |data: Value| {
+            let mut body = integration_summary();
+            body["ingestion"]["data"] = data;
+            dashboard_of(&body).unwrap()["ingestion"]["data"].clone()
+        };
+        let both = counted(json!({"missingFiles": ["a", "b", "c"], "unavailableSources": ["a"]}));
+        assert_eq!(both["unavailableSources"], 1);
+        assert!(both.get("missingFiles").is_none());
+        let old = counted(json!({"missingFiles": ["a", "b"]}));
+        assert_eq!(old["unavailableSources"], 2);
+        let none = counted(json!({"missingFiles": [], "unavailableSources": []}));
+        assert_eq!(none["unavailableSources"], 0);
     }
 
     #[tokio::test]
@@ -522,7 +597,7 @@ mod tests {
                     "running": true, "status": "running", "pendingRecords": 14,
                     "lastRecordAt": "2026-12-02T11:36:52.393532+00:00",
                     "failedBatches": 0, "failedRecords": 0,
-                    "missingFiles": 0, "unavailableSources": 2}},
+                    "unavailableSources": 2}},
                 "crowdsec": {"available": false, "reason": "disabled", "data": null},
             })
         );

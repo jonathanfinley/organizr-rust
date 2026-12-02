@@ -66,7 +66,6 @@ export interface IngestionData {
   lastRecordAt?: string | null;
   failedBatches?: number;
   failedRecords?: number;
-  missingFiles?: number;
   unavailableSources?: number;
 }
 
@@ -150,12 +149,14 @@ export function share(part: unknown, whole: unknown): string {
 /** Bytes in steps of 1024 with one decimal, as GeoMetrikks' `formatBytes` does. */
 export function bytes(value: unknown): string {
   let size = numberOf(value) ?? 0;
-  if (size < 1024) {
+  if (Math.round(size) < 1024) {
     return `${Math.round(size)} B`;
   }
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let unit = 0;
-  while (size >= 1024 && unit < units.length - 1) {
+  // Choose the unit after rounding, so 1023.96 KB reads as 1.0 MB.
+  const shown = () => (unit === 0 ? Math.round(size) : Number(size.toFixed(1)));
+  while (shown() >= 1024 && unit < units.length - 1) {
     size /= 1024;
     unit += 1;
   }
@@ -168,8 +169,9 @@ export function timing(seconds: unknown, timed: unknown): string {
   if ((numberOf(timed) ?? 0) <= 0 || time === null) {
     return 'N/A';
   }
-  if (time < 0.001) {
-    return `${Math.round(time * 1_000_000)} µs`;
+  const microseconds = Math.round(time * 1_000_000);
+  if (microseconds < 1000) {
+    return `${microseconds} µs`;
   }
   const ms = Math.round(time * 1000);
   return ms < 1000 ? `${ms} ms` : `${time.toFixed(2)} s`;
@@ -288,8 +290,9 @@ function instancesSection(data: InstancesData): Section {
       {
         label: 'Checking In',
         value: `${count(checkingIn)} of ${count(total)}`,
-        subtitle: names.length > 0 ? names.join(', ') : 'All checking in',
-        tone: checkingIn === total ? 'success' : 'warning',
+        subtitle:
+          total === 0 ? 'No instances' : names.length > 0 ? names.join(', ') : 'All checking in',
+        tone: total === 0 ? undefined : checkingIn === total ? 'success' : 'warning',
       },
       { label: 'Warnings', value: count(warning), tone: warning > 0 ? 'warning' : undefined },
       { label: 'Critical', value: count(critical), tone: critical > 0 ? 'error' : undefined },
@@ -300,14 +303,12 @@ function instancesSection(data: InstancesData): Section {
 function ingestionSection(data: IngestionData, now: number): Section {
   const status = typeof data.status === 'string' ? data.status : '';
   const failedBatches = numberOf(data.failedBatches) ?? 0;
-  const missing = numberOf(data.missingFiles) ?? 0;
   const unavailable = numberOf(data.unavailableSources) ?? 0;
   const footnote: string[] = [];
-  if (missing > 0) {
-    footnote.push(`${count(missing)} log files missing`);
-  }
   if (unavailable > 0) {
-    footnote.push(`${count(unavailable)} sources unavailable`);
+    footnote.push(
+      `${count(unavailable)} log ${unavailable === 1 ? 'source' : 'sources'} unavailable`,
+    );
   }
   return {
     id: 'ingestion',

@@ -247,7 +247,6 @@ const HEALTH = {
     lastRecordAt: '2026-12-02T11:36:52.393532+00:00',
     failedBatches: 0,
     failedRecords: 0,
-    missingFiles: 0,
     unavailableSources: 0,
   }),
   crowdsec: { available: false, reason: 'disabled', data: null },
@@ -337,7 +336,18 @@ describe('the health sections', () => {
     expect(card(sections, 'instances', 'Critical')?.tone).toBe('error');
   });
 
-  it('shows ingestion failures, a footnote for files, and CrowdSec decisions', () => {
+  it('says there are no instances when GeoMetrikks has none', () => {
+    const health = {
+      ...HEALTH,
+      instances: ok({ total: 0, checkingIn: 0, warning: 0, critical: 0, items: [] }),
+    };
+    const checking = card(cards(withHealth(health), NOW), 'instances', 'Checking In');
+    expect(checking?.value).toBe('0 of 0');
+    expect(checking?.subtitle).toBe('No instances');
+    expect(checking?.tone).toBeUndefined();
+  });
+
+  it('shows ingestion failures, a footnote for sources, and CrowdSec decisions', () => {
     const health = {
       instances: HEALTH.instances,
       ingestion: ok({
@@ -347,7 +357,6 @@ describe('the health sections', () => {
         lastRecordAt: null,
         failedBatches: 2,
         failedRecords: 1500,
-        missingFiles: 3,
         unavailableSources: 1,
       }),
       crowdsec: ok({ activeDecisions: 42 }),
@@ -362,8 +371,7 @@ describe('the health sections', () => {
       tone: 'error',
     });
     expect(sections.find((one) => one.id === 'ingestion')?.footnote).toEqual([
-      '3 log files missing',
-      '1 sources unavailable',
+      '1 log source unavailable',
     ]);
     expect(card(sections, 'crowdsec', 'Active Decisions')).toMatchObject({
       value: '42',
@@ -424,8 +432,11 @@ describe('formatting', () => {
     expect(bytes(0)).toBe('0 B');
     expect(bytes(1023.4)).toBe('1023 B');
     expect(bytes(1024)).toBe('1.0 KB');
+    expect(bytes(1023.6)).toBe('1.0 KB');
+    expect(bytes(1024 * 1023.97)).toBe('1.0 MB');
     expect(timing(0.00085, 5)).toBe('850 µs');
     expect(timing(0.001, 5)).toBe('1 ms');
+    expect(timing(0.0009996, 5)).toBe('1 ms');
   });
 
   it('says how long ago a time is', () => {
