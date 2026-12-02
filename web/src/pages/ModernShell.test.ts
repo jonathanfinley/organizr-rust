@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { browser } from '../lib/oidc';
 import { router } from '../lib/route.svelte';
 import { session } from '../lib/session.svelte';
 import type { MenuCategory, MenuTab } from '../lib/types';
@@ -296,6 +297,7 @@ describe('ModernShell', () => {
   });
 
   it('logout_asks_the_server_to_log_out', async () => {
+    const go = vi.spyOn(browser, 'go').mockImplementation(() => undefined);
     const sent = await openShell();
 
     await fireEvent.keyDown(screen.getByRole('button', { name: 'Menu of the user' }), {
@@ -304,8 +306,10 @@ describe('ModernShell', () => {
     const menu = await screen.findByRole('menu');
     await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Logout' }));
 
-    await waitFor(() => expect(at(sent, sent.length - 1).path).toBe('launch'));
-    expect(sent.map((one) => one.path)).toContain('logout');
+    // Then the start page loads fresh, as after a reload (issue #10).
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(at(sent, sent.length - 1).path).toBe('logout');
+    go.mockRestore();
   });
 
   it('has_the_frame_buttons_and_full_screen', async () => {
