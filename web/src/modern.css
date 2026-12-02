@@ -1418,6 +1418,7 @@
 @layer components {
   /* The picture fills the page; the scrim lies over it, under the card. */
   [data-layout='modern'] .org-login-register,
+  [data-layout='modern'] .org-login-minimal,
   [data-layout='modern'] .org-lock-screen {
     position: relative;
     isolation: isolate;
@@ -1432,6 +1433,7 @@
   }
 
   [data-layout='modern'] .org-login-register::before,
+  [data-layout='modern'] .org-login-minimal::before,
   [data-layout='modern'] .org-lock-screen::before {
     content: '';
     position: absolute;

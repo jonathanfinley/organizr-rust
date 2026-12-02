@@ -90,7 +90,10 @@ async fn login_gets_a_session_of_komga_and_a_logout_ends_it() {
         // Komga is asked in the background, so the logout does not wait for it (issue #10).
         let mut last = None;
         for _ in 0..100 {
-            last = komga.seen().into_iter().rfind(|seen| seen.path == "/api/logout");
+            last = komga
+                .seen()
+                .into_iter()
+                .rfind(|seen| seen.path == "/api/logout");
             if last.is_some() {
                 break;
             }
@@ -159,7 +162,10 @@ async fn a_slow_komga_does_not_hold_up_the_logout() {
             "the logout waited {:?}",
             started.elapsed()
         );
-        assert!(cookie(&out, "komga_token").is_some(), "the cookie is dropped");
+        assert!(
+            cookie(&out, "komga_token").is_some(),
+            "the cookie is dropped"
+        );
     })
     .await;
 }

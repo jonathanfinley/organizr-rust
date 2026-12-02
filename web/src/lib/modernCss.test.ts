@@ -218,6 +218,7 @@ const HOMEPAGE_CLASSES = [
 /** The login, register, recover, invite, lock, set-up and Account screens. */
 const AUTH_CLASSES = [
   'org-login-register',
+  'org-login-minimal',
   'org-login-sidebar',
   'org-login-box',
   'org-login-box-logo',
