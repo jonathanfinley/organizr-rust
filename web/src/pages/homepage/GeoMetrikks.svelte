@@ -31,7 +31,10 @@
 {:else if item.data}
   <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
     {#if item.data.options.titleToggle}
-      <h2 class="org-item-title">{item.data.options.title}<span aria-hidden="true">:</span></h2>
+      <!-- The heading takes the free width, so its line (::after) reaches the window label. -->
+      <h2 class="org-item-title min-w-0 flex-1">
+        {item.data.options.title}<span aria-hidden="true">:</span>
+      </h2>
     {/if}
     <span class="text-sm opacity-70">{WINDOWS[item.data.options.window] ?? ''}</span>
   </div>
