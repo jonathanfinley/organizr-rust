@@ -207,13 +207,13 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 | Active streams › **User Information** / **Minimum Authentication** | `homepageShowStreamNames` / `homepageShowStreamNamesAuth` | Shows who plays, and from which IP address |
 | Active streams › **User Information Without IP** / **Minimum Authentication** | `homepageShowStreamNamesWithoutIp` / `homepageShowStreamNamesWithoutIpAuth` | Shows who plays, without the address |
 | Active streams › **Refresh Seconds** | `homepageStreamRefresh` | Shared with Emby and Jellyfin |
-| Active streams › **Libraries to Exclude** | `homepagePlexStreamsExclude` | Plex library IDs |
+| Active streams › **Libraries to Exclude** | `homepagePlexStreamsExclude` | Pick from the libraries of your Plex server, which plex.tv lists when the form opens (save the token and Plex Machine ID first). Stored as library keys, separated by commas, as in PHP |
 | Recent items › **Enable** / **Minimum Authentication** | `homepagePlexRecent` / `homepagePlexRecentAuth` | Recently added |
-| Recent items › **Libraries to Exclude** | `homepagePlexRecentExclude` | |
+| Recent items › **Libraries to Exclude** | `homepagePlexRecentExclude` | The same list |
 | Recent items › **Item Limit** | `homepageRecentLimit` | Most items of each kind (films, series, music); shared with Emby and Jellyfin |
 | Recent items › **Refresh Seconds** | `homepageRecentRefresh` | Shared with Emby and Jellyfin |
 | Media search › **Enable** / **Minimum Authentication** | `mediaSearch` / `mediaSearchAuth` | **Search My Media** in the top bar |
-| Media search › **Libraries to Exclude** | `homepagePlexSearchExclude` | Left out of the search |
+| Media search › **Libraries to Exclude** | `homepagePlexSearchExclude` | The same list. Left out of the search |
 | Media search › **Media Search Server** | `mediaSearchType` | `plex` (Emby is listed as not available, as in PHP) |
 | Playlists › **Enable** / **Minimum Authentication** | `homepagePlexPlaylist` / `homepagePlexPlaylistAuth` | Video playlists |
 | Options › **Plex Tab Name** | `plexTabName` | Your Organizr tab that shows Plex, by name or number. With **Plex Tab WAN URL** set too, the link of a poster opens in that tab |
@@ -316,10 +316,10 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 | Connection › **Disable Certificate Check** / **Use Custom Certificate** | `tautulliDisableCertCheck` / `tautulliUseCustomCertificate` | |
 | Library stats › **Libraries** | `tautulliLibraries` | The library table |
 | Library stats › **Minimum Authentication** | `homepageTautulliLibraryAuth` | |
-| Library stats › **Libraries to Exclude** | `homepageTautulliLibraryStatsExclude` | Tautulli library IDs, separated by commas |
+| Library stats › **Libraries to Exclude** | `homepageTautulliLibraryStatsExclude` | Pick from the libraries of Tautulli, which it lists when the form opens (save the address and API key first). Stored as section ids, separated by commas |
 | Viewing stats › **Popular Movies**, **Popular TV**, **Top Movies**, **Top TV** | `tautulliPopularMovies`, `tautulliPopularTV`, `tautulliTopMovies`, `tautulliTopTV` | What is watched |
 | Viewing stats › **Minimum Authentication** | `homepageTautulliViewsAuth` | |
-| Viewing stats › **Libraries to Exclude** | `homepageTautulliViewingStatsExclude` | Tautulli library IDs, separated by commas |
+| Viewing stats › **Libraries to Exclude** | `homepageTautulliViewingStatsExclude` | The same list |
 | Other stats › **Top Users**, **Top Platforms** | `tautulliTopUsers`, `tautulliTopPlatforms` | Who watches, and on what |
 | Other stats › **Minimum Authentication** | `homepageTautulliMiscAuth` | |
 | Other stats › **Use Friendly Name** | `tautulliFriendlyName` | The friendly names that Tautulli has for users |

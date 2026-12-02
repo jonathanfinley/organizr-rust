@@ -17,10 +17,10 @@ use crate::error::ApiError;
 use crate::handlers::{
     backups, basics, bookmarks, categories, certificate, chat, config, connection_tests,
     connection_tests_more as more_tests, database, fields, forward_auth, groups,
-    health_checks_plugin, help, homepage, icon, images, import_notice, invites, ip, launch, lock,
-    log, login, login_backends, logout, look, mail, media_register, news, oidc, pages, ping, plex,
-    plex_libraries, plugins, register, socks, speed_test, sponsors, tabs, themes, token,
-    trusted_hosts, two_factor, update, users, users_import, wizard, wizard_setup,
+    health_checks_plugin, help, homepage, icon, images, import_notice, invites, ip, launch,
+    library_lists, lock, log, login, login_backends, logout, look, mail, media_register, news,
+    oidc, pages, ping, plex, plex_libraries, plugins, register, socks, speed_test, sponsors, tabs,
+    themes, token, trusted_hosts, two_factor, update, users, users_import, wizard, wizard_setup,
 };
 use crate::picture_cache;
 use crate::same_origin;
@@ -230,6 +230,8 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         )?
         .route("/homepage/tautulli/data", &get(homepage::tautulli::data))?
         .route("/homepage/tautulli/names", &get(homepage::plex::names))?
+        .route("/homepage/tautulli/libraries", &get(library_lists::tautulli))?
+        .route("/homepage/plex/libraries", &get(library_lists::plex_homepage))?
         .route("/homepage/plex/streams", &get(homepage::plex::streams))?
         .route("/homepage/plex/recent", &get(homepage::plex::recent))?
         .route("/homepage/plex/playlists", &get(homepage::plex::playlists))?
@@ -538,6 +540,10 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         .route(
             "/plugins/invites/komga/libraries",
             &get(invites::komga_library_list),
+        )?
+        .route(
+            "/plugins/invites/plex/libraries",
+            &get(library_lists::plex_invites),
         )?
         .route("/plugins/invites", &get(invites::list).post(invites::create))?
         // PHP's form route is not built (D-96). It answers as an unknown route, so that the

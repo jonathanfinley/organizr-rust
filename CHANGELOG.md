@@ -67,6 +67,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- **Libraries to Exclude** of the Plex and Tautulli homepage items and **Libraries** of the Invites plugin list the libraries to pick from, as in PHP Organizr, instead of an empty text box. When a list of libraries can't be read (here and for Komga and the Plex Libraries plugin), the form says why, for example that plex.tv refused the token. The Plex Libraries plugin lists every library of the server, also without a share (D-221, issue #7).
 - The import of a PHP backup no longer loses the pictures that were in `plugins/images`, such as those of categories, groups, the logo and the login wallpaper. PHP's backup holds only its folder `data`, so the set-up wizard now lists these pictures under **Pictures missing from the backup** and takes each one as an upload. A **Login Wallpaper** that lists several pictures, separated by commas, now moves each one (D-211, issue #9).
 - The code of the second factor is a step of its own: after a login with Plex or with a password, the page says the first step worked and shows only the code field, with **Back** to start over. Before, the code field appeared under the empty name and password fields, which looked like a failed Plex login (D-218, issue #8).
 - Closing a tab shows the tab you viewed last before it, instead of the homepage, and no longer closes the categories of the menu (D-217, issue #5).

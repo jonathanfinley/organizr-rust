@@ -64,7 +64,7 @@ What stays exactly as in PHP is listed in [Kept exactly as PHP has it](#-kept-ex
 | Extensions and the marketplaces | D-17, D-40, D-41, D-75, D-94, D-122, D-143 |
 | Look, themes, custom CSS and JavaScript | D-42, D-92, D-93, D-110, D-125, D-189, D-219 |
 | Languages | D-109 |
-| Settings pages of the interface | D-22, D-96, D-106, D-107 |
+| Settings pages of the interface | D-22, D-96, D-106, D-107, D-221 |
 | Answer format | D-20, D-21, D-24, D-25, D-29, D-50, D-173 |
 
 ## 🚦 Find an entry by API route
@@ -108,13 +108,13 @@ Every route is below `/api/v2`. Entries that touch every route: D-03 (same-origi
 | `GET /homepage/items`, `/homepage/html/{number}` | D-61, D-76 |
 | `GET /homepage/image` | D-64, D-77, D-81, D-153 |
 | `/homepage/calendar` and the calendars | D-62, D-79, D-81, D-142, D-165, D-167, D-207 |
-| `/homepage/plex/*` | D-64, D-165, D-214 |
+| `/homepage/plex/*` | D-64, D-165, D-214, D-221 |
 | `/homepage/emby/*`, `/homepage/jellyfin/*` | D-77, D-81, D-165, D-210, D-214 |
 | `/homepage/overseerr/*` | D-65, D-108, D-151, D-165, D-176 |
 | `/homepage/ombi/*` | D-79, D-108, D-165 |
 | `/homepage/jackett/*`, `/homepage/prowlarr/*` | D-80, D-112, D-165, D-208 |
 | `/homepage/<download client>/queue` | D-63, D-70, D-78, D-100, D-103, D-113, D-206, D-212 |
-| `/homepage/tautulli/*`, `/homepage/weather/*` | D-63, D-81, D-177, D-202 |
+| `/homepage/tautulli/*`, `/homepage/weather/*` | D-63, D-81, D-177, D-202, D-221 |
 | `/homepage/pihole/stats`, `/homepage/adguard/stats` | D-71, D-80, D-101, D-102, D-165, D-203, D-204, D-205 |
 | `/homepage/netdata`, `monitorr`, `octoprint`, `unifi`, `prompage`, `jellystat` | D-80, D-81, D-165, D-175, D-196, D-201 |
 | `/homepage/geometrikks/data` | D-215 |
@@ -129,9 +129,9 @@ Every route is below `/api/v2`. Entries that touch every route: D-03 (same-origi
 | `/plugins/healthchecks/*` | D-66, D-130, D-134, D-194 |
 | `/plugins/speedtest/*` | D-67 |
 | `/plugins/bookmark/*` | D-32, D-68, D-115, D-144 |
-| `/plugins/invites/*` | D-69, D-118, D-119, D-120, D-139, D-180, D-181, D-182, D-193 |
+| `/plugins/invites/*` | D-69, D-118, D-119, D-120, D-139, D-180, D-181, D-182, D-193, D-221 |
 | `/plugins/php-mailer/*` | D-58, D-144, D-179 |
-| `/plugins/plexlibraries/*` | D-96, D-121, D-144 |
+| `/plugins/plexlibraries/*` | D-96, D-121, D-144, D-221 |
 | `/extensions*`, `/extension/{id}/…` | D-75, D-122, D-143 |
 | `/themes*` | D-92 |
 | `GET /appearance/custom.css`, `GET /appearance/custom.js` | D-92, D-93, D-189 |
@@ -384,6 +384,7 @@ This table also holds every entry from D-47 on, whatever its kind: security fixe
 | D-218 | **The code of the second factor is a step of its own, after a password login too.** The login page. When the server asks for the code, the box shows only a note that the first step worked ("Your name and password are right." or "The login with Plex worked."), the code field, **Log in** and **Back**; the name, the password and the other ways to log in are hidden, and **Back** returns to them with the name and password kept. PHP shows such a step after a login with Plex only, and after a password login adds the code field under the name and password. Decided by the owner of the project on 2026-12-02 (issue #8). |
 | D-219 | **`window.activeInfo` is a frozen copy of the launch data, without tokens and without cookie values.** The global `activeInfo` of the page, which PHP sets in `launch()` for scripts and the browser console. (1) It has the fields of PHP: `tabs`, `categories`, `timezone`, `offest` (spelled as in PHP), `language`, `browserName`, `browserVersion`, `mobile`, `tablet`, `osName`, `osVersion`, `serverOS`, `phpVersion`, `token`, `user`, `plugins`, `branch`, `sso`, `settings`, `appearance`, `theme`, `style` and `version`, from `GET /launch` and the browser. (2) `token` is `null`, and so are `user.token` and the `token` of each entry of `user.tokenList` (D-18): PHP put the session token there. (3) `sso` says for each cookie of single sign-on only whether this browser has it (`true` or `false`); PHP put the values of the Plex, Ombi, Jellyfin and Komga cookies there. (4) It is frozen: a script that writes into it changes nothing, where PHP let scripts change the settings the page used. A new load of the launch data, after a login or a logout, replaces it. (5) `browserName` is the name and `browserVersion` the version; PHP swapped the two. (6) As in PHP, an empty element `#activeInfo` is added when it is set, so a script can wait for it. It is set before the custom JavaScript runs (D-93). Decided under the standing approval of 2026-11-19 (issue #11). |
 | D-220 | **The Debug Area shows a fixed report, without the box that ran JavaScript.** The Debug Area of the user menu, which the groups of `debugAreaAuth` ("Minimum Authentication for Debug Area") see, as in PHP. (1) PHP's dialog had an input that ran any JavaScript with `eval()`, with presets such as `activeInfo.settings.sso.plex`, and a block of facts about the install. Here the dialog shows a fixed report from the launch data: the install (version, branch, server OS, theme, layout, Auth Type, Auth Backend, Auth Debug, and for an Admin the installed plugins and themes), the request (the address as the server sees it, local, the bypass of the login for local addresses, a login with Plex, HTTPS, the browser), the account (name, group, login service, end of the session, number of sessions, locked) and one table for each app of single sign-on (on, cookie in this browser, address set, token set, and the Plex facts of PHP's preset). (2) It shows no address of a service, only whether one is set: an address may hold a password or a key. (3) **Copy** puts the report on the clipboard as text. (4) The policy of the page runs no code from text (no `unsafe-eval`), so the box cannot work; the browser console and `window.activeInfo` (D-219) do its job. Decided under the standing approval of 2026-11-19 (issue #12). |
+| D-221 | **New: routes list the libraries of Plex and Tautulli for the settings, and an empty list says why.** The fields **Libraries to Exclude** of the Plex and Tautulli items and **Libraries** of the Invites plugin. PHP builds these lists into its settings forms; the forms here are drawn in the browser (D-96), so routes give them. (1) `GET /homepage/plex/libraries` gives the libraries of the Plex server by their key, for `homepagePlexStreamsExclude`, `homepagePlexRecentExclude` and `homepagePlexSearchExclude`, and `GET /plugins/invites/plex/libraries` gives them by their id at plex.tv, for `INVITES-plexLibraries`. Both read plex.tv `/api/servers/{plexID}` with `plexToken`, as PHP's `plexLibraryList()` does, so the stored values are those of PHP. (2) `GET /homepage/tautulli/libraries` gives the libraries of Tautulli by their `section_id`, from the command `get_libraries`, for `homepageTautulliLibraryStatsExclude` and `homepageTautulliViewingStatsExclude`. (3) Each is for Admins and Co-Admins, answers `{label, value}` choices, reads only the saved settings and sends no token. A service that is not set up gives an empty list; one that does not answer gives an empty list and the reason as the `message` (for example `plex.tv refused the Plex token`), and the form shows it under the field. `GET /plugins/invites/komga/libraries` and `GET /plugins/plexlibraries/libraries` give their reason the same way. (4) `GET /plugins/plexlibraries/libraries` lists the libraries of the server from plex.tv too, also when the server has no share; it took them from the first share before (D-121). (5) The six fields are lists to pick from; a value that is none of the choices stays, as in PHP. Without choices, a field takes values separated by commas, as before. Decided under the standing approval of 2026-11-19 (issue #7). |
 
 ## ✅ Kept exactly as PHP has it
 

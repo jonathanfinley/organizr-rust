@@ -874,6 +874,11 @@ async fn tautulli_api(RawQuery(query): RawQuery) -> Response {
                 {"section_id": 3, "section_name": "Films for children", "section_type": "movie", "count": 20, "plays": 40},
             ],
         }),
+        Some("get_libraries") => json!([
+            {"section_id": "1", "section_name": "Films", "section_type": "movie", "count": "120"},
+            {"section_id": "2", "section_name": "Shows", "section_type": "show", "count": "15"},
+            {"section_id": "3", "section_name": "Films for children", "section_type": "movie", "count": "20"},
+        ]),
         Some("get_users") => json!([
             {"user_id": 0, "username": "Local", "friendly_name": "Local"},
             {"user_id": 11, "username": "robin", "friendly_name": "Robin R."},

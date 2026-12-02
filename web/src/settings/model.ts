@@ -29,6 +29,12 @@ export type ListSource =
   | 'nextcloud-groups'
   | 'komga-libraries'
   | 'netdata-contexts'
+  /** The libraries of the Plex server by their key, which the homepage stores (issue #7). */
+  | 'plex-sections'
+  /** The libraries of the Plex server by their id at plex.tv, which the invites store. */
+  | 'plex-invite-libraries'
+  /** The libraries of Tautulli by their section id. */
+  | 'tautulli-libraries'
   /** The values of the setting that `sourceArg` names, which hold a list with commas. */
   | 'setting-values';
 
