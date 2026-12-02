@@ -65,6 +65,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- A wrong password writes `Wrong Password` in the log again, and a wrong second-factor code `Incorrect 2FA`, with the typed name as the user, as in PHP Organizr. Existing fail2ban filters for Organizr match again. See [fail2ban](docs/log.md#-fail2ban) (issue #13).
 - A failing part of the GeoMetrikks item no longer empties the whole card. Each section shows its own note, and the card shows one error line only when every request failed (D-215).
 - The GeoMetrikks key messages name the real cause: the key has expired, is wrong or revoked, GeoMetrikks cannot check keys right now, or no key is set. A URL without a key shows the card and says "No API key is set" (D-215).
 - Test Connection for GeoMetrikks names the GeoMetrikks version and the key, for example `Connected to GeoMetrikks 0.27.0 with the read key "Read-Only"` (D-215).

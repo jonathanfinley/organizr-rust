@@ -31,6 +31,16 @@ const ONE_DAY: Duration = Duration::from_hours(24);
 /// The longest a login lasts, in days, whatever the setting says.
 const MOST_DAYS: u32 = 365;
 
+/// Logs a refused login with the texts of PHP: filters of fail2ban look for "Wrong
+/// Password" (issue #13). The typed name goes in the `username` field of the line, as in PHP.
+fn log_failed_login(error: &LoginError, name: &str, client: &Client) {
+    if matches!(error, LoginError::WrongCredentials) {
+        tracing::warn!(user = %name, client = %client.address, "Wrong Password");
+    } else {
+        tracing::warn!(user = %name, client = %client.address, "Incorrect 2FA");
+    }
+}
+
 /// `POST /login`: checks a name, or an e-mail address, and a password. When they fit,
 /// the answer sets the session cookie.
 ///
@@ -106,7 +116,7 @@ pub async fn login(
         Ok(outcome) => outcome,
         // A wrong code counts as a failed login, as a wrong password does.
         Err(error @ (LoginError::WrongCredentials | LoginError::WrongSecondFactor)) => {
-            tracing::warn!(name = %name, client = %client.address, %error, "a login failed");
+            log_failed_login(&error, &name, &client);
             // The failure that reaches the limit already gets the lock-out answer.
             return Err(match pending.failed() {
                 Some(retry_after) => {
