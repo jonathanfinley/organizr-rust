@@ -112,6 +112,14 @@
     await send();
   }
 
+  /** From the code back to the name and password, or to the login with Plex. */
+  function back() {
+    needsCode = false;
+    code = '';
+    tokenOfPlex = null;
+    error = null;
+  }
+
   async function send() {
     busy = true;
     error = null;
@@ -187,28 +195,15 @@
       {/if}
       <h1 class="card-title" class:sr-only={!minimal}>Log in</h1>
       <fieldset class="fieldset">
-        <label class="label" class:sr-only={!minimal} for="login-username">
-          User name or e-mail address
-        </label>
-        <input
-          id="login-username"
-          placeholder={minimal ? undefined : 'Username'}
-          class="input w-full"
-          bind:value={username}
-          required={tokenOfPlex === null}
-          autocomplete="username"
-        />
-        <label class="label" class:sr-only={!minimal} for="login-password">Password</label>
-        <input
-          id="login-password"
-          placeholder={minimal ? undefined : 'Password'}
-          class="input w-full"
-          type="password"
-          bind:value={password}
-          required={tokenOfPlex === null}
-          autocomplete="current-password"
-        />
         {#if needsCode}
+          <!-- The second step stands on its own, as in PHP: the first step worked, and only
+               the code is left (issue #8). -->
+          <p role="status" class="alert alert-success whitespace-normal">
+            {tokenOfPlex === null
+              ? 'Your name and password are right.'
+              : 'The login with Plex worked.'}
+            Your account has a second factor.
+          </p>
           <label class="label" for="login-code">Code from your authenticator app</label>
           <!-- svelte-ignore a11y_autofocus -->
           <input
@@ -222,13 +217,35 @@
             aria-describedby="login-code-help"
           />
           <p id="login-code-help" class="label whitespace-normal">
-            Your account has a second factor. Enter the six digits that the app shows now.
+            Enter the six digits that the app shows now.
           </p>
+        {:else}
+          <label class="label" class:sr-only={!minimal} for="login-username">
+            User name or e-mail address
+          </label>
+          <input
+            id="login-username"
+            placeholder={minimal ? undefined : 'Username'}
+            class="input w-full"
+            bind:value={username}
+            required={tokenOfPlex === null}
+            autocomplete="username"
+          />
+          <label class="label" class:sr-only={!minimal} for="login-password">Password</label>
+          <input
+            id="login-password"
+            placeholder={minimal ? undefined : 'Password'}
+            class="input w-full"
+            type="password"
+            bind:value={password}
+            required={tokenOfPlex === null}
+            autocomplete="current-password"
+          />
+          <label class="label mt-2">
+            <input type="checkbox" class="checkbox" bind:checked={remember} />
+            Stay logged in on this device
+          </label>
         {/if}
-        <label class="label mt-2">
-          <input type="checkbox" class="checkbox" bind:checked={remember} />
-          Stay logged in on this device
-        </label>
       </fieldset>
 
       {#if error}
@@ -242,30 +259,34 @@
           {#if busy}<span class="loading loading-spinner loading-sm"></span>{/if}
           Log in
         </button>
-        {#if canUsePlex}
-          <button
-            type="button"
-            class="btn btn-accent w-full"
-            disabled={busy}
-            onclick={logInWithPlex}
-          >
-            Log in with Plex
-          </button>
-        {/if}
-        {#each providers as provider (provider.key)}
-          <a class="btn btn-secondary w-full" href={authorizeAddress(provider.key)}>
-            Log in with {provider.name}
-          </a>
-        {/each}
-        {#if canRecover}
-          <a class="link link-hover w-full text-center text-sm" href={PAGES.recover}>
-            Forgot your password?
-          </a>
-        {/if}
-        {#if canRegister}
-          <a class="link link-hover w-full text-center text-sm" href={PAGES.register}>
-            Make an account
-          </a>
+        {#if needsCode}
+          <button type="button" class="btn w-full" disabled={busy} onclick={back}>Back</button>
+        {:else}
+          {#if canUsePlex}
+            <button
+              type="button"
+              class="btn btn-accent w-full"
+              disabled={busy}
+              onclick={logInWithPlex}
+            >
+              Log in with Plex
+            </button>
+          {/if}
+          {#each providers as provider (provider.key)}
+            <a class="btn btn-secondary w-full" href={authorizeAddress(provider.key)}>
+              Log in with {provider.name}
+            </a>
+          {/each}
+          {#if canRecover}
+            <a class="link link-hover w-full text-center text-sm" href={PAGES.recover}>
+              Forgot your password?
+            </a>
+          {/if}
+          {#if canRegister}
+            <a class="link link-hover w-full text-center text-sm" href={PAGES.register}>
+              Make an account
+            </a>
+          {/if}
         {/if}
       </div>
     </div>

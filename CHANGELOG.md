@@ -65,6 +65,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Fixed
 
+- The code of the second factor is a step of its own: after a login with Plex or with a password, the page says the first step worked and shows only the code field, with **Back** to start over. Before, the code field appeared under the empty name and password fields, which looked like a failed Plex login (D-218, issue #8).
 - Closing a tab shows the tab you viewed last before it, instead of the homepage, and no longer closes the categories of the menu (D-217, issue #5).
 - Tabs that are loaded glow in the menu, as in PHP Organizr, in the menu accent of each color set, so you can tell them from tabs not opened yet (issue #6).
 - **Hide Registration** and **Disable Recover Password** work: the login page hides **Make an account** and **Forgot your password?**, and their pages show the login page instead (D-216, issue #9).

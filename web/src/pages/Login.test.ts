@@ -106,10 +106,14 @@ describe('Login', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    // No error: the page asks for the code.
+    // No error: the page asks for the code, on its own, and says the password was right
+    // (issue #8).
     const code = await screen.findByLabelText('Code from your authenticator app');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Password')).toHaveValue('the password');
+    expect(screen.getByRole('status')).toHaveTextContent('Your name and password are right.');
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('User name or e-mail address')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Make an account' })).not.toBeInTheDocument();
 
     await fireEvent.input(code, { target: { value: '000000' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
@@ -122,6 +126,23 @@ describe('Login', () => {
     await waitFor(() => expect(router.route).toEqual({ page: 'home' }));
     expect(logins).toBe(3);
     expect(sent[2]?.body).toEqual({ username: 'zoe', password: 'the password', tfaCode: '123456' });
+  });
+
+  it('goes back from the code to the name and password', async () => {
+    stubApi({
+      ...LAUNCH,
+      'POST login': { status: 422, result: 'warning', message: '2FA Code Needed' },
+    });
+    render(Login);
+    await fillIn('zoe', 'the password');
+    await fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByLabelText('Code from your authenticator app');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.queryByLabelText('Code from your authenticator app')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('User name or e-mail address')).toHaveValue('zoe');
+    expect(screen.getByLabelText('Password')).toHaveValue('the password');
   });
 
   it('offers a new password by e-mail only when the server sends e-mails', async () => {
@@ -289,6 +310,10 @@ describe('Login', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Log in with Plex' }));
     const code = await screen.findByLabelText('Code from your authenticator app');
+    // The code stands on its own, and the page says that Plex took the login (issue #8).
+    expect(screen.getByRole('status')).toHaveTextContent('The login with Plex worked.');
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Log in with Plex' })).not.toBeInTheDocument();
     await fireEvent.input(code, { target: { value: '123456' } });
     await fireEvent.submit(code.closest('form') as HTMLFormElement);
 
