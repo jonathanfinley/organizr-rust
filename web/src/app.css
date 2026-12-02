@@ -2757,6 +2757,13 @@
     background-repeat: no-repeat;
   }
 
+  /* The minimal login screen of PHP: the same wallpaper, with the box in the middle. */
+  .org-login-minimal {
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
   .org-login-sidebar {
     position: absolute;
     top: 0;

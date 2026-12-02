@@ -91,7 +91,7 @@ Komga knows its users by their e-mail address. Organizr asks Komga for a session
 > [!WARNING]
 > With **Komga Master Password** set, every Plex login gets a session of the Komga account with the e-mail address of the Plex account. Like the fallback user, give it as few rights as you can. A Plex account without an e-mail address gets no Komga session.
 
-A logout of Organizr also ends the session at Komga. PHP Organizr calls an address that current Komga versions no longer have, so there the session lives on (D-117).
+A logout of Organizr also ends the session at Komga. It does so in the background, so a Komga that is slow or out of reach does not hold up the logout. PHP Organizr calls an address that current Komga versions no longer have, so there the session lives on (D-117).
 
 ## 🪼 Jellyfin
 

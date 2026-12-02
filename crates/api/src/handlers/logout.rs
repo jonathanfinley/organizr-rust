@@ -24,17 +24,23 @@ const SINGLE_SIGN_ON_COOKIES: [&str; 5] = ["mpt", "Auth", "oAuth", "connect.sid"
 /// The longest wait for Komga at a logout.
 const KOMGA_LOGOUT_TIME: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Asks Komga to end the session of `token`, as PHP's `clearKomgaToken` does.
-async fn end_komga_session(state: &AppState, token: &str) {
+/// Asks Komga to end the session of `token`, as PHP's `clearKomgaToken` does. It runs in
+/// the background: the session of Organizr is already gone, so the answer must not wait
+/// for a Komga that is slow or out of reach, or the page stays on a tab that no longer
+/// works (issue #10).
+fn end_komga_session(state: &AppState, token: &str) {
     let settings = state.settings();
-    let Some(http) = state.outbound() else {
+    let Some(http) = state.outbound().cloned() else {
         return;
     };
     if settings.komga_url.is_empty() {
         return;
     }
     let url = crate::handlers::homepage::service_url(&settings.komga_url);
-    organizr_integrations::sso::komga_logout(http, &url, token, KOMGA_LOGOUT_TIME).await;
+    let token = token.to_owned();
+    tokio::spawn(async move {
+        organizr_integrations::sso::komga_logout(&http, &url, &token, KOMGA_LOGOUT_TIME).await;
+    });
 }
 
 /// `GET /logout`: deletes the session of the request and makes the browser drop the
@@ -77,7 +83,7 @@ pub async fn logout(
     // A session of Komga ends at Komga too, and its cookie is dropped only when the
     // browser sent it, as in PHP.
     if let Some(token) = cookies::cookie_value(&headers, "komga_token") {
-        end_komga_session(&state, token).await;
+        end_komga_session(&state, token);
         dropped.push("komga_token");
     }
     dropped.push(DEVICE_COOKIE);

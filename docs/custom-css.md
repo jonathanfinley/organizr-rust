@@ -256,6 +256,7 @@ The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, 
 | Class | Layout | What it is |
 |---|---|---|
 | `.org-login-register` | Both | The login page under the bar at the top, with the wallpaper |
+| `.org-login-minimal` | Both | The login page with **Minimal Login Screen** on, with the wallpaper |
 | `.org-login-sidebar` | Both | The panel on the right that holds the form |
 | `.org-login-box` | Both | The login form in that panel |
 | `.org-login-box-logo` | Both | The logo or the name in the form. It shows on phones only |
