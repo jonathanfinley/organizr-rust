@@ -150,7 +150,7 @@ async fn wrong_key_is_named_not_shown() {
         assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(
             answer.message(),
-            json!("GeoMetrikks refused the API key (wrong, revoked or expired)")
+            json!("GeoMetrikks refused the API key (wrong or revoked)")
         );
         assert!(!answer.body.contains("gmk_made-up-wrong-key"));
         assert!(!answer.body.contains(&service.url()));
@@ -232,7 +232,7 @@ async fn connection_test_asks_for_the_summary_and_names_no_key() {
         assert_eq!(wrong.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(
             wrong.message(),
-            json!("Connection test failed: GeoMetrikks refused the API key (wrong, revoked or expired)")
+            json!("Connection test failed: GeoMetrikks refused the API key (wrong or revoked)")
         );
         assert!(!wrong.body.contains("a-wrong-key"));
         assert!(!wrong.body.contains("127.0.0.1"));

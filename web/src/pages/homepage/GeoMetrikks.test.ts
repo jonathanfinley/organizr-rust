@@ -96,12 +96,12 @@ describe('GeoMetrikks', () => {
     stubApi({
       'GET homepage/geometrikks/data': {
         status: 409,
-        message: 'GeoMetrikks refused the API key (wrong, revoked or expired)',
+        message: 'GeoMetrikks refused the API key (wrong or revoked)',
       },
     });
     render(GeoMetrikks);
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'GeoMetrikks refused the API key (wrong, revoked or expired)',
+      'GeoMetrikks refused the API key (wrong or revoked)',
     );
   });
 });

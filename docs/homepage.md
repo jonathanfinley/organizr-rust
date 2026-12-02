@@ -1181,7 +1181,7 @@ A chart whose entry is missing or incomplete shows the reason and no number. A c
 | Options › **Title** / **Toggle Title** | `homepageGeoMetrikksHeader` / `homepageGeoMetrikksHeaderToggle` | |
 | Homepage Order | `homepageOrderGeoMetrikks` | |
 
-**Test:** **Test Connection** (`test/geometrikks`) asks GeoMetrikks for its summary. If the test fails, it says why: GeoMetrikks can't be reached, it refused the key (wrong, revoked or expired), it did not allow the request (status 403), GeoMetrikks answered with another status, or the address doesn't answer as GeoMetrikks.
+**Test:** **Test Connection** (`test/geometrikks`) asks GeoMetrikks for its summary. If the test fails, it says why: GeoMetrikks can't be reached, it refused the key (wrong or revoked), it did not allow the request (status 403), GeoMetrikks answered with another status, or the address doesn't answer as GeoMetrikks.
 
 **Good to know:**
 
