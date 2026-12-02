@@ -221,6 +221,8 @@ export interface Launch {
       checkForUpdate?: boolean;
       /** Whether the login page is the small box of PHP, and not the panel on the right. */
       minimalLoginScreen?: boolean;
+      /** Whether the caller's group may open the Debug Area ("Debug Area Auth"). */
+      debugArea?: boolean;
     };
     ping: {
       /** The level that may ask the server to check tabs, as text. */

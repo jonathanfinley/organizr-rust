@@ -20,6 +20,7 @@
     reloadShown,
     toggleFullScreen,
   } from '../lib/shellState.svelte';
+  import DebugArea from '../components/DebugArea.svelte';
   import Dialog from '../components/Dialog.svelte';
   import LookPicker from '../components/LookPicker.svelte';
   import ImportNotice from '../components/ImportNotice.svelte';
@@ -42,6 +43,7 @@
   let menuOpen = $state(false);
   let userMenu = $state<HTMLDetailsElement>();
   let lookOpen = $state(false);
+  let debugOpen = $state(false);
 
   const hasMenu = $derived(session.tabs.length > 0);
 
@@ -75,6 +77,8 @@
   // A guest gets the invite code in the menu, as in PHP, when Invites is on (issue #9).
   const guestInvites = $derived(session.launch?.plugins['INVITES-enabled'] === true);
   const canChat = $derived(canUse('CHAT'));
+  // The Debug Area, for the groups of "Debug Area Auth" (issue #12).
+  const canDebug = $derived(session.launch?.settings.misc.debugArea === true);
 
   const title = $derived(session.launch?.appearance.title || 'Organizr');
   // The picture of the install stands in the bar when the setting says so. A picture
@@ -197,6 +201,18 @@
               Look
             </button>
           </li>
+          {#if canDebug}
+            <li>
+              <button
+                onclick={() => {
+                  closeUserMenu();
+                  debugOpen = true;
+                }}
+              >
+                Debug Area
+              </button>
+            </li>
+          {/if}
           <li><button onclick={lock}>Lock Screen</button></li>
           <li><button onclick={logOut}>Logout</button></li>
         </ul>
@@ -225,6 +241,12 @@
 {#if lookOpen}
   <Dialog title="Look" onclose={() => (lookOpen = false)}>
     <div class="mt-4"><LookPicker /></div>
+  </Dialog>
+{/if}
+
+{#if debugOpen}
+  <Dialog title="Debug Area" wide onclose={() => (debugOpen = false)}>
+    <DebugArea />
   </Dialog>
 {/if}
 

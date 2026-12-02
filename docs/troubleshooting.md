@@ -12,6 +12,19 @@ docker compose logs organizr
 
 With `docker run --name organizr`, use `docker logs organizr`. [The log](log.md) tells you more.
 
+## 🐞 The Debug Area
+
+Single sign-on or a login acts up, and you want to see what Organizr sees? Open the menu of your account at the top right and select **Debug Area**. It shows:
+
+- **Organizr**: the version, the theme and layout, and how logins work (Auth Type, Auth Backend).
+- **Your request**: your address as the server sees it, whether it counts as local, and whether the page is on HTTPS. A wrong address often means a reverse proxy that isn't trusted; see [Reverse proxy](reverse-proxy.md).
+- **Your account**: your name and group, the login service, and when your session ends.
+- **Single sign-on**: for Plex, Tautulli, Overseerr, Petio, Ombi, Jellyfin and Komga, whether it's on, whether this browser has its cookie, and whether the address and token are set. "Cookie in this browser: No" while you're logged in to that app usually means that Organizr and the app don't share a domain. See [Single sign-on](single-sign-on.md).
+
+**Copy** puts it all on the clipboard as text, for a support request. It holds no password, no token, no cookie value and no address of a service.
+
+Only the groups that **Minimum Authentication for Debug Area** allows see it (**Settings › System Settings › Login & Security**; Admins and Co-Admins by default). PHP Organizr's Debug Area also had a box that ran any JavaScript you typed; that one is left out (D-220). The browser console and `activeInfo` do that job; see [Appearance](appearance.md#-activeinfo).
+
 ## 🚀 Set-up and start
 
 ### 🔢 I don't know the set-up code

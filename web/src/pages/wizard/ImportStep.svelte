@@ -147,14 +147,16 @@
       <div class="org-wizard-panel space-y-3" role="group" aria-labelledby="import-pictures">
         <h3 id="import-pictures" class="org-wizard-heading">Pictures missing from the backup</h3>
         <p class="whitespace-normal">
-          The backup of PHP Organizr holds only its folder <code>data</code>. These pictures were
-          in <code>plugins/images</code> of the old install. Copy each one from there and choose it
-          here, or skip it and choose another picture after the import.
+          The backup of PHP Organizr holds only its folder <code>data</code>. These pictures were in
+          <code>plugins/images</code> of the old install. Copy each one from there and choose it here,
+          or skip it and choose another picture after the import.
         </p>
         <ul class="space-y-2">
           {#each report.missingPictures as path (path)}
             <li class="space-y-1">
-              <label class="label whitespace-normal break-all" for={`missing-${path}`}>{path}</label>
+              <label class="label whitespace-normal break-all" for={`missing-${path}`}>
+                {path}
+              </label>
               <input
                 id={`missing-${path}`}
                 type="file"

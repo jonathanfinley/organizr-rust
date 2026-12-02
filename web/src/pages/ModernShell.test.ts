@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -103,10 +103,12 @@ async function openShell(
     search?: unknown;
     groupID?: number;
     plugins?: Record<string, unknown>;
+    misc?: Record<string, unknown>;
   } = {},
 ) {
   const answer = launch(loggedIn, changes.groupID);
   const data = answer.data as Record<string, unknown>;
+  Object.assign((data.settings as { misc: Record<string, unknown> }).misc, changes.misc);
   if (changes.plugins) {
     data.plugins = { includes: {}, ...changes.plugins };
   }
@@ -299,6 +301,29 @@ describe('ModernShell', () => {
 
     await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Lock Screen' }));
     await waitFor(() => expect(sent.map((one) => one.path)).toContain('users/lock'));
+  });
+
+  it('user_menu_opens_the_debug_area_only_for_the_groups_of_debug_area_auth', async () => {
+    await openShell();
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Menu of the user' }), {
+      key: 'Enter',
+    });
+    expect(
+      within(await screen.findByRole('menu')).queryByRole('menuitem', { name: 'Debug Area' }),
+    ).not.toBeInTheDocument();
+    cleanup();
+
+    await openShell(true, undefined, { misc: { debugArea: true, authType: 'internal' } });
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Menu of the user' }), {
+      key: 'Enter',
+    });
+    const menu = await screen.findByRole('menu');
+    await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Debug Area' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Debug Area' });
+    expect(within(dialog).getByRole('heading', { name: 'Single sign-on: Plex' })).toBeVisible();
+    expect(within(dialog).getByRole('rowheader', { name: 'Auth Type' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
   });
 
   it('the_user_menu_text_is_as_large_as_the_og_menus', async () => {

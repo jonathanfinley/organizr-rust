@@ -36,6 +36,8 @@
     reloadShown,
     toggleFullScreen,
   } from '../lib/shellState.svelte';
+  import DebugArea from '../components/DebugArea.svelte';
+  import Dialog from '../components/Dialog.svelte';
   import LookPicker from '../components/LookPicker.svelte';
   import SceneLayer from '../components/SceneLayer.svelte';
   import ImportNotice from '../components/ImportNotice.svelte';
@@ -60,6 +62,7 @@
   // Below 1024 pixels the menu is a drawer.
   const wide = new MediaQuery('min-width: 1024px');
   let drawerOpen = $state(false);
+  let debugOpen = $state(false);
 
   $effect(() => {
     if (wide.current) {
@@ -143,6 +146,8 @@
   // A guest gets the invite code in the menu, as in PHP, when Invites is on (issue #9).
   const guestInvites = $derived(session.launch?.plugins['INVITES-enabled'] === true);
   const canChat = $derived(canUse('CHAT'));
+  // The Debug Area, for the groups of "Debug Area Auth" (issue #12).
+  const canDebug = $derived(session.launch?.settings.misc.debugArea === true);
   // A page of the interface itself has no tab: the bar names the page instead, but only
   // when the person can see that page (a visitor who is logged out sees the log in page).
   const pageTitle = $derived.by(() => {
@@ -434,6 +439,11 @@
                   </DropdownMenu.Item>
                 {/if}
                 <DropdownMenu.Separator />
+                {#if canDebug}
+                  <DropdownMenu.Item onSelect={() => (debugOpen = true)}>
+                    Debug Area
+                  </DropdownMenu.Item>
+                {/if}
                 <DropdownMenu.Item onSelect={lock}>Lock Screen</DropdownMenu.Item>
                 <DropdownMenu.Item onSelect={logOut}>Logout</DropdownMenu.Item>
               </DropdownMenu.Content>
@@ -548,5 +558,11 @@
     </div>
   </Sheet.Root>
 </Tooltip.Provider>
+
+{#if debugOpen}
+  <Dialog title="Debug Area" wide onclose={() => (debugOpen = false)}>
+    <DebugArea />
+  </Dialog>
+{/if}
 
 <svelte:window onstorage={followStorage} />
