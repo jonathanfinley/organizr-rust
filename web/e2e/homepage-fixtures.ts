@@ -1278,7 +1278,15 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
             title: 'GeoMetrikks',
             titleToggle: true,
             window: '24h',
-            sections: { traffic: true, status: true, performance: true, origin: true },
+            sections: {
+              traffic: true,
+              status: true,
+              performance: true,
+              origin: true,
+              instances: true,
+              ingestion: true,
+              crowdsec: true,
+            },
           },
           summary: {
             currentPeriod: {
@@ -1308,13 +1316,49 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
             other: 4277,
             dropAsnCount: 0,
           },
+          health: {
+            instances: {
+              available: true,
+              reason: null,
+              data: {
+                total: 1,
+                checkingIn: 1,
+                warning: 0,
+                critical: 0,
+                items: [{ instanceName: 'head', status: 'ok', checkingIn: true }],
+              },
+            },
+            ingestion: {
+              available: true,
+              reason: null,
+              data: {
+                running: true,
+                status: 'running',
+                pendingRecords: 14,
+                lastRecordAt: new Date(Date.now() - 12_000).toISOString(),
+                failedBatches: 1,
+                failedRecords: 20,
+                missingFiles: 1,
+                unavailableSources: 0,
+              },
+            },
+            crowdsec: { available: false, reason: 'disabled', data: null },
+          },
         },
         empty: {
           options: {
             title: 'GeoMetrikks',
             titleToggle: true,
             window: '24h',
-            sections: { traffic: true, status: true, performance: true, origin: true },
+            sections: {
+              traffic: true,
+              status: true,
+              performance: true,
+              origin: true,
+              instances: true,
+              ingestion: true,
+              crowdsec: true,
+            },
           },
           summary: null,
           origin: {
@@ -1324,6 +1368,34 @@ export const HOMEPAGE_FIXTURES: HomepageFixture[] = [
             hosting: 0,
             other: 0,
             dropAsnCount: 0,
+          },
+          health: {
+            instances: {
+              available: true,
+              reason: null,
+              data: {
+                total: 1,
+                checkingIn: 0,
+                warning: 1,
+                critical: 0,
+                items: [{ instanceName: 'head', status: 'warning', checkingIn: false }],
+              },
+            },
+            ingestion: {
+              available: true,
+              reason: null,
+              data: {
+                running: true,
+                status: 'running',
+                pendingRecords: 14,
+                lastRecordAt: new Date(Date.now() - 12_000).toISOString(),
+                failedBatches: 1,
+                failedRecords: 20,
+                missingFiles: 1,
+                unavailableSources: 0,
+              },
+            },
+            crowdsec: { available: false, reason: 'disabled', data: null },
           },
         },
       },

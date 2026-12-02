@@ -39,15 +39,70 @@ export interface Origin {
   dropAsnCount?: number;
 }
 
+/** A part that GeoMetrikks could not answer: the text says why. */
+export interface PartError {
+  error: string;
+}
+
+/** One part of the health answer, as GeoMetrikks gives it. */
+export interface Part<T> {
+  available: boolean;
+  reason?: unknown;
+  data: T | null;
+}
+
+export interface InstancesData {
+  total?: number;
+  checkingIn?: number;
+  warning?: number;
+  critical?: number;
+  items?: { instanceName?: string; status?: string; checkingIn?: boolean }[];
+}
+
+export interface IngestionData {
+  running?: boolean;
+  status?: string;
+  pendingRecords?: number;
+  lastRecordAt?: string | null;
+  failedBatches?: number;
+  failedRecords?: number;
+  missingFiles?: number;
+  unavailableSources?: number;
+}
+
+export interface CrowdsecData {
+  activeDecisions?: number;
+}
+
+export interface Health {
+  instances: Part<InstancesData>;
+  ingestion: Part<IngestionData>;
+  crowdsec: Part<CrowdsecData>;
+}
+
+export interface Summary {
+  currentPeriod: CurrentPeriod;
+  percentChanges: PercentChanges | null;
+}
+
 export interface GeoMetrikksAnswer {
   options: {
     title: string;
     titleToggle: boolean;
     window: string;
-    sections: { traffic: boolean; status: boolean; performance: boolean; origin: boolean };
+    sections: {
+      traffic: boolean;
+      status: boolean;
+      performance: boolean;
+      origin: boolean;
+      instances: boolean;
+      ingestion: boolean;
+      crowdsec: boolean;
+    };
   };
-  summary: { currentPeriod: CurrentPeriod; percentChanges: PercentChanges | null } | null;
-  origin: Origin | null;
+  summary: Summary | PartError | null;
+  origin: Origin | PartError | null;
+  health: Health | PartError | null;
 }
 
 /** The colors of a card: the state colors of the theme. */
@@ -63,11 +118,13 @@ export interface Card {
 }
 
 export interface Section {
-  id: 'traffic' | 'status' | 'performance' | 'origin';
+  id: 'traffic' | 'status' | 'performance' | 'origin' | 'instances' | 'ingestion' | 'crowdsec';
   title: string;
   cards: Card[];
   /** A line instead of cards, when the section has nothing to show. */
   note?: string;
+  /** Lines under the cards, for what the cards do not say. */
+  footnote?: string[];
 }
 
 /** The windows of GeoMetrikks, as the header says them. */
@@ -93,6 +150,9 @@ export function share(part: unknown, whole: unknown): string {
 /** Bytes in steps of 1024 with one decimal, as GeoMetrikks' `formatBytes` does. */
 export function bytes(value: unknown): string {
   let size = numberOf(value) ?? 0;
+  if (size < 1024) {
+    return `${Math.round(size)} B`;
+  }
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let unit = 0;
   while (size >= 1024 && unit < units.length - 1) {
@@ -107,6 +167,9 @@ export function timing(seconds: unknown, timed: unknown): string {
   const time = numberOf(seconds);
   if ((numberOf(timed) ?? 0) <= 0 || time === null) {
     return 'N/A';
+  }
+  if (time < 0.001) {
+    return `${Math.round(time * 1_000_000)} µs`;
   }
   const ms = Math.round(time * 1000);
   return ms < 1000 ? `${ms} ms` : `${time.toFixed(2)} s`;
@@ -153,13 +216,189 @@ function timingSubtitle(timed: unknown, total: unknown, whenFull: string): strin
   return whenFull;
 }
 
+/** How long ago a time was: "12 s ago", "5 min ago", "3 h ago", "2 d ago". */
+export function relativeTime(iso: unknown, now: number): string {
+  const then = typeof iso === 'string' ? Date.parse(iso) : Number.NaN;
+  if (Number.isNaN(then)) {
+    return 'No records yet';
+  }
+  const seconds = Math.max(0, Math.floor((now - then) / 1000));
+  if (seconds < 60) {
+    return `${seconds} s ago`;
+  }
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? `${hours} h ago` : `${Math.floor(hours / 24)} d ago`;
+}
+
+/** The note of a part that is not available, from its reason. */
+function reasonNote(reason: unknown, title: string): string {
+  switch (typeof reason === 'string' ? reason : '') {
+    case 'disabled':
+      return `${title} is turned off in GeoMetrikks`;
+    case 'not_running':
+      return 'Log ingestion is not running in this GeoMetrikks process';
+    case 'not_started':
+      return 'CrowdSec has not started yet';
+    case 'services_inactive':
+    case 'database_unavailable':
+      return 'GeoMetrikks cannot reach its database';
+    case 'crowdsec_unreachable':
+    case 'crowdsec_timeout':
+      return 'GeoMetrikks cannot reach CrowdSec';
+    case 'crowdsec_credentials_rejected':
+      return "CrowdSec refused GeoMetrikks' credentials";
+    case 'invalid_response':
+      return 'CrowdSec gave an answer GeoMetrikks cannot read';
+    default:
+      return 'Not available';
+  }
+}
+
+/** The text of an `{error}` part, or null for a part that is not one. */
+function errorOf(value: unknown): string | null {
+  if (value && typeof value === 'object' && 'error' in value) {
+    const text = (value as PartError).error;
+    return typeof text === 'string' && text ? text : 'Not available';
+  }
+  return null;
+}
+
+/** A section that only says why it has no cards. */
+function noteSection(id: Section['id'], title: string, note: string): Section {
+  return { id, title, cards: [], note };
+}
+
+function instancesSection(data: InstancesData): Section {
+  const total = numberOf(data.total) ?? 0;
+  const checkingIn = numberOf(data.checkingIn) ?? 0;
+  const warning = numberOf(data.warning) ?? 0;
+  const critical = numberOf(data.critical) ?? 0;
+  const names = (Array.isArray(data.items) ? data.items : [])
+    .filter((item) => item.status !== 'ok' || item.checkingIn === false)
+    .map((item) => item.instanceName)
+    .filter((name): name is string => typeof name === 'string' && name !== '');
+  return {
+    id: 'instances',
+    title: 'Instances',
+    cards: [
+      {
+        label: 'Checking In',
+        value: `${count(checkingIn)} of ${count(total)}`,
+        subtitle: names.length > 0 ? names.join(', ') : 'All checking in',
+        tone: checkingIn === total ? 'success' : 'warning',
+      },
+      { label: 'Warnings', value: count(warning), tone: warning > 0 ? 'warning' : undefined },
+      { label: 'Critical', value: count(critical), tone: critical > 0 ? 'error' : undefined },
+    ],
+  };
+}
+
+function ingestionSection(data: IngestionData, now: number): Section {
+  const status = typeof data.status === 'string' ? data.status : '';
+  const failedBatches = numberOf(data.failedBatches) ?? 0;
+  const missing = numberOf(data.missingFiles) ?? 0;
+  const unavailable = numberOf(data.unavailableSources) ?? 0;
+  const footnote: string[] = [];
+  if (missing > 0) {
+    footnote.push(`${count(missing)} log files missing`);
+  }
+  if (unavailable > 0) {
+    footnote.push(`${count(unavailable)} sources unavailable`);
+  }
+  return {
+    id: 'ingestion',
+    title: 'Ingestion',
+    cards: [
+      {
+        label: 'Status',
+        value: status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown',
+        tone: data.running === true ? 'success' : undefined,
+      },
+      { label: 'Last Record', value: relativeTime(data.lastRecordAt, now) },
+      { label: 'Pending Records', value: count(data.pendingRecords) },
+      {
+        label: 'Failed Batches',
+        value: count(failedBatches),
+        subtitle: `${count(data.failedRecords)} records`,
+        tone: failedBatches > 0 ? 'error' : undefined,
+      },
+    ],
+    footnote: footnote.length > 0 ? footnote : undefined,
+  };
+}
+
+/** The sections of the health answer that the options switch on. */
+function healthSections(answer: GeoMetrikksAnswer, now: number): Section[] {
+  const health = answer.health;
+  if (!health) {
+    return [];
+  }
+  const on = answer.options.sections;
+  const wanted: ['instances' | 'ingestion' | 'crowdsec', string, boolean][] = [
+    ['instances', 'Instances', on.instances],
+    ['ingestion', 'Ingestion', on.ingestion],
+    ['crowdsec', 'CrowdSec', on.crowdsec],
+  ];
+  const failed = errorOf(health);
+  const sections: Section[] = [];
+  for (const [id, title, shown] of wanted) {
+    if (!shown) {
+      continue;
+    }
+    if (failed !== null) {
+      sections.push(noteSection(id, title, failed));
+      continue;
+    }
+    const part = (health as Health)[id] as Part<unknown> | undefined;
+    if (!part || part.available !== true || !part.data) {
+      sections.push(noteSection(id, title, reasonNote(part?.reason, title)));
+    } else if (id === 'instances') {
+      sections.push(instancesSection(part.data as InstancesData));
+    } else if (id === 'ingestion') {
+      sections.push(ingestionSection(part.data as IngestionData, now));
+    } else {
+      sections.push({
+        id,
+        title,
+        cards: [
+          {
+            label: 'Active Decisions',
+            value: count((part.data as CrowdsecData).activeDecisions),
+            subtitle: 'Bans and other decisions',
+          },
+        ],
+      });
+    }
+  }
+  return sections;
+}
+
 /** The sections that the options switch on, with the cards of each. */
-export function cards(answer: GeoMetrikksAnswer): Section[] {
+export function cards(answer: GeoMetrikksAnswer, now: number = Date.now()): Section[] {
   const sections: Section[] = [];
   const on = answer.options.sections;
-  const period = answer.summary?.currentPeriod;
-  const changes = answer.summary?.percentChanges ?? null;
+  const summaryError = errorOf(answer.summary);
+  const summary = summaryError === null ? (answer.summary as Summary | null) : null;
+  const period = summary?.currentPeriod;
+  const changes = summary?.percentChanges ?? null;
   const range = WINDOWS[answer.options.window] ?? '';
+
+  if (summaryError !== null) {
+    const failed: [Section['id'], string, boolean][] = [
+      ['traffic', 'Traffic Overview', on.traffic],
+      ['status', 'HTTP Status Codes', on.status],
+      ['performance', 'Performance & Bandwidth', on.performance],
+    ];
+    for (const [id, title, shown] of failed) {
+      if (shown) {
+        sections.push(noteSection(id, title, summaryError));
+      }
+    }
+  }
 
   if (period && on.traffic) {
     sections.push({
@@ -265,7 +504,11 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
     });
   }
 
-  const origin = answer.origin;
+  const originError = errorOf(answer.origin);
+  if (originError !== null && on.origin) {
+    sections.push(noteSection('origin', 'Traffic Origin', originError));
+  }
+  const origin = originError === null ? (answer.origin as Origin | null) : null;
   if (origin && on.origin) {
     const hosting = numberOf(origin.hosting) ?? 0;
     const other = numberOf(origin.other) ?? 0;
@@ -298,5 +541,6 @@ export function cards(answer: GeoMetrikksAnswer): Section[] {
     sections.push(section);
   }
 
+  sections.push(...healthSections(answer, now));
   return sections;
 }

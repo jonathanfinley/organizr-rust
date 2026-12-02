@@ -21,9 +21,12 @@
     status: 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
     performance: 'sm:grid-cols-2 lg:grid-cols-4',
     origin: 'sm:grid-cols-2 lg:grid-cols-3',
+    instances: 'sm:grid-cols-2 lg:grid-cols-3',
+    ingestion: 'sm:grid-cols-2 lg:grid-cols-4',
+    crowdsec: 'lg:grid-cols-1',
   };
 
-  const sections = $derived(item.data ? cards(item.data) : []);
+  const sections = $derived(item.data ? cards(item.data, Date.now()) : []);
 </script>
 
 {#if item.error}
@@ -42,7 +45,7 @@
     <section class="mb-3" aria-label={section.title}>
       <h3 class="mb-1 text-sm opacity-70">{section.title}</h3>
       {#if section.note}
-        <p class="text-sm">{section.note}</p>
+        <p class="text-sm opacity-70">{section.note}</p>
       {:else}
         <div class="grid gap-2.5 {COLUMNS[section.id]}">
           {#each section.cards as card (card.label)}
@@ -69,6 +72,9 @@
             </div>
           {/each}
         </div>
+        {#each section.footnote ?? [] as line (line)}
+          <p class="mt-1 text-sm opacity-70">{line}</p>
+        {/each}
       {/if}
     </section>
   {/each}

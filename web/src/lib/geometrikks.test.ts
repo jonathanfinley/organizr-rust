@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { cards, timing, trendSpoken, type GeoMetrikksAnswer, type Section } from './geometrikks';
+import {
+  bytes,
+  cards,
+  relativeTime,
+  timing,
+  trendSpoken,
+  type GeoMetrikksAnswer,
+  type Section,
+} from './geometrikks';
 
 const PERIOD = {
   totalRequests: 4271,
@@ -34,10 +42,19 @@ function answer(over: Partial<GeoMetrikksAnswer> = {}): GeoMetrikksAnswer {
       title: 'GeoMetrikks',
       titleToggle: true,
       window: '24h',
-      sections: { traffic: true, status: true, performance: true, origin: true },
+      sections: {
+        traffic: true,
+        status: true,
+        performance: true,
+        origin: true,
+        instances: false,
+        ingestion: false,
+        crowdsec: false,
+      },
     },
     summary: { currentPeriod: PERIOD, percentChanges: null },
     origin: ORIGIN,
+    health: null,
     ...over,
   };
 }
@@ -87,14 +104,12 @@ describe('cards', () => {
   });
 
   it('says how many requests carry a timing when only some do', () => {
-    const base = answer();
-    const partial: GeoMetrikksAnswer = {
-      ...base,
+    const partial = answer({
       summary: {
-        currentPeriod: { ...base.summary?.currentPeriod, totalRequests: 200, timedRequests: 50 },
-        percentChanges: base.summary?.percentChanges ?? null,
+        currentPeriod: { ...PERIOD, totalRequests: 200, timedRequests: 50 },
+        percentChanges: null,
       },
-    };
+    });
     const sections = cards(partial);
     expect(card(sections, 'performance', 'Avg Request Time')?.subtitle).toBe(
       'From 25% of requests',
@@ -198,5 +213,234 @@ describe('cards', () => {
     });
     expect(off.map((one) => one.id)).toEqual(['traffic', 'performance']);
     expect(cards(answer({ summary: null, origin: null }))).toEqual([]);
+  });
+
+  it('leaves out the new sections when the answer has no health', () => {
+    const base = answer();
+    const all = cards({
+      ...base,
+      options: {
+        ...base.options,
+        sections: { ...base.options.sections, instances: true, ingestion: true, crowdsec: true },
+      },
+    });
+    expect(all.map((one) => one.id)).toEqual(['traffic', 'status', 'performance', 'origin']);
+  });
+});
+
+const NOW = Date.parse('2026-12-02T12:00:00Z');
+
+const ok = (data: object) => ({ available: true, reason: null, data });
+
+const HEALTH = {
+  instances: ok({
+    total: 1,
+    checkingIn: 1,
+    warning: 0,
+    critical: 0,
+    items: [{ instanceName: 'head', status: 'ok', checkingIn: true }],
+  }),
+  ingestion: ok({
+    running: true,
+    status: 'running',
+    pendingRecords: 14,
+    lastRecordAt: '2026-12-02T11:36:52.393532+00:00',
+    failedBatches: 0,
+    failedRecords: 0,
+    missingFiles: 0,
+    unavailableSources: 0,
+  }),
+  crowdsec: { available: false, reason: 'disabled', data: null },
+};
+
+function withHealth(health: GeoMetrikksAnswer['health']): GeoMetrikksAnswer {
+  const base = answer();
+  return {
+    ...base,
+    options: {
+      ...base.options,
+      sections: { ...base.options.sections, instances: true, ingestion: true, crowdsec: true },
+    },
+    health,
+  };
+}
+
+describe('the health sections', () => {
+  it('shows the three sections of the owner after the old four', () => {
+    const sections = cards(withHealth(HEALTH), NOW);
+    expect(sections.map((one) => one.title)).toEqual([
+      'Traffic Overview',
+      'HTTP Status Codes',
+      'Performance & Bandwidth',
+      'Traffic Origin',
+      'Instances',
+      'Ingestion',
+      'CrowdSec',
+    ]);
+    expect(sections.find((one) => one.id === 'instances')?.cards.map((c) => c.label)).toEqual([
+      'Checking In',
+      'Warnings',
+      'Critical',
+    ]);
+    expect(sections.find((one) => one.id === 'ingestion')?.cards.map((c) => c.label)).toEqual([
+      'Status',
+      'Last Record',
+      'Pending Records',
+      'Failed Batches',
+    ]);
+    expect(card(sections, 'instances', 'Checking In')).toMatchObject({
+      value: '1 of 1',
+      subtitle: 'All checking in',
+      tone: 'success',
+    });
+    expect(card(sections, 'instances', 'Warnings')?.tone).toBeUndefined();
+    expect(card(sections, 'instances', 'Critical')?.tone).toBeUndefined();
+    expect(card(sections, 'ingestion', 'Status')).toMatchObject({
+      value: 'Running',
+      tone: 'success',
+    });
+    expect(card(sections, 'ingestion', 'Last Record')?.value).toBe('23 min ago');
+    expect(card(sections, 'ingestion', 'Pending Records')?.value).toBe('14');
+    expect(card(sections, 'ingestion', 'Failed Batches')).toMatchObject({
+      value: '0',
+      subtitle: '0 records',
+    });
+    expect(card(sections, 'ingestion', 'Failed Batches')?.tone).toBeUndefined();
+    expect(sections.find((one) => one.id === 'ingestion')?.footnote).toBeUndefined();
+    const crowdsec = sections.find((one) => one.id === 'crowdsec');
+    expect(crowdsec?.note).toBe('CrowdSec is turned off in GeoMetrikks');
+    expect(crowdsec?.cards).toEqual([]);
+  });
+
+  it('names instances that do not check in and tones the counts', () => {
+    const health = {
+      ...HEALTH,
+      instances: ok({
+        total: 3,
+        checkingIn: 1,
+        warning: 1,
+        critical: 2,
+        items: [
+          { instanceName: 'head', status: 'ok', checkingIn: true },
+          { instanceName: 'edge', status: 'warning', checkingIn: false },
+          { instanceName: 'far', status: 'critical', checkingIn: false },
+        ],
+      }),
+    };
+    const sections = cards(withHealth(health), NOW);
+    expect(card(sections, 'instances', 'Checking In')).toMatchObject({
+      value: '1 of 3',
+      subtitle: 'edge, far',
+      tone: 'warning',
+    });
+    expect(card(sections, 'instances', 'Warnings')?.tone).toBe('warning');
+    expect(card(sections, 'instances', 'Critical')?.tone).toBe('error');
+  });
+
+  it('shows ingestion failures, a footnote for files, and CrowdSec decisions', () => {
+    const health = {
+      instances: HEALTH.instances,
+      ingestion: ok({
+        running: false,
+        status: 'stopped',
+        pendingRecords: 0,
+        lastRecordAt: null,
+        failedBatches: 2,
+        failedRecords: 1500,
+        missingFiles: 3,
+        unavailableSources: 1,
+      }),
+      crowdsec: ok({ activeDecisions: 42 }),
+    };
+    const sections = cards(withHealth(health), NOW);
+    expect(card(sections, 'ingestion', 'Status')?.value).toBe('Stopped');
+    expect(card(sections, 'ingestion', 'Status')?.tone).toBeUndefined();
+    expect(card(sections, 'ingestion', 'Last Record')?.value).toBe('No records yet');
+    expect(card(sections, 'ingestion', 'Failed Batches')).toMatchObject({
+      value: '2',
+      subtitle: '1,500 records',
+      tone: 'error',
+    });
+    expect(sections.find((one) => one.id === 'ingestion')?.footnote).toEqual([
+      '3 log files missing',
+      '1 sources unavailable',
+    ]);
+    expect(card(sections, 'crowdsec', 'Active Decisions')).toMatchObject({
+      value: '42',
+      subtitle: 'Bans and other decisions',
+    });
+  });
+
+  it('gives each failed part its own note, tolerant of odd reasons', () => {
+    const note = (reason: unknown) => {
+      const failed = { available: false, reason, data: null } as never;
+      const health = { ...HEALTH, instances: failed };
+      return cards(withHealth(health), NOW).find((one) => one.id === 'instances')?.note;
+    };
+    expect(note('disabled')).toBe('Instances is turned off in GeoMetrikks');
+    expect(note('not_running')).toBe('Log ingestion is not running in this GeoMetrikks process');
+    expect(note('not_started')).toBe('CrowdSec has not started yet');
+    expect(note('services_inactive')).toBe('GeoMetrikks cannot reach its database');
+    expect(note('database_unavailable')).toBe('GeoMetrikks cannot reach its database');
+    expect(note('crowdsec_unreachable')).toBe('GeoMetrikks cannot reach CrowdSec');
+    expect(note('crowdsec_timeout')).toBe('GeoMetrikks cannot reach CrowdSec');
+    expect(note('crowdsec_credentials_rejected')).toBe("CrowdSec refused GeoMetrikks' credentials");
+    expect(note('invalid_response')).toBe('CrowdSec gave an answer GeoMetrikks cannot read');
+    expect(note('something_new')).toBe('Not available');
+    expect(note(null)).toBe('Not available');
+    expect(note(42)).toBe('Not available');
+    expect(note({})).toBe('Not available');
+  });
+
+  it('shows a health error as a note in each section that is on', () => {
+    const sections = cards(withHealth({ error: 'Needs GeoMetrikks 0.24 or later' }), NOW);
+    const notes = sections.filter((one) => one.note);
+    expect(notes.map((one) => one.id)).toEqual(['instances', 'ingestion', 'crowdsec']);
+    expect(notes.every((one) => one.note === 'Needs GeoMetrikks 0.24 or later')).toBe(true);
+    expect(sections).toHaveLength(7);
+  });
+
+  it('shows a summary error in the three traffic sections and keeps Origin', () => {
+    const sections = cards(answer({ summary: { error: 'GeoMetrikks cannot reach it' } }), NOW);
+    expect(sections.map((one) => [one.id, one.note ?? null])).toEqual([
+      ['traffic', 'GeoMetrikks cannot reach it'],
+      ['status', 'GeoMetrikks cannot reach it'],
+      ['performance', 'GeoMetrikks cannot reach it'],
+      ['origin', null],
+    ]);
+    expect(sections[3]?.cards.length).toBeGreaterThan(0);
+  });
+
+  it('shows an origin error as the note of Traffic Origin', () => {
+    const sections = cards(answer({ origin: { error: 'bad' } }), NOW);
+    expect(sections.find((one) => one.id === 'origin')?.note).toBe('bad');
+    expect(card(sections, 'traffic', 'Access Log Records')?.value).toBe('4,271');
+  });
+});
+
+describe('formatting', () => {
+  it('writes small sizes as whole bytes and small times in microseconds', () => {
+    expect(bytes(512)).toBe('512 B');
+    expect(bytes(0)).toBe('0 B');
+    expect(bytes(1023.4)).toBe('1023 B');
+    expect(bytes(1024)).toBe('1.0 KB');
+    expect(timing(0.00085, 5)).toBe('850 µs');
+    expect(timing(0.001, 5)).toBe('1 ms');
+  });
+
+  it('says how long ago a time is', () => {
+    const ago = (seconds: number) =>
+      relativeTime(new Date(NOW - seconds * 1000).toISOString(), NOW);
+    expect(ago(12)).toBe('12 s ago');
+    expect(ago(59)).toBe('59 s ago');
+    expect(ago(60)).toBe('1 min ago');
+    expect(ago(5 * 60)).toBe('5 min ago');
+    expect(ago(3600)).toBe('1 h ago');
+    expect(ago(3 * 3600)).toBe('3 h ago');
+    expect(ago(47 * 3600)).toBe('47 h ago');
+    expect(ago(48 * 3600)).toBe('2 d ago');
+    expect(ago(-30)).toBe('0 s ago');
+    expect(relativeTime(null, NOW)).toBe('No records yet');
+    expect(relativeTime('not a date', NOW)).toBe('No records yet');
   });
 });
