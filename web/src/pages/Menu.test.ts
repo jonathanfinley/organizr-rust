@@ -222,6 +222,23 @@ describe('Menu, collapsed', () => {
     expect(container.querySelector('summary')).toHaveAccessibleName('Media');
   });
 
+  it('leaves a category open when its tab is no longer shown (issue #5)', async () => {
+    const { container, rerender } = render(Menu, { ...props, variant: 'modern' });
+    const media = container.querySelector('details') as HTMLDetailsElement;
+    expect(media).toHaveAttribute('open');
+
+    // The tab is closed: the category stays as it is, as in PHP.
+    await rerender({ ...props, variant: 'modern', shown: undefined });
+    expect(media).toHaveAttribute('open');
+
+    // Closed by hand, it stays closed until one of its tabs is shown again.
+    media.open = false;
+    await rerender({ ...props, variant: 'modern', shown: 1 });
+    expect(media).not.toHaveAttribute('open');
+    await rerender({ ...props, variant: 'modern', shown: 2 });
+    expect(media).toHaveAttribute('open');
+  });
+
   it('shows the modern tabs with their names and categories when not collapsed', () => {
     const { container } = render(Menu, { ...props, variant: 'modern' });
 

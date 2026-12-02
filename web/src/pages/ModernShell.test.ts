@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { frames } from '../lib/frames.svelte';
 import { browser } from '../lib/oidc';
 import { router } from '../lib/route.svelte';
 import { session } from '../lib/session.svelte';
@@ -345,13 +346,30 @@ describe('ModernShell', () => {
     expect(screen.getByRole('button', { name: 'Full screen' })).toBeInTheDocument();
   });
 
-  it('close_the_tab_goes_to_the_start', async () => {
+  it('close_the_tab_goes_to_the_start_when_no_other_tab_is_loaded', async () => {
+    frames.reset();
     await openShell(true, 2);
     window.location.hash = '#Plex-Server';
 
     await fireEvent.click(screen.getByRole('button', { name: 'Close the tab' }));
 
     expect(window.location.hash).toBe('#/');
+  });
+
+  it('close_the_tab_goes_to_the_tab_shown_last_before_it', async () => {
+    // Sonarr, then Plex Server, then the one on top (issue #5).
+    frames.reset();
+    frames.open(3);
+    frames.open(2);
+    await openShell(true, 3);
+    frames.open(3);
+    window.location.hash = '#Sonarr';
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Close the tab' }));
+
+    expect(window.location.hash).toBe('#Plex-Server');
+    expect(frames.opened).not.toContain(3);
+    frames.reset();
   });
 
   it('shows_whether_the_applications_answer', async () => {
