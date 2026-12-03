@@ -51,7 +51,14 @@ function singleSignOn(sso: Loose): DebugSection[] {
     const service = object(sso[key]);
     const rows: [string, DebugValue][] = [['Enabled', service.enabled === true]];
     if ('cookie' in service) {
-      rows.push(['Cookie in this browser', service.cookie === true]);
+      // `null`: the cookie is for the path of Tautulli, which the browser never sends to
+      // Organizr, so the server cannot tell (D-222).
+      rows.push([
+        'Cookie in this browser',
+        service.cookie === null
+          ? `Not visible here: ${label} is under a path`
+          : service.cookie === true,
+      ]);
     }
     if ('url' in service) {
       rows.push(['Address set', isSet(service.url)]);

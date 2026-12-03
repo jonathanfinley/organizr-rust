@@ -321,6 +321,49 @@ async fn single_sign_on_part_describes_the_services() {
 }
 
 #[tokio::test]
+async fn single_sign_on_part_tells_whether_the_browser_has_the_tautulli_and_overseerr_cookies() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let at_root = [
+            ("ssoTautulli", json!(true)),
+            ("tautulliURL", json!("https://tautulli.example.com")),
+            ("ssoOverseerr", json!(true)),
+        ];
+        let app = installed_app_with(database, &at_root);
+        let cookie =
+            |data: &Value, service: &str| data["settings"]["sso"][service]["cookie"].clone();
+
+        // PHP always says false here: it looks for names that it never gives a cookie.
+        let data = launch(
+            &app,
+            Who::Admin,
+            ELSEWHERE,
+            "tautulli_token_1a2b3c=session; connect.sid=s%3Aabc",
+        )
+        .await;
+        assert_eq!(cookie(&data, "tautulli"), json!(true));
+        assert_eq!(cookie(&data, "overseerr"), json!(true));
+
+        let data = launch(&app, Who::Admin, ELSEWHERE, "").await;
+        assert_eq!(cookie(&data, "tautulli"), json!(false));
+        assert_eq!(cookie(&data, "overseerr"), json!(false));
+
+        // A Tautulli under a path gets a cookie for that path only, which the browser
+        // never sends to Organizr: the answer cannot tell, and says so with null.
+        let app = installed_app_with(
+            database,
+            &[
+                ("ssoTautulli", json!(true)),
+                ("tautulliURL", json!("https://example.com/tautulli")),
+            ],
+        );
+        let data = launch(&app, Who::Admin, ELSEWHERE, "").await;
+        assert_eq!(cookie(&data, "tautulli"), Value::Null);
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn plex_admin_is_a_name_or_an_address() {
     on_each_engine(async |database| {
         seed::installed(database).await;

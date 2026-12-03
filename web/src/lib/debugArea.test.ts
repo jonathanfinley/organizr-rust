@@ -74,6 +74,23 @@ describe('debugSections', () => {
     expect(report).toContain('  Installed Plugins: —');
   });
 
+  it('says when the Tautulli cookie is for a path that Organizr never sees (D-222)', () => {
+    const launch = structuredClone(LAUNCH) as unknown as {
+      settings: { sso: Record<string, Record<string, unknown>> };
+    };
+    launch.settings.sso.tautulli = { enabled: true, cookie: null, url: 'x' };
+    launch.settings.sso.overseerr = { enabled: true, cookie: true, url: 'x', api: true };
+
+    const report = debugReport(debugSections(launch as unknown as Launch, true));
+
+    expect(report).toContain(
+      'Single sign-on: Tautulli\n  Enabled: Yes\n  Cookie in this browser: Not visible here: Tautulli is under a path\n',
+    );
+    expect(report).toContain(
+      'Single sign-on: Overseerr\n  Enabled: Yes\n  Cookie in this browser: Yes\n',
+    );
+  });
+
   it('never shows the address of a service, which may hold a password', () => {
     const report = debugReport(debugSections(LAUNCH, false));
 

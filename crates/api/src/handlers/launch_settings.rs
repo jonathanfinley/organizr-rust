@@ -129,7 +129,7 @@ impl Visitor<'_> {
         let settings = self.settings;
         json!({
             "homepage": self.homepage(&has_cookie),
-            "sso": self.single_sign_on(&has_cookie),
+            "sso": self.single_sign_on(&has_cookie, &cookies),
             "ping": {
                 "onlineSound": self.stored("pingOnlineSound"),
                 "offlineSound": self.stored("pingOfflineSound"),
@@ -272,7 +272,33 @@ impl Visitor<'_> {
         })
     }
 
-    fn single_sign_on(&self, has_cookie: &dyn Fn(&str) -> bool) -> Value {
+    /// Whether the browser sent the cookie of a Tautulli session: `true` or `false`, or
+    /// `null` when every Tautulli install is under a path. Its cookie is then for that
+    /// path only, and the browser never sends it to Organizr (D-222).
+    fn tautulli_cookie(&self, cookies: &[(String, String)]) -> Value {
+        if cookies
+            .iter()
+            .any(|(name, _)| name.starts_with("tautulli_token_"))
+        {
+            return json!(true);
+        }
+        let mut installs = self
+            .settings
+            .tautulli_url
+            .split(',')
+            .map(str::trim)
+            .filter(|address| !address.is_empty())
+            .peekable();
+        let at_paths = installs.peek().is_some()
+            && installs.all(|address| super::external_login::path_of(address) != "/");
+        if at_paths { Value::Null } else { json!(false) }
+    }
+
+    fn single_sign_on(
+        &self,
+        has_cookie: &dyn Fn(&str) -> bool,
+        cookies: &[(String, String)],
+    ) -> Value {
         let settings = self.settings;
         let plex_admin = if settings.plex_admin.is_empty() {
             json!(false)
@@ -299,14 +325,16 @@ impl Visitor<'_> {
             },
             "tautulli": {
                 "enabled": settings.sso_tautulli,
-                // PHP looks for a setting with "tautulli_token" in its key. There is none.
-                "cookie": false,
+                // PHP looks for a setting with "tautulli_token" in its key, which never
+                // exists, so it always says false (D-222).
+                "cookie": self.tautulli_cookie(cookies),
                 "url": self.stored_or_false("tautulliURL"),
             },
             "overseerr": {
                 "enabled": settings.sso_overseerr,
-                // PHP looks for the cookie under a name that PHP never gives a cookie.
-                "cookie": false,
+                // PHP looks for a name that it never gives a cookie, so it always says
+                // false (D-222). The browser's `connect.sid` arrives as `connect_sid`.
+                "cookie": has_cookie("connect_sid"),
                 "url": self.stored_or_false("overseerrURL"),
                 "api": !settings.overseerr_token.is_empty(),
             },

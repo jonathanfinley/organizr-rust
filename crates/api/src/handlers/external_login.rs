@@ -217,7 +217,7 @@ fn host_of(address: &str) -> Option<String> {
 
 /// The path of an address, for the cookie of an application that is not at the root of
 /// its host.
-fn path_of(url: &str) -> String {
+pub(crate) fn path_of(url: &str) -> String {
     let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
     let path = after_scheme
         .find('/')

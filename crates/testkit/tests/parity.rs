@@ -287,6 +287,14 @@ async fn fresh_install_answers_like_php() {
                 json!({"layout": "modern", "theme": "organizr", "colorSet": "dark", "source": "default"}),
             );
         }
+        // The case sends `connect.sid`, the cookie of an Overseerr session, which PHP
+        // never sees. Here the launch data says that the browser has it (D-222).
+        replay = replay.deviation(
+            "D-222",
+            "launch_with_cookies_of_other_services",
+            "/response/data/settings/sso/overseerr/cookie",
+            json!(true),
+        );
         // The admin in the launch answer, as in `me_after_the_set_up` (D-18).
         let launch = "launch_as_admin";
         let session = "/response/data/user/tokenList/0";

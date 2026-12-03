@@ -75,6 +75,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 - **Hide Registration** and **Disable Recover Password** work: the login page hides **Make an account** and **Forgot your password?**, and their pages show the login page instead (D-216, issue #9).
 - **Use Invite Code** moved from the login page to the **Guest** menu at the top right, as in PHP Organizr. The menu shows when the Invites plugin is on (issue #9).
 - Logout loads the start page fresh, as PHP Organizr does, so you land on the login page and nothing of the logged-in page, such as an open tab, stays behind. The logout of the lock screen does the same (issue #10).
+- The Debug Area says whether this browser has the single sign-on cookies of Tautulli and Overseerr. Before, it always said "No", as PHP Organizr does. For a Tautulli under a path, whose cookie never reaches Organizr, it says that the cookie is not visible there (D-222).
 - The **Minimal Login Screen** shows the **Login Wallpaper** behind the login box, as PHP Organizr does. Before, it showed the box on a plain background (issue #9).
 - Logout answers at once when the user logged in to Komga as well. Organizr ended the Komga session before it answered, so a Komga that was slow or out of reach held the page on the logged-in view for up to 10 seconds. It now ends the Komga session in the background (issue #10).
 - The modern sidebar no longer jumps down when it opens from the column of icons: the **Navigation** heading keeps its place in both, with its word hidden in the column (issue #4).
