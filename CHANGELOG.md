@@ -6,7 +6,9 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- The images are also published on Docker Hub as `tronyx/organizr-rust`, with the same tags as on GHCR. The README is the image's overview there, and the `dockerhub-description` workflow keeps it in step with `main`.
 
 ## 0.1.0 (2026-12-03)
 
