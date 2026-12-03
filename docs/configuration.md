@@ -139,7 +139,7 @@ For Kubernetes or another orchestrator:
 
 ## 🔖 Image tags and architectures
 
-The images are at `ghcr.io/tronyx/organizr-rust`. Each tag holds `linux/amd64` and `linux/arm64`. There is no 32-bit ARM (armv7) image.
+The images are at `ghcr.io/tronyx/organizr-rust`, and the same images are on Docker Hub at `tronyx/organizr-rust`. Each tag holds `linux/amd64` and `linux/arm64`. There is no 32-bit ARM (armv7) image.
 
 | Tag | What it is |
 | --- | --- |

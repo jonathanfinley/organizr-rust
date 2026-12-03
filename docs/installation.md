@@ -12,7 +12,7 @@ This page gets Organizr running in Docker, walks you through the set-up wizard, 
 - 🐳 Docker with Docker Compose.
 - 🚪 A free port for the web interface. The examples use `8080`.
 - 🗄 A database. SQLite needs nothing: it's a file in the data folder. Want PostgreSQL? You need a PostgreSQL server with an empty database; the set-up wizard connects to it. [Choosing a database](choosing-a-database.md) helps you choose.
-- 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`.
+- 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`, also on Docker Hub as `tronyx/organizr-rust`.
 
 The tag `latest` holds the newest release. The tag `develop` holds the newest state, ahead of the release, and it can change at any time. [Configuration](configuration.md#-image-tags-and-architectures) lists the tags.
 

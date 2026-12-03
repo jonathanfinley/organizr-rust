@@ -6,6 +6,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
+### Added
+
+- The images are also published on Docker Hub as `tronyx/organizr-rust`, with the same tags as on GHCR. The README is the image's overview there, and the `dockerhub-description` workflow keeps it in step with `main`.
+
 ### Changed
 
 - The mail plugin is named **E-mail** in **Settings › Plugins**, with a card picture of its own, and its entry in `GET /plugins` credits Organizr Rust. It sends with its own code, not the PHPMailer library that PHP Organizr names. The settings keys (`PHPMAILER-…`) stay, so imports and scripts keep working (D-223).

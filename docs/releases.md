@@ -6,7 +6,7 @@ This page tells you which container images the project publishes, what each tag 
 
 ## 🐳 The images
 
-The images live in the GitHub container registry at `ghcr.io/tronyx/organizr-rust`. Each tag holds an image for `amd64` and one for `arm64`, and Docker picks the right one for your machine. There is no image for 32-bit ARM (`armv7`).
+The images live in the GitHub container registry at `ghcr.io/tronyx/organizr-rust`, and on Docker Hub at `tronyx/organizr-rust` (`docker.io/tronyx/organizr-rust`). Both registries get the same tested images with the same tags, so pull from either one. Each tag holds an image for `amd64` and one for `arm64`, and Docker picks the right one for your machine. There is no image for 32-bit ARM (`armv7`).
 
 | Tag | What it holds | When it is built |
 |---|---|---|
@@ -17,7 +17,7 @@ The images live in the GitHub container registry at `ghcr.io/tronyx/organizr-rus
 A few more things worth knowing:
 
 - **No short version tags.** There are no tags such as `1` or `1.2` that follow the newest patch. Use the full version, or pin a digest (see below).
-- **Per-architecture tags.** The build also pushes `develop-linux-amd64`, `develop-linux-arm64` (and the same with `latest-`). They are steps of the build, which joins them into the tag above. You don't need them.
+- **Per-architecture tags.** The build also pushes `develop-linux-amd64`, `develop-linux-arm64` (and the same with `latest-`). They are steps of the build, which joins them into the tag above. You don't need them. They are on GHCR only.
 - **`develop` moves.** Each new build of `develop` replaces the tag. Pin a digest if you want to stay on one build.
 - **`latest` is for releases.** Each push to `main` builds it, and `main` only gets releases.
 
@@ -83,7 +83,7 @@ A vulnerability is a known security fault in a software package of the image. On
 
 The scan reads the system packages of the image. The Rust libraries are not in that list: the job **Advisories, licenses and banned crates** of the workflow `ci` checks them with `cargo-deny` on each push.
 
-Only a run for the branch `develop` or `main` publishes. A run for a pull request builds and tests the image and publishes nothing.
+Only a run for the branch `develop` or `main` publishes. It publishes to GHCR first, then copies the same images to Docker Hub. A run for a pull request builds and tests the image and publishes nothing.
 
 ## 🧾 What an image carries
 
