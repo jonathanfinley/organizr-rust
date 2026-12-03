@@ -43,7 +43,8 @@
     Chat: PLUGIN_FORMS.chat,
     HealthChecks: PLUGIN_FORMS.healthchecks,
     Invites: PLUGIN_FORMS.invites,
-    'PHP Mailer': PLUGIN_FORMS['php-mailer'],
+    // The mail plugin: PHP named it PHP Mailer, the list names it E-mail (D-223).
+    'E-mail': PLUGIN_FORMS['php-mailer'],
     SpeedTest: PLUGIN_FORMS.speedtest,
     'Plex Libraries': PLUGIN_FORMS.plexlibraries,
   };

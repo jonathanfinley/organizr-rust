@@ -1108,15 +1108,15 @@ test('a new password by e-mail is offered only when the install sends e-mails', 
   await page.getByRole('button', { name: 'Send the e-mail' }).click();
   await expect(page.getByRole('alert')).toHaveText('Email functionality is not enabled');
 
-  // The Admin switches the plugin PHP Mailer on, as in PHP, and sets it up in its
-  // dialog. No mail server listens at the address of the test.
+  // The Admin switches the mail plugin (PHP Mailer in PHP, E-mail here, D-223) on, as
+  // in PHP, and sets it up in its dialog. No mail server listens at the address of the test.
   await logIn(page);
   await page.goto('./#/settings/plugins/inactive');
-  await page.getByRole('button', { name: 'Switch PHP Mailer on' }).click();
-  await expect(page.getByRole('status')).toHaveText('The plugin PHP Mailer is switched on.');
+  await page.getByRole('button', { name: 'Switch E-mail on' }).click();
+  await expect(page.getByRole('status')).toHaveText('The plugin E-mail is switched on.');
   await page.goto('./#/settings/plugins');
-  await page.getByRole('button', { name: 'Settings of PHP Mailer' }).click();
-  const mailer = page.getByRole('dialog', { name: 'PHP Mailer Settings' });
+  await page.getByRole('button', { name: 'Settings of E-mail' }).click();
+  const mailer = page.getByRole('dialog', { name: 'E-mail Settings' });
   await mailer.getByRole('tab', { name: 'Host' }).click();
   await mailer.getByLabel('SMTP Host').fill('127.0.0.1');
   await mailer.getByLabel('SMTP Port').fill('1');

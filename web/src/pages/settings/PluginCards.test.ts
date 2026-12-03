@@ -28,7 +28,7 @@ const PLUGINS = Object.fromEntries(
     plugin('Chat', 'CHAT'),
     plugin('HealthChecks', 'HEALTHCHECKS'),
     plugin('Invites', 'INVITES'),
-    plugin('PHP Mailer', 'PHPMAILER'),
+    plugin('E-mail', 'PHPMAILER'),
     plugin('Plex Libraries', 'PLEXLIBRARIES'),
     plugin('SpeedTest', 'SPEEDTEST'),
     plugin('Without Settings', 'WITHOUT', false),
@@ -76,7 +76,7 @@ describe('PluginCards', () => {
       ['Chat', 'chat'],
       ['HealthChecks', 'healthchecks'],
       ['Invites', 'invites'],
-      ['PHP Mailer', 'php-mailer'],
+      ['E-mail', 'php-mailer'],
       ['Plex Libraries', 'plexlibraries'],
       ['SpeedTest', 'speedtest'],
     ];
@@ -213,7 +213,7 @@ describe('PluginCards', () => {
       },
       { 'PUT config': {}, 'GET plugins/php-mailer/email/test': { message: 'Email sent' } },
     );
-    const dialog = await open('PHP Mailer');
+    const dialog = await open('E-mail');
 
     await fireEvent.click(within(dialog).getByRole('tab', { name: 'Templates' }));
     expect(within(dialog).getByText('Edit Template')).toBeInTheDocument();

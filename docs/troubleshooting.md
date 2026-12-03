@@ -129,8 +129,8 @@ nginx accepts only 1 MB per request by default. Add `client_max_body_size 64m;` 
 
 ### ✉ The e-mail with a new password doesn't arrive
 
-1. Check that the plugin **PHP Mailer** is on in **Settings › Plugins › Active** (switch it on from **Inactive**). Without it, the login page has no **Forgot your password?** link.
-2. Open the **PHP Mailer** settings. In the section **Test and options**, select **Send** next to **Send Test**. The test e-mail goes to your own account's address, and the page shows the reason the SMTP server gave.
+1. Check that the plugin **E-mail** is on in **Settings › Plugins › Active** (switch it on from **Inactive**). Without it, the login page has no **Forgot your password?** link.
+2. Open the **E-mail** settings. In the section **Test and options**, select **Send** next to **Send Test**. The test e-mail goes to your own account's address, and the page shows the reason the SMTP server gave.
 3. Look for this line in the log:
 
    ```text
@@ -212,7 +212,7 @@ Go back to the image you ran before, together with the backup you made before th
 Try these in order:
 
 1. **Another Admin** sets a new password in **Settings › User Management › Manage Users**.
-2. **E-mail**: select **Forgot your password?** on the login page. This needs the **PHP Mailer** plugin set up.
+2. **E-mail**: select **Forgot your password?** on the login page. This needs the **E-mail** plugin set up.
 3. **By hand**: put a new password hash into the database. Organizr accepts bcrypt hashes (as PHP Organizr made them) and replaces them with its own on your next login.
 
    1. Make a bcrypt hash. This command asks for the new password twice:

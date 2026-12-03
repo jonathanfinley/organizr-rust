@@ -1832,7 +1832,7 @@ describe('Settings, the layouts', () => {
 describe('Settings, plugins: the cards of PHP', () => {
   const PLUGINS = {
     'PHP Mailer': {
-      name: 'PHP Mailer',
+      name: 'E-mail',
       category: 'Mail',
       image: 'api/plugins/php-mailer/logo.png',
       configPrefix: 'PHPMAILER',
@@ -1865,7 +1865,7 @@ describe('Settings, plugins: the cards of PHP', () => {
   it('shows the active plugins, and switches an inactive one on', async () => {
     await showPlugins('plugins');
     expect(screen.getByRole('heading', { name: 'Active Plugins' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'PHP Mailer' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'E-mail' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Speedtest' })).toBeNull();
     cleanup();
 
@@ -1882,8 +1882,8 @@ describe('Settings, plugins: the cards of PHP', () => {
       'GET plugins/php-mailer/email/test': { message: 'Email sent' },
     });
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Settings of PHP Mailer' }));
-    const dialog = await screen.findByRole('dialog', { name: 'PHP Mailer Settings' });
+    await fireEvent.click(screen.getByRole('button', { name: 'Settings of E-mail' }));
+    const dialog = await screen.findByRole('dialog', { name: 'E-mail Settings' });
     await fireEvent.click(await within(dialog).findByRole('tab', { name: 'Templates' }));
     const reset = within(dialog).getByText('Reset Password').closest('details');
     if (!reset) {

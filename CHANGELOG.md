@@ -6,7 +6,9 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- The mail plugin is named **E-mail** in **Settings › Plugins**, with a card picture of its own, and its entry in `GET /plugins` credits Organizr Rust. It sends with its own code, not the PHPMailer library that PHP Organizr names. The settings keys (`PHPMAILER-…`) stay, so imports and scripts keep working (D-223).
 
 ## 0.1.0 (2026-12-03)
 
