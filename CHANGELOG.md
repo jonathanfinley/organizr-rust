@@ -2,9 +2,15 @@
 
 The notable changes to Organizr Rust, newest first.
 
-There is no release yet. Each release will get an entry here, dated, with its version and its pull request into `main`. Changes waiting on `develop`, which the image `ghcr.io/tronyx/organizr-rust:develop` holds, are listed under **Unreleased**.
+Each release gets an entry here, dated, with its version. Changes waiting on `develop`, which the image `ghcr.io/tronyx/organizr-rust:develop` holds, are listed under **Unreleased**.
 
 ## Unreleased
+
+Nothing yet.
+
+## 0.1.0 (2026-12-03)
+
+The first release. Images: `ghcr.io/tronyx/organizr-rust:0.1.0` and `ghcr.io/tronyx/organizr-rust:latest`.
 
 Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps the API, the settings and the look of PHP Organizr, and an import moves a PHP install over. [Release notes](docs/release-notes.md) say what works as in PHP and what you'll notice is different, and [the deviations](docs/deviations.md) list every difference with its reason.
 
@@ -207,6 +213,7 @@ Organizr Rust is a rewrite of PHP Organizr 2.1.5000 in Rust and Svelte. It keeps
 
 ### Documentation
 
+- The docs, the compose examples and the security policy use the image tag `latest`, the newest release. `develop` stays for the newest, less tested build.
 - The pages with host commands that use `sudo` (installation, configuration, importing, moving from PHP Organizr, secrets and troubleshooting) say to leave out `sudo` when you're logged in as root, for example on Unraid or Proxmox.
 - The docs are rewritten to be easier to follow, with screenshots, a [security policy](SECURITY.md) and a [contributing guide](CONTRIBUTING.md).
 - The reverse proxy and forward auth steps for Caddy, SWAG and Nginx Proxy Manager are tested. In NPM, the lines that pass the user to an application belong in a custom location for `/`, or a forged `X-Organizr-User` reaches the application. See [Forward auth](docs/forward-auth.md#-passing-the-user-to-the-application).

@@ -184,7 +184,7 @@ If you start Organizr with `docker run -v organizr-data:/config`, run the import
 docker run --rm \
   -v organizr-data:/config \
   -v /path/to/old/config:/old:ro \
-  ghcr.io/tronyx/organizr-rust:develop \
+  ghcr.io/tronyx/organizr-rust:latest \
   import --from /old --dry-run
 ```
 

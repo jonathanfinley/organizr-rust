@@ -69,7 +69,7 @@ The image runs `organizr serve` by default. The other commands run in a one-off 
 `organizr --version` prints the version, and `organizr <command> --help` lists the options of a command.
 
 > [!TIP]
-> `docker compose run --rm organizr ...` starts a new container with the same image, volumes and environment as your server, and removes it when it's done. `docker compose exec organizr ...` runs the command inside the server that's already running. Did you start Organizr with `docker run --name organizr` instead? Then use `docker exec organizr organizr <command>` and `docker run --rm -v organizr-data:/config ghcr.io/tronyx/organizr-rust:develop <command>`.
+> `docker compose run --rm organizr ...` starts a new container with the same image, volumes and environment as your server, and removes it when it's done. `docker compose exec organizr ...` runs the command inside the server that's already running. Did you start Organizr with `docker run --name organizr` instead? Then use `docker exec organizr organizr <command>` and `docker run --rm -v organizr-data:/config ghcr.io/tronyx/organizr-rust:latest <command>`.
 
 ### 📑 Options of each command
 
@@ -143,8 +143,8 @@ The images are at `ghcr.io/tronyx/organizr-rust`. Each tag holds `linux/amd64` a
 
 | Tag | What it is |
 | --- | --- |
-| `develop` | The newest state of the `develop` branch. The project has no release yet, so this is the one to use. It can change at any time |
-| `latest` | The newest release, once there is one |
+| `latest` | The newest release. This is the one to use |
+| `develop` | The newest state of the `develop` branch, ahead of the release and less tested. It can change at any time |
 | A version, for example `1.0.0` | One release. The tag never moves |
 
 To stay on one exact build, pin its digest: `ghcr.io/tronyx/organizr-rust@sha256:<digest>`. [Installation](installation.md#-update-and-roll-back) shows how to find it and how to roll back. [Releases](releases.md) tells you how the images are built and checked.

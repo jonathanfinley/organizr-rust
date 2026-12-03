@@ -14,7 +14,7 @@ This page gets Organizr running in Docker, walks you through the set-up wizard, 
 - 🗄 A database. SQLite needs nothing: it's a file in the data folder. Want PostgreSQL? You need a PostgreSQL server with an empty database; the set-up wizard connects to it. [Choosing a database](choosing-a-database.md) helps you choose.
 - 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`.
 
-The project has no release yet. The tag `develop` holds the newest state, and it can change at any time. [Configuration](configuration.md#-image-tags-and-architectures) lists the tags.
+The tag `latest` holds the newest release. The tag `develop` holds the newest state, ahead of the release, and it can change at any time. [Configuration](configuration.md#-image-tags-and-architectures) lists the tags.
 
 ## 🚀 Start it with Docker Compose
 
@@ -29,7 +29,7 @@ The project has no release yet. The tag `develop` holds the newest state, and it
    ```yaml
    services:
      organizr:
-       image: ghcr.io/tronyx/organizr-rust:develop
+       image: ghcr.io/tronyx/organizr-rust:latest
        restart: unless-stopped
        ports:
          - "8080:8080"
@@ -75,7 +75,7 @@ The commands on these pages run in the folder that holds `compose.yaml`. Kept th
 docker run -d --name organizr --restart unless-stopped \
   -p 8080:8080 \
   -v organizr-data:/config \
-  ghcr.io/tronyx/organizr-rust:develop
+  ghcr.io/tronyx/organizr-rust:latest
 ```
 
 Then read the set-up code with `docker logs organizr 2>&1 | grep "set-up code"`. With `docker run`, the container is called `organizr` and the volume `organizr-data`, so use those names wherever the docs say `docker compose exec organizr` or `<project>_organizr-data`.
@@ -248,7 +248,7 @@ Organizr updates its database by itself when a new version starts. That step goe
 2. Note the digest of the image you run now, so you can go back to it:
 
    ```bash
-   docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/tronyx/organizr-rust:develop
+   docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/tronyx/organizr-rust:latest
    ```
 
    You get something like `ghcr.io/tronyx/organizr-rust@sha256:4f1c…`. Save that line.
@@ -262,7 +262,7 @@ Organizr updates its database by itself when a new version starts. That step goe
 
 4. Check the log for errors: `docker compose logs organizr`.
 
-With `docker run`, do `docker pull ghcr.io/tronyx/organizr-rust:develop`, then `docker stop organizr`, `docker rm organizr`, and the same `docker run` command as before. The volume keeps your data. [Release notes](release-notes.md) tells you what changed.
+With `docker run`, do `docker pull ghcr.io/tronyx/organizr-rust:latest`, then `docker stop organizr`, `docker rm organizr`, and the same `docker run` command as before. The volume keeps your data. [Release notes](release-notes.md) tells you what changed.
 
 ### 📌 Stay on one version
 

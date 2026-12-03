@@ -197,7 +197,7 @@ GitHub Actions minutes are limited. When you ran the checks above on your own ma
 
 ## 📝 Commits and branches
 
-- Work on the branch `develop`. The branch `main` only gets reviewed releases, through pull requests.
+- Work on the branch `develop`. The branch `main` only gets releases.
 - Keep commits small and focused: one change per commit, with its tests.
 - Write the subject in plain American English, as a short command: "Show the poster of PHP for a missing poster", not "Fixed posters". Explain the why in the body when it isn't obvious.
 - Use American spelling everywhere, also in code, setting keys and API names (`color`, `colorSet`, `canceled`).
