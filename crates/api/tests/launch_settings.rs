@@ -539,8 +539,8 @@ async fn homepage_items_come_in_the_order_of_their_places() {
             ]
         );
         assert_eq!(order.last(), Some(&"homepageOrdercustomhtml02"));
-        // The 48 items of PHP, the Netronome item (D-128) and the GeoMetrikks item (D-215).
-        assert_eq!(order.len(), 50);
+        // The 48 items of PHP and four of this application (D-128, D-215, D-227).
+        assert_eq!(order.len(), 52);
     })
     .await;
 }

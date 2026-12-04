@@ -20,6 +20,7 @@ Images: `ghcr.io/tronyx/organizr-rust:0.1.1` and `ghcr.io/tronyx/organizr-rust:l
 
 ### Added
 
+- A homepage item for **Silo**, a media server: what plays now and what was added last, with the cards of Plex, Emby and Jellyfin. It uses Silo's own API with the API key of a Silo administrator, and Test Connection names the Silo version (D-227). See [the homepage](docs/homepage.md#-silo).
 - The images are also published on Docker Hub as `tronyx/organizr-rust`, with the same tags as on GHCR. The README is the image's overview there, and the `dockerhub-description` workflow keeps it in step with `main`.
 
 ### Changed

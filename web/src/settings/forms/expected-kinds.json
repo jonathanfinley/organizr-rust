@@ -784,6 +784,25 @@
     "calendarLimit": "select",
     "calendarRefresh": "select"
   },
+  "homepage-silo": {
+    "homepageSiloEnabled": "switch",
+    "homepageSiloAuth": "select",
+    "siloURL": "text",
+    "siloToken": "secret",
+    "siloDisableCertCheck": "switch",
+    "siloUseCustomCertificate": "switch",
+    "homepageSiloStreams": "switch",
+    "homepageSiloStreamsAuth": "select",
+    "homepageShowStreamNames": "switch",
+    "homepageShowStreamNamesAuth": "select",
+    "homepageStreamRefresh": "select",
+    "homepageSiloRecent": "switch",
+    "homepageSiloRecentAuth": "select",
+    "homepageRecentLimit": "number",
+    "homepageRecentRefresh": "select",
+    "homepageSiloLink": "text",
+    "cacheImageSize": "select"
+  },
   "homepage-sonarr": {
     "homepageSonarrEnabled": "switch",
     "homepageSonarrAuth": "select",

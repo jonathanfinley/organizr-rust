@@ -676,11 +676,14 @@ async fn change_is_used_at_once_and_is_still_there_after_a_restart() {
             json!("bottom")
         );
         // What another start of the server reads from the database.
-        let (stored, problems) = stored_settings(database, &seed::secrets())
-            .await
-            .expect("the settings can be read");
-        assert_eq!(problems, []);
-        assert_eq!(stored.title, "Home");
+        let title = {
+            let (stored, problems) = stored_settings(database, &seed::secrets())
+                .await
+                .expect("the settings can be read");
+            assert_eq!(problems, []);
+            stored.title
+        };
+        assert_eq!(title, "Home");
         assert_eq!(
             rows(database).await,
             BTreeMap::from([

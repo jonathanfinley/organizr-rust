@@ -71,6 +71,8 @@
     'embyrecent',
     'jellyfinstreams',
     'jellyfinrecent',
+    'silostreams',
+    'silorecent',
     'seerr',
     'ombi',
     'jackett',
@@ -192,6 +194,10 @@
           <Plex part="streams" service="jellyfin" />
         {:else if item.kind === 'jellyfinrecent'}
           <Plex part="recent" service="jellyfin" />
+        {:else if item.kind === 'silostreams'}
+          <Plex part="streams" service="silo" />
+        {:else if item.kind === 'silorecent'}
+          <Plex part="recent" service="silo" />
         {:else if item.kind === 'seerr'}
           <Seerr />
         {:else if item.kind === 'ombi'}

@@ -1105,6 +1105,136 @@ pub async fn jellyfin() -> StandIn {
     StandIn::start(media_server("authorization", value)).await
 }
 
+/// The API key of the stand-in for a Silo server, which belongs to an administrator.
+pub const SILO_KEY: &str = "sa_made-up-silo-key";
+
+/// The id of the primary profile of the account of [`SILO_KEY`].
+pub const SILO_PROFILE: &str = "3";
+
+fn silo_film() -> Value {
+    json!({
+        "content_id": "movie:heat-1995", "type": "movie", "title": "Heat", "year": 1995,
+        "overview": "A heist.", "tagline": "A Los Angeles crime saga", "runtime": 170,
+        "release_date": "1995-12-15", "rating_tmdb": 7.9, "genres": ["Crime", "Drama"],
+        "keywords": [], "status": "released",
+        "cast": [
+            {"name": "An Actor", "character": "The Thief", "order": 0},
+            {"name": "A Crew Member", "character": "", "order": 1},
+        ],
+        // The regular catalog names the art of a metadata provider that is not cached yet;
+        // the administrator's catalog names a path on the server for it.
+        "poster_url": "https://image.tmdb.org/t/p/w500/heat.jpg",
+        // A wide picture on another host, which Organizr does not fetch.
+        "backdrop_url": "https://cdn.example.com/heat.jpg",
+    })
+}
+
+fn silo_sessions() -> Value {
+    json!({
+        "items": [
+            {
+                "session_id": "s1", "user_id": "1", "username": "robin", "profile_id": "3",
+                "client_ip": "192.0.2.50", "client_name": "Silo Web", "client_label": "Chrome on Mac",
+                "media_item_id": "episode-1", "media_type": "episode", "media_title": "The One",
+                "series_title": "The Show", "season_number": 2, "episode_number": 3,
+                "position_seconds": 600, "file_duration": 2400, "is_paused": true,
+                "play_method": "transcode", "effective_play_method": "transcode",
+                "stream_bitrate_kbps": 4000, "stream_location": "remote",
+                "source_video_codec": "hevc", "target_video_codec": "h264",
+            },
+            // A book that is read, which the homepage does not show.
+            {"session_id": "s2", "username": "pat", "media_item_id": "book-1", "media_type": "ebook", "media_title": "A Book"},
+            {
+                "session_id": "s3", "username": "pat", "client_ip": "198.51.100.7",
+                "media_item_id": "movie:heat-1995", "media_type": "movie", "media_title": "Heat",
+                "position_seconds": 0, "file_duration": 10200, "is_paused": false,
+                "effective_play_method": "direct", "stream_location": "local",
+            },
+        ],
+        "page": {"has_more": false},
+    })
+}
+
+fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
+    let path = uri.path();
+    // A signed path needs no key.
+    if path.starts_with("/api/v2/item-posters/") {
+        if uri
+            .query()
+            .is_some_and(|query| query.contains("sig=made-up"))
+        {
+            return ([(header::CONTENT_TYPE, "image/jpeg")], JPEG).into_response();
+        }
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let bearer = format!("Bearer {SILO_KEY}");
+    if headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        != Some(bearer.as_str())
+    {
+        return (
+            StatusCode::UNAUTHORIZED,
+            axum::Json(json!({"title": "Unauthorized", "status": 401})),
+        )
+            .into_response();
+    }
+    let profile = headers.get("x-profile-id").and_then(|v| v.to_str().ok());
+    let needs_profile =
+        path.starts_with("/api/v2/catalog/") || path.starts_with("/api/v2/recommendations/");
+    if needs_profile && profile != Some(SILO_PROFILE) {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            axum::Json(json!({"title": "X-Profile-Id is required", "status": 422})),
+        )
+            .into_response();
+    }
+    let body = match path {
+        "/api/v2/admin/system/build" => json!({
+            "display": "1.0.0-beta.3", "revision": "abc123", "dirty": false,
+            "build_number": 3, "available": true,
+        }),
+        "/api/v2/admin/sessions" => silo_sessions(),
+        "/api/v2/profiles" => json!({"items": [
+            {"id": "7", "name": "Kids", "is_primary": false},
+            {"id": SILO_PROFILE, "name": "Owner", "is_primary": true},
+        ]}),
+        "/api/v2/recommendations/recently-added" => json!({"items": [
+            silo_film(),
+            {"content_id": "series-tvdb-81189", "type": "series", "title": "The Show", "year": 2008},
+            {"content_id": "book-1", "type": "ebook", "title": "A Book"},
+        ]}),
+        "/api/v2/catalog/items/movie:heat-1995" => silo_film(),
+        "/api/v2/admin/catalog/items" => {
+            if uri
+                .query()
+                .is_some_and(|query| query.contains("content_ids=movie%3Aheat-1995"))
+            {
+                json!({"items": [{
+                    "content_id": "movie:heat-1995", "type": "movie", "title": "Heat",
+                    "poster_url": "/api/v2/item-posters/movie:heat-1995?sig=made-up&exp=1",
+                }]})
+            } else {
+                json!({"items": []})
+            }
+        }
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    axum::Json(body).into_response()
+}
+
+/// A stand-in for a Silo server: three sessions, two profiles, three items that were
+/// added, one film to look at, and its poster at a signed path. The key comes as a
+/// bearer token.
+pub async fn silo() -> StandIn {
+    StandIn::start(
+        Router::new().fallback(|headers: HeaderMap, uri: axum::http::Uri| {
+            std::future::ready(silo_api(&headers, &uri))
+        }),
+    )
+    .await
+}
+
 /// The API key of the stand-in for the requests of Seerr.
 pub const SEERR_KEY: &str = "made-up-seerr-key";
 

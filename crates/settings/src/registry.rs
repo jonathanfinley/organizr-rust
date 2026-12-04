@@ -631,6 +631,8 @@ settings! {
     homepage_order_jelly_stat: TextNumber<u32> = "homepageOrderJellyStat", 48;
     homepage_order_netronome: TextNumber<u32> = "homepageOrderNetronome", 49;
     homepage_order_geo_metrikks: TextNumber<u32> = "homepageOrderGeoMetrikks", 50;
+    homepage_ordersilonowplaying: TextNumber<u32> = "homepageOrdersilonowplaying", 51;
+    homepage_ordersilorecent: TextNumber<u32> = "homepageOrdersilorecent", 52;
     homepage_emby_live_tv_tracker_enabled: Flag = "homepageEmbyLiveTVTrackerEnabled", false;
     homepage_emby_live_tv_tracker_auth: TextNumber<u32> = "homepageEmbyLiveTVTrackerAuth", 1;
     homepage_emby_live_tv_tracker_refresh: TextNumber<u64> = "homepageEmbyLiveTVTrackerRefresh", 5;
@@ -886,6 +888,17 @@ settings! {
     homepage_geo_metrikks_instances: Flag = "homepageGeoMetrikksInstances", false;
     homepage_geo_metrikks_ingestion: Flag = "homepageGeoMetrikksIngestion", false;
     homepage_geo_metrikks_crowdsec: Flag = "homepageGeoMetrikksCrowdsec", false;
+    homepage_silo_enabled: Flag = "homepageSiloEnabled", false;
+    homepage_silo_auth: TextNumber<u32> = "homepageSiloAuth", 1;
+    silo_url: Text = "siloURL", String::new();
+    silo_token: Secret = "siloToken", String::new();
+    silo_disable_cert_check: Flag = "siloDisableCertCheck", false;
+    silo_use_custom_certificate: Flag = "siloUseCustomCertificate", false;
+    homepage_silo_streams: Flag = "homepageSiloStreams", false;
+    homepage_silo_streams_auth: TextNumber<u32> = "homepageSiloStreamsAuth", 1;
+    homepage_silo_recent: Flag = "homepageSiloRecent", false;
+    homepage_silo_recent_auth: TextNumber<u32> = "homepageSiloRecentAuth", 1;
+    homepage_silo_link: Text = "homepageSiloLink", "http://hostname:port/item/{id}".to_owned();
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1359,8 +1372,8 @@ mod tests {
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
-    /// (D-212), and those of the `GeoMetrikks` item (D-215), and the layout of the
-    /// bookmark plugin (D-226).
+    /// (D-212), and those of the `GeoMetrikks` item (D-215) and the Silo item (D-227), and
+    /// the layout of the bookmark plugin (D-226).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1397,6 +1410,19 @@ mod tests {
             ("homepageGeoMetrikksInstances", json!(false)),
             ("homepageGeoMetrikksIngestion", json!(false)),
             ("homepageGeoMetrikksCrowdsec", json!(false)),
+            ("homepageOrdersilonowplaying", json!("51")),
+            ("homepageOrdersilorecent", json!("52")),
+            ("homepageSiloEnabled", json!(false)),
+            ("homepageSiloAuth", json!("1")),
+            ("siloURL", json!("")),
+            ("siloToken", json!("")),
+            ("siloDisableCertCheck", json!(false)),
+            ("siloUseCustomCertificate", json!(false)),
+            ("homepageSiloStreams", json!(false)),
+            ("homepageSiloStreamsAuth", json!("1")),
+            ("homepageSiloRecent", json!(false)),
+            ("homepageSiloRecentAuth", json!("1")),
+            ("homepageSiloLink", json!("http://hostname:port/item/{id}")),
             ("allowedHosts", json!("")),
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),
