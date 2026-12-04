@@ -899,6 +899,9 @@ async fn config_routes_answer_like_php() {
         }
         // The API key of qBittorrent 5.2 and later (D-212).
         replay = replay.deviation_adds_in_order("D-212", all, data, "qBittorrentApiKey", json!(""));
+        // The layout of the page of the bookmark plugin (D-226).
+        replay =
+            replay.deviation_adds_in_order("D-226", all, data, "BOOKMARK-layout", json!("rows"));
         // Each custom HTML item has a switch that PHP does not have.
         for number in 1..=8 {
             replay = replay.deviation_adds_in_order(

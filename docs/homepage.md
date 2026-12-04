@@ -1346,7 +1346,7 @@ An import brings your items' HTML as it is. Check each item afterwards:
 | Options › **Refresh Seconds** | `homepageBookmarksRefresh` |
 | Homepage Order | `homepageOrderBookmarks` |
 
-**Good to know:** the item needs the bookmark plugin to be on. Without it there are no bookmarks, so the homepage leaves the item out (D-115).
+**Good to know:** the item needs the bookmark plugin to be on. Without it there are no bookmarks, so the homepage leaves the item out (D-115). The plugin's **Layout** setting shows the categories as rows or as columns, here as on the page, and each bookmark opens where its **Opens** field says (D-226). See [The bookmark plugin](bookmark-plugin.md).
 
 ### 🧥 Jackett
 

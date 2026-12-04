@@ -9,7 +9,7 @@
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::choices::{AuthType, UnsortedTabs};
+use crate::choices::{AuthType, BookmarkLayout, UnsortedTabs};
 use crate::codec::{Anything, Choice, Codec, Flag, List, Number, Secret, Text, TextNumber};
 
 /// Settings of PHP that have another key here: each key of PHP with the key that holds its
@@ -1127,6 +1127,8 @@ settings! {
     oidc_zitadel_scopes: Text = "oidcZitadelScopes", "openid,profile,email,urn:zitadel:iam:org:project:roles".to_owned();
     oidc_zitadel_group_claim: Text = "oidcZitadelGroupClaim", "urn:zitadel:iam:org:project:roles".to_owned();
     bookmark_enabled: Flag = "BOOKMARK-enabled", false;
+    // The layout of the page of the bookmark plugin and of its homepage item (D-226).
+    bookmark_layout: Choice<BookmarkLayout> = "BOOKMARK-layout", BookmarkLayout::Rows;
     chat_enabled: Flag = "CHAT-enabled", false;
     chat_auth_include: TextNumber<u32> = "CHAT-Auth-include", 1;
     chat_auth_key_include: Text = "CHAT-authKey-include", String::new();
@@ -1249,7 +1251,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Settings, SettingsError};
-    use crate::choices::{AuthType, UnsortedTabs};
+    use crate::choices::{AuthType, BookmarkLayout, UnsortedTabs};
 
     /// The default of every setting of Organizr 2.1.5000, written by the PHP application
     /// itself. `parity/php-settings/generate.php` makes the file.
@@ -1357,7 +1359,8 @@ mod tests {
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
-    /// (D-212), and those of the `GeoMetrikks` item (D-215).
+    /// (D-212), and those of the `GeoMetrikks` item (D-215), and the layout of the
+    /// bookmark plugin (D-226).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1401,6 +1404,7 @@ mod tests {
             ("homepageWeatherAndAirPlace", json!("")),
             ("homepageWeatherAndAirAqiScale", json!("us")),
             ("qBittorrentApiKey", json!("")),
+            ("BOOKMARK-layout", json!("rows")),
         ];
         for chart in 1..=7 {
             for name in [
@@ -1640,6 +1644,27 @@ mod tests {
             error.to_string(),
             "the value of `authType` is not valid: expected one of internal, external, both, found \"sometimes\""
         );
+    }
+
+    #[test]
+    fn bookmark_layout_is_rows_or_columns() {
+        let mut settings = Settings::defaults();
+        assert_eq!(settings.bookmark_layout, BookmarkLayout::Rows);
+
+        settings
+            .set("BOOKMARK-layout", &json!("columns"))
+            .expect("columns is a choice");
+        assert_eq!(settings.bookmark_layout, BookmarkLayout::Columns);
+        assert_eq!(settings.get("BOOKMARK-layout"), Some(json!("columns")));
+
+        let error = settings
+            .set("BOOKMARK-layout", &json!("grid"))
+            .expect_err("grid is not a choice");
+        assert_eq!(
+            error.to_string(),
+            "the value of `BOOKMARK-layout` is not valid: expected one of rows, columns, found \"grid\""
+        );
+        assert_eq!(settings.bookmark_layout, BookmarkLayout::Columns);
     }
 
     #[test]

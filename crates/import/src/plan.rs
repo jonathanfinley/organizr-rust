@@ -14,9 +14,9 @@ use organizr_auth::secrets::{
 };
 use organizr_db::{ImportData, ImportedUser, SealedTwoFactor, StoredSetting, UserLogin};
 use organizr_domain::{
-    Bookmark, BookmarkCategory, Category, CategoryId, CategoryNumber, ChatMessage, Group, GroupId,
-    GroupLevel, Invite, LevelRange, PasswordHash, Tab, TabId, TabKind, Timestamp, User, UserId,
-    is_hex_color,
+    Bookmark, BookmarkCategory, BookmarkTarget, Category, CategoryId, CategoryNumber, ChatMessage,
+    Group, GroupId, GroupLevel, Invite, LevelRange, PasswordHash, Tab, TabId, TabKind, Timestamp,
+    User, UserId, is_hex_color,
 };
 use organizr_settings::{RENAMED_SETTINGS, Settings, SettingsError, is_removed_setting};
 use serde_json::Value;
@@ -734,6 +734,8 @@ fn plan_bookmarks(rows: &[LegacyRow], report: &mut Report) -> Vec<Bookmark> {
             image: row.text("image").unwrap_or_default().to_owned(),
             background_color,
             text_color,
+            // PHP opens every bookmark in a new browser tab (D-226).
+            target: BookmarkTarget::NewTab,
         });
     }
     bookmarks

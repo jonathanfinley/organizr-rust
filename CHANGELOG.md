@@ -6,6 +6,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
+### Added
+
+- Each bookmark of the bookmark plugin has an **Opens** field: in a new browser tab (the default, as before), in the same browser tab, or inside Organizr, where the address shows in the main area like an iFrame tab. A new **Layout** setting in **Bookmark Settings** shows the categories of the Bookmarks page and the Bookmarks homepage item as rows (as before) or as columns side by side. The API gives each bookmark a `target` field; clients that don't send it get a new tab (D-226, PHP issue causefx/Organizr#1930). See [The bookmark plugin](docs/bookmark-plugin.md).
+
 ### Changed
 
 - Overseerr is now called **Seerr**, its new name upstream, everywhere: the homepage item, the single sign-on section, the connection test, the help and the docs. The item shows the Seerr logo, which is also offered as a tab picture. Its settings keys are renamed too (`overseerrURL` is `seerrURL`, `homepageOverseerrEnabled` is `homepageSeerrEnabled` and so on), and the server moves the stored values to the new keys when it starts, so nothing needs to be set again. An import from PHP Organizr reads the old keys. The routes are `/api/v2/homepage/seerr/…` and `POST /api/v2/test/seerr`; the old `overseerr` routes still answer, and `PUT /api/v2/config` still takes the old keys. The homepage item keeps the class `org-item-overseerr` for custom CSS (D-225, issue #16).

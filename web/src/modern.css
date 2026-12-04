@@ -1967,6 +1967,11 @@
     line-height: 22px;
   }
 
+  /* The columns of the bookmarks: the line under a heading in the color of the borders. */
+  [data-layout='modern'] .org-bookmarks-columns .org-bookmark-category h2 {
+    border-bottom-color: var(--color-base-300);
+  }
+
   /* Queues and lists: a table in a bordered frame, with a head in the surface color. */
   [data-layout='modern'] .org-item div.overflow-x-auto {
     border: 1px solid var(--color-base-300);

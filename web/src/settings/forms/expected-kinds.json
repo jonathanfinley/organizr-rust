@@ -1038,6 +1038,9 @@
     "PHPMAILER-emailTemplateCustom-include-FourSubject": "text",
     "PHPMAILER-emailTemplateCustom-include-Four": "textbox"
   },
+  "plugin-bookmark": {
+    "BOOKMARK-layout": "select"
+  },
   "plugin-speedtest": {
     "SPEEDTEST-Auth-include": "select"
   },

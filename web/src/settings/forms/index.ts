@@ -55,6 +55,7 @@ import { UTORRENT } from './homepage/utorrent';
 import { UPTIMEKUMA } from './homepage/uptimekuma';
 import { JELLYSTAT } from './homepage/jellystat';
 import { PROMPAGE } from './homepage/prompage';
+import { BOOKMARK_PLUGIN } from './plugins/bookmark';
 import { HEALTHCHECKS_PLUGIN } from './plugins/healthchecks';
 import { INVITES_PLUGIN } from './plugins/invites';
 import { PHP_MAILER_PLUGIN } from './plugins/phpMailer';
@@ -124,9 +125,10 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
 
 /** The settings forms of the plugins, by the id of the plugin. */
 export const PLUGIN_FORMS: Record<
-  'healthchecks' | 'invites' | 'php-mailer' | 'speedtest' | 'plexlibraries' | 'chat',
+  'bookmark' | 'healthchecks' | 'invites' | 'php-mailer' | 'speedtest' | 'plexlibraries' | 'chat',
   FormPage
 > = {
+  bookmark: BOOKMARK_PLUGIN,
   healthchecks: HEALTHCHECKS_PLUGIN,
   invites: INVITES_PLUGIN,
   'php-mailer': PHP_MAILER_PLUGIN,
