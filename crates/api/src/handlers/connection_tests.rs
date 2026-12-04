@@ -22,6 +22,8 @@ use organizr_integrations::indexers::Kind as Indexer;
 use organizr_integrations::jellystat::Install as JellyStat;
 use organizr_integrations::pihole;
 use organizr_integrations::probe::{self, Probe};
+use organizr_integrations::quven::Install as Quven;
+use organizr_integrations::shelfmark::Install as Shelfmark;
 use organizr_integrations::sickrage;
 use organizr_settings::Settings;
 use serde_json::Value;
@@ -798,6 +800,55 @@ async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
     }
 }
 
+/// Shelfmark: whether it shows its activity to the key. It is only read (D-227).
+async fn shelfmark(test: &Test<'_>) -> Outcome {
+    let settings = test.state.settings();
+    if settings.shelfmark_url.is_empty() {
+        return Err(Refusal::unprocessable("Shelfmark URL is not defined"));
+    }
+    let url = full_address(&settings.shelfmark_url)?;
+    let install = Shelfmark {
+        url: &url,
+        key: &settings.shelfmark_token,
+        timeout: Some(TIME_LIMIT),
+        never_check_certificate: settings.shelfmark_disable_cert_check,
+    };
+    match install.snapshot(test.http).await {
+        Ok(_) => Ok(succeeded()),
+        Err(failure) => Err(refused(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Connection test failed: {failure}"),
+        )),
+    }
+}
+
+/// Quven: whether the key reads the server. It is only read (D-228).
+async fn quven(test: &Test<'_>) -> Outcome {
+    let settings = test.state.settings();
+    if settings.quven_url.is_empty() {
+        return Err(Refusal::unprocessable("Quven URL is not defined"));
+    }
+    if settings.quven_token.is_empty() {
+        return Err(Refusal::unprocessable(
+            "Quven integration key is not defined",
+        ));
+    }
+    let url = full_address(&settings.quven_url)?;
+    let install = Quven {
+        url: &url,
+        key: &settings.quven_token,
+        timeout: Some(TIME_LIMIT),
+        never_check_certificate: settings.quven_disable_cert_check,
+    };
+    match install.server(test.http).await {
+        Ok(_) => Ok(succeeded()),
+        Err(failure) => Err(refused(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Connection test failed: {failure}"),
+        )),
+    }
+}
+
 /// Silo: the build of the server, which only an administrator may read, as the list of
 /// what plays needs (D-229).
 async fn silo_server(test: &Test<'_>, caller: &Caller) -> Outcome {
@@ -856,6 +907,8 @@ enum Service {
     EmbyLiveTv,
     JellyStat,
     GeoMetrikks,
+    Shelfmark,
+    Quven,
     Silo,
 }
 
@@ -886,6 +939,8 @@ const fn uses_custom_certificate(service: Service, settings: &Settings) -> bool 
         Service::Unifi | Service::UnifiSites => settings.unifi_use_custom_certificate,
         Service::JellyStat => settings.jelly_stat_use_custom_certificate,
         Service::GeoMetrikks => settings.geo_metrikks_use_custom_certificate,
+        Service::Shelfmark => settings.shelfmark_use_custom_certificate,
+        Service::Quven => settings.quven_use_custom_certificate,
         Service::Silo => settings.silo_use_custom_certificate,
         // Pi-hole and AdGuard Home have no such setting.
         Service::Pihole | Service::Adguard => false,
@@ -954,6 +1009,8 @@ async fn run(state: &AppState, caller: &Caller, service: Service) -> Outcome {
         Service::EmbyLiveTv => emby_live_television(&test, caller).await,
         Service::JellyStat => jelly_stat(&test, caller).await,
         Service::GeoMetrikks => geo_metrikks(&test, caller).await,
+        Service::Shelfmark => shelfmark(&test).await,
+        Service::Quven => quven(&test).await,
         Service::Silo => silo_server(&test, caller).await,
     }
 }
@@ -1110,6 +1167,16 @@ test_route!(
     /// `POST /test/geometrikks`.
     test_geometrikks,
     Service::GeoMetrikks
+);
+test_route!(
+    /// `POST /test/shelfmark`.
+    test_shelfmark,
+    Service::Shelfmark
+);
+test_route!(
+    /// `POST /test/quven`.
+    test_quven,
+    Service::Quven
 );
 
 #[cfg(test)]

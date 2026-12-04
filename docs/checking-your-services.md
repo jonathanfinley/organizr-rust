@@ -32,10 +32,10 @@ The command reads your settings: the Plex token of the owner, the id of the Plex
 
 | Group | Applications |
 |---|---|
-| Media servers | Plex, Emby, Jellyfin, Tautulli and JellyStat; Emby live TV, when its item is on |
+| Media servers | Plex, Emby, Jellyfin, Tautulli, JellyStat and Quven; Emby live TV, when its item is on |
 | Requests | Seerr and Ombi |
 | Calendars | Sonarr, Radarr, Lidarr, SickRage, CouchPotato and Trakt |
-| Download clients | SABnzbd, qBittorrent, Deluge, rTorrent, uTorrent and JDownloader |
+| Download clients | SABnzbd, qBittorrent, Deluge, rTorrent, uTorrent, JDownloader and Shelfmark |
 | Indexers | Jackett and Prowlarr |
 | Monitors | Healthchecks, Uptime Kuma, AdGuard Home, Netdata, Monitorr, Speedtest Tracker, Netronome, GeoMetrikks, OctoPrint and UniFi |
 | Other | The weather service, Open-Meteo: the weather, the air quality and the pollen, each one that's on in the item |

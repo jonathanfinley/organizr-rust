@@ -3615,6 +3615,13 @@
     background: var(--color-info);
   }
 
+  /* A label or a bar in the color of its state (`--org-state` of its `org-tone-…`): the
+     requests and the downloads of Shelfmark (D-227). */
+  .org-queue-label.org-queue-toned,
+  .org-queue-toned .org-queue-bar-fill {
+    background: var(--org-state);
+  }
+
   .org-queue-bar span {
     position: absolute;
     inset: 0;
@@ -4337,6 +4344,19 @@
   /* A stream of Plex: a small card with a thin line for how much is watched. */
   .org-stream {
     background: var(--color-base-200);
+  }
+
+  /* The icon of the kind of a stream of Quven, which shows no posters (D-228). */
+  .org-stream-kind {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    background: var(--color-neutral);
+    color: var(--color-info);
+    font-size: 24px;
   }
 
   .org-stream-progress {

@@ -82,7 +82,7 @@ const HEALTH_CHECK_SERVICES: &str = "HEALTHCHECKS-all-items";
 /// those secrets. A Co-Admin sees a secret only as `***Secure***`, so a Co-Admin who
 /// changes such an address enters each stored secret again in the same request (D-191).
 /// Otherwise the server would send the secret to an address of the Co-Admin's choosing.
-const SERVICE_SECRETS: [(&[&str], &[&str]); 36] = [
+const SERVICE_SECRETS: [(&[&str], &[&str]); 38] = [
     (&["plexURL"], &["plexToken"]),
     (&["embyURL"], &["embyToken"]),
     (&["jellyfinURL"], &["jellyfinToken"]),
@@ -118,6 +118,8 @@ const SERVICE_SECRETS: [(&[&str], &[&str]); 36] = [
     ),
     (&["jackettURL"], &["jackettToken"]),
     (&["geoMetrikksURL"], &["geoMetrikksApiKey"]),
+    (&["shelfmarkURL"], &["shelfmarkToken"]),
+    (&["quvenURL"], &["quvenToken"]),
     (&["siloURL"], &["siloToken"]),
     (&["prowlarrURL"], &["prowlarrToken"]),
     (

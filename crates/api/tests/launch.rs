@@ -554,7 +554,8 @@ async fn caller_behind_a_proxy_that_is_not_trusted_is_not_local() {
     .await;
 }
 
-/// The default settings with the API key of the seed.
+/// The settings of the install with its API key. A function of its own keeps the large
+/// `Settings` value out of the future of the test.
 fn settings_with_api_key() -> Settings {
     let mut settings = Settings::defaults();
     settings

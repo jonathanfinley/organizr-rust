@@ -40,11 +40,13 @@ import { PI_HOLE } from './homepage/pi-hole';
 import { ADGUARDHOME } from './homepage/adguardhome';
 import { PLEX } from './homepage/plex';
 import { QBITTORRENT } from './homepage/qbittorrent';
+import { QUVEN } from './homepage/quven';
 import { RADARR } from './homepage/radarr';
 import { RTORRENT } from './homepage/rtorrent';
 import { SABNZBD } from './homepage/sabnzbd';
-import { SILO } from './homepage/silo';
+import { SHELFMARK } from './homepage/shelfmark';
 import { SICKRAGE } from './homepage/sickrage';
+import { SILO } from './homepage/silo';
 import { SONARR } from './homepage/sonarr';
 import { SPEEDTEST } from './homepage/speedtest';
 import { TAUTULLI } from './homepage/tautulli';
@@ -105,9 +107,11 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
   ADGUARDHOME,
   PLEX,
   QBITTORRENT,
+  QUVEN,
   RADARR,
   RTORRENT,
   SABNZBD,
+  SHELFMARK,
   SICKRAGE,
   SILO,
   SONARR,

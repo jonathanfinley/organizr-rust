@@ -146,6 +146,7 @@ What the file must be, and what it does:
 | | [📡 Emby live TV](#-emby-live-tv) | Timers and recordings of Emby's live TV |
 | | [📊 Tautulli](#-tautulli) | Most watched, top users and players, libraries |
 | | [📈 JellyStat](#-jellystat) | Statistics of an Emby or Jellyfin server |
+| | [📺 Quven](#-quven) | Playing now on a Quven server, and the size of its libraries |
 | 📥 Downloaders | [🧺 All downloaders in one box](#-all-downloaders-in-one-box) | Several downloaders as tabs of one item |
 | | [🚚 Sonarr and Radarr queues](#-sonarr-and-radarr-queues) | What Sonarr and Radarr download now |
 | | [📰 SABnzbd](#-sabnzbd) | Usenet queue and history, with pause and resume |
@@ -156,6 +157,7 @@ What the file must be, and what it does:
 | | [🧲 rTorrent](#-rtorrent) | Torrents and their progress |
 | | [🌀 uTorrent](#-utorrent) | Torrents and their progress |
 | | [☕ JDownloader](#-jdownloader) | Packages that download and wait |
+| | [📚 Shelfmark](#-shelfmark) | Book downloads and book requests |
 | 📺 Requests | [🍿 Seerr](#-seerr) | Requests, with approve, deny and a search to request more |
 | | [🎫 Ombi](#-ombi) | Requests, with approve, deny and a search to request more |
 | | [🔍 Request a show or movie](#-request-a-show-or-movie) | The search that makes new requests |
@@ -399,15 +401,45 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 - In frame mode, JellyStat must allow other sites to frame it, and you log in to JellyStat inside the frame.
 - Scripts: `GET /api/v2/homepage/jellystat` for the statistics, `POST /api/v2/homepage/jellystat/metadata` with the item's ID as `key` for details.
 
+### 📺 Quven
+
+**Shows:** what plays now on a [Quven](https://quven.tv) media server, and the numbers of its libraries. PHP Organizr has no such item; it was asked for in PHP issue causefx/Organizr#2073.
+
+- **Now Playing:** a card for each stream with the title (an episode shows as the series, `S02E05` and the title), the viewer, the client and the device, a bar that shows how far the stream is, **Direct Play**, **Direct Stream** or **Transcode**, and the bit rate. The header shows the number of streams and their total bit rate. With nothing playing, it says "Nothing is playing".
+- **Library statistics:** tiles with the number of films, series, episodes and files, and the storage they use.
+- The header names the server and its version, with a button that opens the server in a new browser tab.
+
+**You need:** a Quven with its **Integration API**, the address of the server (Quven's port is 5181), and an integration key. In Quven, open **Settings › Integration keys** and make a key. It starts with `qvn_` and can only read.
+
+| Section › Label | Key | Notes |
+|---|---|---|
+| Enable › **Enable** / **Minimum Authentication** | `homepageQuvenEnabled` / `homepageQuvenAuth` | |
+| Connection › **URL** | `quvenURL` | Use the local address and port: `http://quven:5181`. The button in the header opens this address too |
+| Connection › **Integration Key** | `quvenToken` | The `qvn_` key. Organizr stores it sealed |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `quvenDisableCertCheck` / `quvenUseCustomCertificate` | |
+| Options › **Now Playing** | `homepageQuvenStreams` | On by default |
+| Options › **Library Statistics** | `homepageQuvenStatistics` | On by default |
+| Options › **Refresh Seconds** | `homepageQuvenRefresh` | Default 10,000 ms (10 seconds). Never less than 5 seconds |
+| Homepage Order | `homepageOrderquven` | |
+
+**Test:** **Test Connection** (`test/quven`) reads the name of the server once. If it fails, it says why. For 401 the key is wrong, missing or revoked. A Quven older than the Integration API answers 404, and the test says "This Quven server has no Integration API (update Quven)".
+
+**Good to know:**
+
+- Quven lets a key make 120 requests a minute. So the server keeps Quven's answers for a moment and shares them between all browsers: the server name for 5 minutes, the statistics for 1 minute, and the streams for as long as Quven asks (`refreshAfterSeconds`, 5 to 60 seconds). The item also never reloads faster than Quven asks. If Quven still answers 429, choose a longer **Refresh Seconds**.
+- The viewer and the device show only when the key may see them. The playback method and the bit rate need Quven 1.5.19 or later.
+- The item shows no posters, only an icon for a film or an episode: Quven's API doesn't say how its poster addresses must be loaded.
+- Organizr sends Quven only `GET` requests, and sends your browser only the fields above: no ids and no poster addresses.
+
 ## 📥 Downloaders
 
 Every downloader form has the same shape: **Enable** (Enable, Minimum Authentication), **Connection** (URL, the login or key, **Disable Certificate Check**, **Use Custom Certificate**, **Test Connection**) and **Options** (what to hide, **Refresh Seconds**, **Add to Combined Downloader**).
 
-Each downloader looks as in PHP Organizr: a header with its picture, and at the right the **Queue** and **History** tabs (SABnzbd and NZBGet) or a **Refresh** button that loads the queue at once. Below it, each download is a row with a bar that shows how much is done. A phone shows only the name and the bar (and, for SABnzbd, the pause button). A list of downloads is at most 300 pixels high and scrolls.
+Each downloader looks as in PHP Organizr: a header with its picture, and at the right the **Queue** and **History** tabs (SABnzbd and NZBGet; Shelfmark has **Downloads** and **Requests**) or a **Refresh** button that loads the queue at once. Below it, each download is a row with a bar that shows how much is done. A phone shows only the name and the bar (and, for SABnzbd, the pause button). A list of downloads is at most 300 pixels high and scrolls.
 
 ### 🧺 All downloaders in one box
 
-Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. Inside it, SABnzbd and NZBGet keep their **Queue** and **History** tabs. The tabs follow the order of the downloaders on **Homepage Order**.
+Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. Inside it, SABnzbd and NZBGet keep their **Queue** and **History** tabs, and Shelfmark keeps its **Downloads** and **Requests** tabs. The tabs follow the order of the downloaders on **Homepage Order**.
 
 | Downloader | Key of its **Add to Combined Downloader** |
 |---|---|
@@ -419,6 +451,7 @@ Switch **Add to Combined Downloader** on in several downloaders, and they share 
 | rTorrent | `rTorrentCombine` |
 | uTorrent | `uTorrentCombine` |
 | JDownloader | `jdownloaderCombine` |
+| Shelfmark | `homepageShelfmarkCombine` |
 | Sonarr queue | `homepageSonarrQueueCombine` |
 | Radarr queue | `homepageRadarrQueueCombine` |
 
@@ -636,6 +669,36 @@ Organizr talks to rTorrent with XML-RPC. It adds `/RPC2` to the address, unless 
 **Test:** **Test Connection** (`test/jdownloader`).
 
 **Good to know:** Organizr sends the user name and password when either has a value.
+
+### 📚 Shelfmark
+
+**Shows:** the book downloads of [Shelfmark](https://github.com/calibrain/shelfmark), the newest first, and its book requests, on two tabs. PHP Organizr has no such item; it was asked for in PHP issue causefx/Organizr#2088.
+
+- **Downloads:** the title, the status, the size, the source as a label, and a bar that shows how much is done. The bar is red for an error and green for a finished download. With nothing to show, the tab says "Nothing in queue".
+- **Requests:** the title, the author, the status as a label (red when rejected, yellow while pending, green otherwise) and, when **Show Type** is on, whether it is an e-book or an audiobook. With no requests, the tab says "No requests".
+- **The number** on the item (and on its tab in the combined downloader) counts the downloads that are not finished or canceled, failed ones too. When there are none, it counts the pending requests.
+
+**You need:** the address and Shelfmark's admin key, the value of `SHELFMARK_API_KEY` in Shelfmark's settings or environment. The read-only key can't be used: it reads only Shelfmark's statistics. When Shelfmark runs with `AUTH_METHOD=none`, leave the key empty.
+
+> ⚠️ **The admin key gives full control of Shelfmark**, like the root password of a server. Organizr keeps it sealed on the server and never sends it to a browser. It uses the key only for one read request, `GET /api/activity/snapshot`; it never changes anything in Shelfmark. Give the key only to an Organizr you trust.
+
+| Section › Label | Key | Notes |
+|---|---|---|
+| Enable › **Enable** / **Minimum Authentication** | `homepageShelfmarkEnabled` / `homepageShelfmarkAuth` | |
+| Connection › **URL** | `shelfmarkURL` | Use the local address and port, or a local DNS name: `http://shelfmark:8084` |
+| Connection › **API Key** | `shelfmarkToken` | The admin key. Organizr stores it sealed |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `shelfmarkDisableCertCheck` / `shelfmarkUseCustomCertificate` | |
+| Options › **Refresh Seconds** | `homepageShelfmarkRefresh` | Default 10,000 ms (10 seconds) |
+| Options › **Show Type** | `homepageShelfmarkShowType` | On by default |
+| Options › **Add to Combined Downloader** | `homepageShelfmarkCombine` | |
+| Homepage Order | `homepageOrdershelfmark` | |
+
+**Test:** **Test Connection** (`test/shelfmark`) reads the activity once. If it fails, it says why: Shelfmark can't be reached, or it answered with an HTTP status. For 401 the key is wrong or missing, or it is the read-only key. For 403 Shelfmark has no admin user yet.
+
+**Good to know:**
+
+- The server sends your browser only the fields above. User names, notes and file paths stay on the server, and an address in a status message shows as `[link]`.
+- If Shelfmark is down, the item shows the reason, for example "Could not reach Shelfmark" or "Shelfmark answered HTTP 401", and the other items keep working.
 
 ## 📺 Requests
 

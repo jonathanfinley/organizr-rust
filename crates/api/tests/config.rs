@@ -675,7 +675,8 @@ async fn change_is_used_at_once_and_is_still_there_after_a_restart() {
             launch.data()["settings"]["misc"]["unsortedTabs"],
             json!("bottom")
         );
-        // What another start of the server reads from the database.
+        // What another start of the server reads from the database. The large `Settings`
+        // value is not kept, so the future of the test stays small.
         let title = {
             let (stored, problems) = stored_settings(database, &seed::secrets())
                 .await
@@ -870,6 +871,88 @@ async fn geometrikks_key_is_sealed_and_needs_entering_again_with_a_new_address()
             .await
             .expect("the settings can be read");
         assert_eq!(settings.geo_metrikks_api_key, "the-geometrikks-key");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn shelfmark_key_is_sealed_and_needs_entering_again_with_a_new_address() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let app = installed_app(database);
+        let co_admin = seed::logged_in(database, &app, "cora", 1).await;
+        change(
+            &app,
+            json!({
+                "shelfmarkURL": "http://shelfmark.lan:8084",
+                "shelfmarkToken": "the-shelfmark-admin-key",
+            }),
+        )
+        .await;
+
+        // The admin key of Shelfmark is stored sealed and shown masked (D-227).
+        let stored = rows(database).await;
+        let sealed: String =
+            serde_json::from_str(&stored["shelfmarkToken"]).expect("the stored value is JSON text");
+        assert!(sealed.starts_with(PREFIX), "{sealed}");
+        assert!(!stored["shelfmarkToken"].contains("the-shelfmark-admin-key"));
+        assert_eq!(setting(&app, "shelfmarkToken").await, json!(SECURE));
+
+        // A Co-Admin who changes the address enters the key again (D-191).
+        let answer = call(
+            &app,
+            As::User(&co_admin),
+            "PUT",
+            "/config",
+            Some(json!({"shelfmarkURL": "http://elsewhere.example"})),
+        )
+        .await;
+        assert_refused(
+            &answer,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Config item: shelfmarkToken must be entered again when shelfmarkURL changes",
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn quven_key_is_sealed_and_needs_entering_again_with_a_new_address() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let app = installed_app(database);
+        let co_admin = seed::logged_in(database, &app, "cora", 1).await;
+        change(
+            &app,
+            json!({
+                "quvenURL": "http://quven.lan:5181",
+                "quvenToken": "qvn_the-quven-integration-key",
+            }),
+        )
+        .await;
+
+        // The integration key of Quven is stored sealed and shown masked (D-228).
+        let stored = rows(database).await;
+        let sealed: String =
+            serde_json::from_str(&stored["quvenToken"]).expect("the stored value is JSON text");
+        assert!(sealed.starts_with(PREFIX), "{sealed}");
+        assert!(!stored["quvenToken"].contains("qvn_the-quven-integration-key"));
+        assert_eq!(setting(&app, "quvenToken").await, json!(SECURE));
+
+        // A Co-Admin who changes the address enters the key again (D-191).
+        let answer = call(
+            &app,
+            As::User(&co_admin),
+            "PUT",
+            "/config",
+            Some(json!({"quvenURL": "http://elsewhere.example"})),
+        )
+        .await;
+        assert_refused(
+            &answer,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Config item: quvenToken must be entered again when quvenURL changes",
+        );
     })
     .await;
 }

@@ -32,8 +32,10 @@
   import PromPage from './PromPage.svelte';
   import Nzbget from './Nzbget.svelte';
   import Qbittorrent from './Qbittorrent.svelte';
+  import Quven from './Quven.svelte';
   import Rtorrent from './Rtorrent.svelte';
   import Sabnzbd from './Sabnzbd.svelte';
+  import Shelfmark from './Shelfmark.svelte';
   import SpeedtestTracker from './SpeedtestTracker.svelte';
   import Tautulli from './Tautulli.svelte';
   import Transmission from './Transmission.svelte';
@@ -61,6 +63,7 @@
     'rtorrent',
     'utorrent',
     'jdownloader',
+    'shelfmark',
     'pihole',
     'weather',
     'tautulli',
@@ -89,6 +92,7 @@
     'donate',
     'embylivetv',
     'jellystat',
+    'quven',
     'bookmarks',
   ]);
 
@@ -178,6 +182,8 @@
           <Utorrent />
         {:else if item.kind === 'jdownloader'}
           <Jdownloader />
+        {:else if item.kind === 'shelfmark'}
+          <Shelfmark />
         {:else if item.kind === 'pihole'}
           <Pihole />
         {:else if item.kind === 'plexstreams'}
@@ -232,6 +238,8 @@
           <EmbyLiveTv options={liveTvOptions(item.options)} />
         {:else if item.kind === 'jellystat'}
           <JellyStat options={jellyStatOptions(item.options)} />
+        {:else if item.kind === 'quven'}
+          <Quven />
         {:else if item.kind === 'weather'}
           <Weather title={typeof item.options?.title === 'string' ? item.options.title : ''} />
         {/if}

@@ -1092,5 +1092,27 @@
     "homepageGeoMetrikksRefresh": "select",
     "homepageGeoMetrikksHeader": "text",
     "homepageGeoMetrikksHeaderToggle": "switch"
+  },
+  "homepage-shelfmark": {
+    "homepageShelfmarkEnabled": "switch",
+    "homepageShelfmarkAuth": "select",
+    "shelfmarkURL": "text",
+    "shelfmarkToken": "secret",
+    "shelfmarkDisableCertCheck": "switch",
+    "shelfmarkUseCustomCertificate": "switch",
+    "homepageShelfmarkRefresh": "select",
+    "homepageShelfmarkShowType": "switch",
+    "homepageShelfmarkCombine": "switch"
+  },
+  "homepage-quven": {
+    "homepageQuvenEnabled": "switch",
+    "homepageQuvenAuth": "select",
+    "quvenURL": "text",
+    "quvenToken": "secret",
+    "quvenDisableCertCheck": "switch",
+    "quvenUseCustomCertificate": "switch",
+    "homepageQuvenStreams": "switch",
+    "homepageQuvenStatistics": "switch",
+    "homepageQuvenRefresh": "select"
   }
 }
