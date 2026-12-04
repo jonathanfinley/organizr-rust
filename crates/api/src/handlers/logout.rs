@@ -82,7 +82,7 @@ pub async fn logout(
     dropped.extend(sent().filter(|name| name.contains("user-")));
     dropped.push("jellyfin_credentials");
     // The single sign-on cookie of Silo, when the browser still has it: the script on the
-    // pages of Silo deletes it once it copied the login (D-229).
+    // pages of Silo deletes it once it copied the login (D-231).
     if cookies::cookie_value(&headers, SILO_COOKIE).is_some() {
         dropped.push(SILO_COOKIE);
     }

@@ -45,7 +45,7 @@ describe('the lines of a stream', () => {
     });
   });
 
-  it('say Remux for a Silo stream in another container (D-227)', () => {
+  it('say Remux for a Silo stream in another container (D-229)', () => {
     expect(streamLines(item('Direct Playing', 'Remux'))).toEqual({
       stream: 'Remux',
       video: 'Remux',
@@ -63,7 +63,7 @@ describe('the lines of a stream', () => {
 });
 
 describe('the summary of the streams', () => {
-  it('splits the bandwidth of Silo into WAN and LAN, as for Plex (D-227)', () => {
+  it('splits the bandwidth of Silo into WAN and LAN, as for Plex (D-229)', () => {
     const items = [
       item('Direct Playing', 'Remux', 4000, 'lan'),
       item('Transcoding', 'Transcode', 2000),

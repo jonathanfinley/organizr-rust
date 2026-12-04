@@ -139,7 +139,7 @@ The script contains no `$` on purpose: nginx reads `$` in `sub_filter` as the st
 
 ## 🌾 Silo
 
-[Silo](https://siloserver.org) isn't part of PHP Organizr (D-229 in [the deviations](deviations.md)). Like Jellyfin, Silo's web app keeps its login in the browser's storage, not in a cookie. At a login with a password, Organizr asks Silo for a session with the user name and password (`POST /api/v2/auth/login`, device **Organizr SSO**). It hands Silo's **refresh token** to the browser in the cookie `silo_refresh_token`. A small script on Silo's pages copies it into Silo's storage, where Silo's web app starts from it.
+[Silo](https://siloserver.org) isn't part of PHP Organizr (D-231 in [the deviations](deviations.md)). Like Jellyfin, Silo's web app keeps its login in the browser's storage, not in a cookie. At a login with a password, Organizr asks Silo for a session with the user name and password (`POST /api/v2/auth/login`, device **Organizr SSO**). It hands Silo's **refresh token** to the browser in the cookie `silo_refresh_token`. A small script on Silo's pages copies it into Silo's storage, where Silo's web app starts from it.
 
 | Setting | What it does |
 |---|---|

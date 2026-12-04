@@ -1,6 +1,6 @@
 //! The back ends of the `authBackend` setting that check a password with a server of
 //! the Admin: `ldap`, `ftp`, `emby_local`, `emby_connect`, `emby_all`, `jellyfin` and
-//! `silo` (D-228).
+//! `silo` (D-230).
 //! Plex is in [`super::external_login`].
 //!
 //! Also the two LDAP tests of the settings page: `POST /test/ldap` and
@@ -46,7 +46,7 @@ pub const EMBY_CONNECT: &str = "emby_connect";
 pub const EMBY_ALL: &str = "emby_all";
 /// The back end that checks with the Jellyfin server of the settings.
 pub const JELLYFIN: &str = "jellyfin";
-/// The back end that checks with the Silo server of the settings (D-228).
+/// The back end that checks with the Silo server of the settings (D-230).
 pub const SILO: &str = "silo";
 
 /// How long an LDAP server has for the connection and for each step, as in PHP.
@@ -178,7 +178,7 @@ pub async fn check(
             )
             .then(|| plain(String::new()))
         }
-        // Silo may allow anyone to sign up, with any free name (D-228). Like an Emby
+        // Silo may allow anyone to sign up, with any free name (D-230). Like an Emby
         // Connect login (D-127), only an administrator of Silo opens an Admin or Co-Admin
         // account.
         SILO => by_silo(state, settings, &typed, password)
@@ -210,10 +210,10 @@ fn answer(service: &str, result: Result<bool, EmbyError>) -> bool {
     })
 }
 
-/// Checks with the Silo server of the settings (D-228): the e-mail address of the
+/// Checks with the Silo server of the settings (D-230): the e-mail address of the
 /// account, possibly empty, and whether it is an administrator of Silo, when Silo took
 /// the login with the user name of the account. Silo just took the password, so a
-/// refusal of its single sign-on for this name no longer holds (D-229).
+/// refusal of its single sign-on for this name no longer holds (D-231).
 async fn by_silo(
     state: &AppState,
     settings: &Settings,

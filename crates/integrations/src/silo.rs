@@ -2,7 +2,7 @@
 //!
 //! Silo (<https://siloserver.org>) is a media server with an API of its own under
 //! `/api/v2`. It also answers the requests of Jellyfin clients, but this module uses
-//! only its own API (D-227). [`session_item`] and [`catalog_item`] turn its answers into
+//! only its own API (D-229). [`session_item`] and [`catalog_item`] turn its answers into
 //! the form that the homepage reads for Plex, Emby and Jellyfin, so the same cards show
 //! all four servers.
 //!
@@ -13,8 +13,8 @@
 //! without its PIN.
 //!
 //! [`sign_in`] and [`sign_out`] open and close a login session with a name and a
-//! password, for the login back end `silo` (D-228) and its single sign-on (D-229).
-//! [`Server::users`] lists the accounts, for the user import (D-230).
+//! password, for the login back end `silo` (D-230) and its single sign-on (D-231).
+//! [`Server::users`] lists the accounts, for the user import (D-232).
 
 use std::time::Duration;
 

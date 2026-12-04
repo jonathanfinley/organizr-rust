@@ -4,7 +4,7 @@
 //! Each new account gets a random password that nobody is told, so its user logs in
 //! through the media server. Jellyfin and Emby name no e-mail address, so an account
 //! from there gets a made-up one that ends in `@placeholder.eml`, as in PHP. Silo names
-//! one for most accounts, which the account gets (D-230).
+//! one for most accounts, which the account gets (D-232).
 
 use std::time::SystemTime;
 
@@ -104,7 +104,7 @@ async fn media_server_users(state: &AppState, kind: Kind) -> Vec<Found> {
 }
 
 /// The enabled accounts of the Silo server of the settings, with their e-mail address,
-/// or a made-up one when Silo has none (D-230), and whether the list is whole. The list
+/// or a made-up one when Silo has none (D-232), and whether the list is whole. The list
 /// needs the key of an administrator, as the homepage item does. Unlike the other
 /// servers, a list that can't be read is an error, not an import of nobody.
 async fn silo_users(state: &AppState) -> Result<(Vec<Found>, bool), Refusal> {

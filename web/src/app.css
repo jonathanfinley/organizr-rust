@@ -3410,7 +3410,7 @@
     cursor: pointer;
   }
 
-  /* A logo in place of a glyph, as large as a glyph (D-227). */
+  /* A logo in place of a glyph, as large as a glyph (D-229). */
   .org-stream-buttons img {
     width: 1em;
     height: 1em;

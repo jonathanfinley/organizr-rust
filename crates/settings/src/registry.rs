@@ -631,8 +631,8 @@ settings! {
     homepage_order_jelly_stat: TextNumber<u32> = "homepageOrderJellyStat", 48;
     homepage_order_netronome: TextNumber<u32> = "homepageOrderNetronome", 49;
     homepage_order_geo_metrikks: TextNumber<u32> = "homepageOrderGeoMetrikks", 50;
-    homepage_ordersilonowplaying: TextNumber<u32> = "homepageOrdersilonowplaying", 51;
-    homepage_ordersilorecent: TextNumber<u32> = "homepageOrdersilorecent", 52;
+    homepage_ordersilonowplaying: TextNumber<u32> = "homepageOrdersilonowplaying", 53;
+    homepage_ordersilorecent: TextNumber<u32> = "homepageOrdersilorecent", 54;
     homepage_emby_live_tv_tracker_enabled: Flag = "homepageEmbyLiveTVTrackerEnabled", false;
     homepage_emby_live_tv_tracker_auth: TextNumber<u32> = "homepageEmbyLiveTVTrackerAuth", 1;
     homepage_emby_live_tv_tracker_refresh: TextNumber<u64> = "homepageEmbyLiveTVTrackerRefresh", 5;
@@ -1373,7 +1373,7 @@ mod tests {
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
-    /// (D-212), and those of the `GeoMetrikks` item (D-215) and the Silo item (D-227), and
+    /// (D-212), and those of the `GeoMetrikks` item (D-215) and the Silo item (D-229), and
     /// the layout of the bookmark plugin (D-226).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
@@ -1411,8 +1411,8 @@ mod tests {
             ("homepageGeoMetrikksInstances", json!(false)),
             ("homepageGeoMetrikksIngestion", json!(false)),
             ("homepageGeoMetrikksCrowdsec", json!(false)),
-            ("homepageOrdersilonowplaying", json!("51")),
-            ("homepageOrdersilorecent", json!("52")),
+            ("homepageOrdersilonowplaying", json!("53")),
+            ("homepageOrdersilorecent", json!("54")),
             ("homepageSiloEnabled", json!(false)),
             ("homepageSiloAuth", json!("1")),
             ("siloURL", json!("")),

@@ -229,7 +229,7 @@ fn is_mail_delivery(key: &str) -> bool {
 /// the Emby or Jellyfin server that may vouch for an Admin, and the local network that
 /// needs no second factor (D-132), and the address that single sign-on sends the password
 /// of a login to (D-135), and the Silo server that checks or receives that password
-/// (D-228, D-229). A login through Emby Connect opens no Admin account (D-127), so it does
+/// (D-230, D-231). A login through Emby Connect opens no Admin account (D-127), so it does
 /// not count.
 fn is_trusted_by_a_login(key: &str, settings: &Settings) -> bool {
     let backend = settings.auth_backend.as_str();

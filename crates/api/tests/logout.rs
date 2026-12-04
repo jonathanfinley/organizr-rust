@@ -174,7 +174,7 @@ async fn logout_drops_the_single_sign_on_cookie_of_silo_only_when_it_was_sent() 
                 .any(|cookie| cookie.starts_with("silo_refresh_token=;"))
         };
 
-        // The script on the pages of Silo has not copied the login yet (D-229).
+        // The script on the pages of Silo has not copied the login yet (D-231).
         let session = log_in(&app).await;
         let sent = format!("{session}; silo_refresh_token=silo-refresh-robin");
         assert!(dropped(&log_out(&app, &sent, &[]).await));

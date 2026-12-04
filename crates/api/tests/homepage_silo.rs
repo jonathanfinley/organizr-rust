@@ -1,4 +1,4 @@
-//! Silo on the homepage, against a stand-in for the server (D-227).
+//! Silo on the homepage, against a stand-in for the server (D-229).
 
 #![allow(
     clippy::expect_used,

@@ -1,5 +1,5 @@
 // The homepage item Silo: its card and the page of its settings. Silo is no server of
-// PHP Organizr; this item uses Silo's own API (D-227).
+// PHP Organizr; this item uses Silo's own API (D-229).
 
 import type { HomepageItemForm } from '../../model';
 

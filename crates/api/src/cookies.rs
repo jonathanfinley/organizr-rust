@@ -112,7 +112,7 @@ impl CookieScope {
     }
 
     /// The `Set-Cookie` value of a cookie for an application on another host of the
-    /// cookie domain, such as Silo on `silo.example.com` (D-229): only the cookie for the
+    /// cookie domain, such as Silo on `silo.example.com` (D-231): only the cookie for the
     /// wide domain, which a script on that host can read and delete. Nothing when the host
     /// has no wide domain, because no other host would get the cookie.
     pub fn set_for_sibling_host(

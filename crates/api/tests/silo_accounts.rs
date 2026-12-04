@@ -1,5 +1,5 @@
-//! The accounts of Silo: the login back end `silo` (D-228), single sign-on to the web
-//! client of Silo (D-229) and the user import (D-230), against a stand-in for Silo.
+//! The accounts of Silo: the login back end `silo` (D-230), single sign-on to the web
+//! client of Silo (D-231) and the user import (D-232), against a stand-in for Silo.
 
 #![allow(
     clippy::expect_used,

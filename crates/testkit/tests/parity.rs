@@ -215,17 +215,17 @@ fn geometrikks_differences(replay: Replay, case: &str, sorted_later: bool) -> Re
     )
 }
 
-/// The Silo items of this application in a launch (D-227): their places after the places
+/// The Silo items of this application in a launch (D-229): their places after the places
 /// of PHP. They share the times between two loads of the other media servers.
 fn silo_differences(replay: Replay, case: &str) -> Replay {
     let order = "/response/data/settings/homepage/order";
     [
-        ("homepageOrdersilonowplaying", json!("51")),
-        ("homepageOrdersilorecent", json!("52")),
+        ("homepageOrdersilonowplaying", json!("53")),
+        ("homepageOrdersilorecent", json!("54")),
     ]
     .into_iter()
     .fold(replay, |replay, (key, value)| {
-        replay.deviation_adds("D-227", case, order, key, value)
+        replay.deviation_adds("D-229", case, order, key, value)
     })
 }
 
@@ -761,17 +761,17 @@ const PHP_ONLY_CONFIG: [&str; 8] = [
 ];
 
 /// The settings of the homepage items of this application that PHP has not: `GeoMetrikks`
-/// (D-215) and Silo (D-227).
+/// (D-215) and Silo (D-229).
 fn own_item_settings(replay: Replay, case: &str, data: &str) -> Replay {
     silo_settings(geometrikks_settings(replay, case, data), case, data)
 }
 
-/// The settings of the Silo item (D-227) and of single sign-on to Silo (D-229), which this
+/// The settings of the Silo item (D-229) and of single sign-on to Silo (D-231), which this
 /// application has and PHP does not.
 fn silo_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
     for (key, value) in [
-        ("homepageOrdersilonowplaying", json!("51")),
-        ("homepageOrdersilorecent", json!("52")),
+        ("homepageOrdersilonowplaying", json!("53")),
+        ("homepageOrdersilorecent", json!("54")),
         ("homepageSiloAuth", json!("1")),
         ("homepageSiloEnabled", json!(false)),
         ("homepageSiloLink", json!("http://hostname:port/item/{id}")),
@@ -784,10 +784,10 @@ fn silo_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
         ("siloURL", json!("")),
         ("siloUseCustomCertificate", json!(false)),
     ] {
-        replay = replay.deviation_adds_in_order("D-227", case, data, key, value);
+        replay = replay.deviation_adds_in_order("D-229", case, data, key, value);
     }
-    // The switch of single sign-on to Silo (D-229).
-    replay.deviation_adds_in_order("D-229", case, data, "ssoSilo", json!(false))
+    // The switch of single sign-on to Silo (D-231).
+    replay.deviation_adds_in_order("D-231", case, data, "ssoSilo", json!(false))
 }
 
 /// The settings of the `GeoMetrikks` item, which this application has and PHP does not
@@ -933,7 +933,7 @@ async fn config_routes_answer_like_php() {
         ] {
             replay = replay.deviation_adds_in_order("D-128", all, data, key, value);
         }
-        // The settings of the `GeoMetrikks` and Silo items (D-215, D-227) and of Netdata.
+        // The settings of the `GeoMetrikks` and Silo items (D-215, D-229) and of Netdata.
         replay = netdata_settings(own_item_settings(replay, all, data), all, data);
         // The place name and the AQI scale of the weather item on Open-Meteo (D-202).
         for (key, value) in [

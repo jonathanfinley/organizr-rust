@@ -1,4 +1,4 @@
-//! The users for whom Silo refused the login of single sign-on (D-229).
+//! The users for whom Silo refused the login of single sign-on (D-231).
 //!
 //! Each login of single sign-on spends one of the ten sign-in attempts that Silo allows
 //! a name, so a user whose Silo password is not the Organizr password would spend one

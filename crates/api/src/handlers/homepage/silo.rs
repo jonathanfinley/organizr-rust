@@ -1,5 +1,5 @@
 //! Silo on the homepage: what plays now, what was added, the details of an item, and the
-//! pictures of the server (D-227).
+//! pictures of the server (D-229).
 //!
 //! Silo is no server of the PHP application. Its items have the form of the items of
 //! Plex, Emby and Jellyfin, so the interface shows them with the same cards.

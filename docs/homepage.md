@@ -281,7 +281,7 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 
 ### 🌾 Silo
 
-**Shows:** two items: what's playing now on a [Silo](https://siloserver.org) server, and what was added last. They look like the Emby and Jellyfin items. Silo isn't in PHP Organizr (D-227 in [the deviations](deviations.md)).
+**Shows:** two items: what's playing now on a [Silo](https://siloserver.org) server, and what was added last. They look like the Emby and Jellyfin items. Silo isn't in PHP Organizr (D-229 in [the deviations](deviations.md)).
 
 **You need:** the server's address (for example `http://192.168.1.10:8090`) and an API key of an **administrator** account. In Silo, open **Settings › API Keys** and create one; it starts with `sa_`. Silo shows only administrators what's playing, so a key of another account fails the test. Organizr uses Silo's own API, not its Jellyfin-compatible one, and keeps no Silo user name or password.
 

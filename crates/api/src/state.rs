@@ -48,7 +48,7 @@ pub struct AppState {
     login_limiter: Arc<LoginLimiter>,
     /// The OpenID Connect logins that came back, so that each comes back once.
     used_logins: Arc<UsedLogins>,
-    /// The users whose single sign-on to Silo was refused (D-229).
+    /// The users whose single sign-on to Silo was refused (D-231).
     silo_refusals: Arc<crate::silo_refusals::SiloRefusals>,
     setup_code: Option<Arc<SetupCode>>,
     /// The restart that the set-up wizard asks for, and its import under way (D-211).
@@ -501,7 +501,7 @@ impl AppState {
         &self.used_logins
     }
 
-    /// The users whose single sign-on to Silo was refused (D-229).
+    /// The users whose single sign-on to Silo was refused (D-231).
     pub fn silo_refusals(&self) -> &crate::silo_refusals::SiloRefusals {
         &self.silo_refusals
     }

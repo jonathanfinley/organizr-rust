@@ -799,7 +799,7 @@ async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
 }
 
 /// Silo: the build of the server, which only an administrator may read, as the list of
-/// what plays needs (D-227).
+/// what plays needs (D-229).
 async fn silo_server(test: &Test<'_>, caller: &Caller) -> Outcome {
     let settings = test.state.settings();
     silo::permissions(silo::Part::Metadata).check(&settings, caller)?;

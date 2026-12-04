@@ -148,7 +148,7 @@ These are the same settings as for [the homepage](homepage.md). Use the local ad
 
 ## 🌾 Silo
 
-[Silo](https://siloserver.org) isn't part of PHP Organizr (D-228 in [the deviations](deviations.md)).
+[Silo](https://siloserver.org) isn't part of PHP Organizr (D-230 in [the deviations](deviations.md)).
 
 | Setting | Key |
 |---|---|

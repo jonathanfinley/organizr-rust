@@ -124,7 +124,7 @@ export const ORDER_TILES: Record<string, OrderTile> = {
     image: 'plugins/images/tabs/jellyfin.png',
     enabledBy: ['homepageJellyfinEnabled'],
   },
-  // Items of this application only (D-227).
+  // Items of this application only (D-229).
   homepageOrdersilonowplaying: {
     color: 'bg-inverse',
     image: 'plugins/images/tabs/silo.png',

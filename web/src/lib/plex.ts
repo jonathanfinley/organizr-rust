@@ -1,7 +1,7 @@
 // The items of Plex, Emby, Jellyfin and Silo on the homepage. The server builds the
 // items of the four media servers in one form.
 
-/** A media server that the homepage shows. Silo is no server of PHP Organizr (D-227). */
+/** A media server that the homepage shows. Silo is no server of PHP Organizr (D-229). */
 export type MediaService = 'plex' | 'emby' | 'jellyfin' | 'silo';
 
 /** The names of the media servers, as titles show them. */
@@ -15,7 +15,7 @@ export const SERVICE_NAMES: Record<MediaService, string> = {
 /**
  * The icon of the link that opens an item in the server: a glyph of the icon font of
  * Organizr 2.1.5000, or a logo for a server that the font has no glyph of. Jellyfin
- * keeps the fish of PHP Organizr; Silo shows its own logo (D-227).
+ * keeps the fish of PHP Organizr; Silo shows its own logo (D-229).
  */
 export const SERVICE_ICONS: Record<MediaService, { glyph: string } | { image: string }> = {
   plex: { glyph: 'plex' },
@@ -188,7 +188,7 @@ export function streamsSummary(items: PlexItem[], service: MediaService): string
     transcode > 0 ? `${transcode} Transcode(s)` : '',
   ].filter((part) => part !== '');
   const parts = [`Streams: ${counts.join(' & ')}`];
-  // Silo, like Plex, says whether a stream is local (D-227).
+  // Silo, like Plex, says whether a stream is local (D-229).
   if (service === 'plex' || service === 'silo') {
     parts.push(`Bandwidth: ${mbps(bandwidth.wan + bandwidth.lan)}`);
     if (bandwidth.wan !== 0) {
@@ -212,7 +212,7 @@ export function streamLines(item: PlexItem): {
   const stream = item.userStream ?? {};
   const hasVideo = stream.videoResolution !== undefined && stream.videoResolution !== '';
   if (item.sessionType === 'Direct Playing') {
-    // Silo names a remux, which encodes nothing again (D-227).
+    // Silo names a remux, which encodes nothing again (D-229).
     const how = stream.videoDecision === 'Remux' ? 'Remux' : 'Direct Play';
     return { stream: how, video: hasVideo ? how : null, audio: how };
   }

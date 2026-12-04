@@ -24,10 +24,10 @@ const HAND_OFF_TIME: Duration = Duration::from_mins(1);
 
 /// The longest that the cookie of single sign-on to Silo lasts: the time that Silo keeps
 /// a refresh token by default (`auth.refresh_token_expiry`), so the cookie never holds
-/// a token that died (D-229).
+/// a token that died (D-231).
 const SILO_COOKIE_TIME: Duration = Duration::from_hours(30 * 24);
 
-/// The cookie that hands the refresh token of Silo to the browser (D-229).
+/// The cookie that hands the refresh token of Silo to the browser (D-231).
 pub const SILO_COOKIE: &str = "silo_refresh_token";
 
 /// Whether the Plex account is the one of the `plexAdmin` setting: the owner of the
@@ -333,7 +333,7 @@ pub async fn hand_off(
         add("jellyfin_credentials", &session.credentials, false, "/");
     }
     // The web client of Silo starts from a refresh token in the storage of its own site,
-    // where a script of the reverse proxy copies this cookie once (D-229).
+    // where a script of the reverse proxy copies this cookie once (D-231).
     if let Some(refresh_token) = silo {
         let until = login.expires.min(SystemTime::now() + SILO_COOKIE_TIME);
         // Only the cookie of the wide domain, which the script on Silo's host deletes. A
@@ -351,7 +351,7 @@ pub async fn hand_off(
     cookies
 }
 
-/// Asks Silo for a login session of the user, when its single sign-on is on (D-229):
+/// Asks Silo for a login session of the user, when its single sign-on is on (D-231):
 /// the refresh token, which the web client of Silo starts from. Silo takes the name and
 /// the password; a login with a Plex token or OpenID Connect has none.
 ///
