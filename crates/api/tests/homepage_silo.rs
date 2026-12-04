@@ -269,22 +269,26 @@ async fn pictures_come_through_a_fresh_signed_path_and_stay_in_the_cache() {
         assert_eq!(again.status, StatusCode::OK);
         assert_eq!(server.seen().len(), 4);
 
-        // The administrator's catalog has a poster for this film. The primary profile
-        // does not list it, so the poster is not served and not fetched.
-        let hidden = "/homepage/image?source=silo&type=Primary&img=movie%3Asecret&height=600&width=400&key=movie%3Asecret-list";
-        let secret = call(&app, As::Admin, "GET", hidden, None).await;
-        assert_eq!(secret.status, StatusCode::NOT_FOUND, "{}", secret.body);
-        let asked: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
-        assert!(
-            asked.iter()
-                .any(|path| path.contains("/api/v2/catalog/items/movie:secret")),
-            "{asked:?}"
-        );
-        assert!(
-            asked.iter().all(|path| !path.contains("item-posters/movie:secret")
-                && !path.contains("content_ids=movie%3Asecret")),
-            "{asked:?}"
-        );
+        // The administrator's catalog lists these films. The primary profile returns
+        // 404 for one and details for a different film for the other.
+        for id in ["secret", "wrong-details"] {
+            let hidden = format!(
+                "/homepage/image?source=silo&type=Primary&img=movie%3A{id}&height=600&width=400&key=movie%3A{id}-list"
+            );
+            let refused = call(&app, As::Admin, "GET", &hidden, None).await;
+            assert_eq!(refused.status, StatusCode::NOT_FOUND, "{id}");
+            let asked: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+            assert!(
+                asked.iter()
+                    .any(|path| path.contains(&format!("/api/v2/catalog/items/movie:{id}"))),
+                "{asked:?}"
+            );
+            assert!(
+                asked.iter().all(|path| !path.contains(&format!("item-posters/movie:{id}"))
+                    && !path.contains(&format!("content_ids=movie%3A{id}"))),
+                "{asked:?}"
+            );
+        }
 
         // A type that Silo has no picture for, and an id with a slash, name no picture.
         for odd in [

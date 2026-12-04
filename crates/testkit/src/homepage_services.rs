@@ -1204,7 +1204,9 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
             {"content_id": "series-tvdb-81189", "type": "series", "title": "The Show", "year": 2008},
             {"content_id": "book-1", "type": "ebook", "title": "A Book"},
         ]}),
-        "/api/v2/catalog/items/movie:heat-1995" => silo_film(),
+        "/api/v2/catalog/items/movie:heat-1995" | "/api/v2/catalog/items/movie:wrong-details" => {
+            silo_film()
+        }
         "/api/v2/admin/catalog/items" => {
             let query = uri.query().unwrap_or_default();
             if query.contains("content_ids=movie%3Aheat-1995") {
@@ -1212,12 +1214,14 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
                     "content_id": "movie:heat-1995", "type": "movie", "title": "Heat",
                     "poster_url": "/api/v2/item-posters/movie:heat-1995?sig=made-up&exp=1",
                 }]})
-            } else if query.contains("content_ids=movie%3Asecret") {
-                // The administrator's catalog lists this film. The primary profile does
-                // not, so a picture request for it must not be served.
+            } else if let Some(id) = ["secret", "wrong-details"]
+                .into_iter()
+                .find(|id| query.contains(&format!("content_ids=movie%3A{id}")))
+            {
+                // The primary profile confirmed neither of these films.
                 json!({"items": [{
-                    "content_id": "movie:secret", "type": "movie", "title": "Secret",
-                    "poster_url": "/api/v2/item-posters/movie:secret?sig=made-up&exp=1",
+                    "content_id": format!("movie:{id}"), "type": "movie", "title": "Secret",
+                    "poster_url": format!("/api/v2/item-posters/movie:{id}?sig=made-up&exp=1"),
                 }]})
             } else {
                 json!({"items": []})

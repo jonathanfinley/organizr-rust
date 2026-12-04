@@ -294,7 +294,7 @@ impl Server<'_> {
     }
 
     /// One item of the catalog, as the profile sees it, with pictures of about the
-    /// given widths.
+    /// given widths. Nothing when the answer does not name the requested item.
     pub async fn details(
         &self,
         http: &Outbound,
@@ -306,16 +306,18 @@ impl Server<'_> {
             return Ok(None);
         }
         let (poster, backdrop) = (poster_width.to_string(), backdrop_width.to_string());
-        self.json(
-            http,
-            &format!("/api/v2/catalog/items/{item}"),
-            &[
-                ("poster_width", poster.as_str()),
-                ("backdrop_width", backdrop.as_str()),
-            ],
-            Some(profile),
-        )
-        .await
+        let details = self
+            .json(
+                http,
+                &format!("/api/v2/catalog/items/{item}"),
+                &[
+                    ("poster_width", poster.as_str()),
+                    ("backdrop_width", backdrop.as_str()),
+                ],
+                Some(profile),
+            )
+            .await?;
+        Ok(details.filter(|details| text(details.get("content_id")) == item))
     }
 
     /// The accounts of the server, which only an administrator may list: the pages of

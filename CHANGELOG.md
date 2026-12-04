@@ -16,6 +16,7 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 ### Fixed
 
 - **Silo** single sign-on remembers a refusal from the login service only when the same user name and password pass the Organizr login (D-231).
+- The **Silo** homepage checks that the primary profile returns the requested item before fetching its artwork (D-229).
 
 ## 0.1.2 (2026-12-04)
 
