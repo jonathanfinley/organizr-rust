@@ -1,19 +1,32 @@
 <script lang="ts">
   // The table of all tabs, with the ways to add, change, order and delete them.
+  import Dialog from '../../components/Dialog.svelte';
   import Picture from '../../components/Picture.svelte';
   import { api, failureText } from '../../lib/api';
-  import { asSwitch, inMenuOrder, placesAfterDrop, placesAfterMove } from '../../lib/editor';
+  import {
+    asSwitch,
+    homepageItemOfTab,
+    inMenuOrder,
+    placesAfterDrop,
+    placesAfterMove,
+  } from '../../lib/editor';
   import { ROW_ID, RowDrag } from '../../lib/rowDrag.svelte';
   import type { EditorData, Tab } from '../../lib/types';
+  import { HOMEPAGE_ITEMS } from '../../settings/forms';
+  import type { HomepageItemForm } from '../../settings/model';
+  import SettingsForm from '../../settings/SettingsForm.svelte';
   import TabDialog from './TabDialog.svelte';
 
   let {
     data,
     change,
+    ondone = () => {},
   }: {
     data: EditorData;
     /** Runs a change on the server and loads the data again. Returns the failure, or `null`. */
     change: (request: () => Promise<unknown>, done: string) => Promise<string | null>;
+    /** Called with a sentence about what the form of a homepage item saved. */
+    ondone?: (message: string) => void;
   } = $props();
 
   /** The kinds of tab, with the names that the Tab Editor of PHP gives them. */
@@ -40,6 +53,15 @@
   let error = $state<string | null>(null);
 
   const categories = $derived(inMenuOrder(data.categories));
+
+  /** The homepage item that a tab belongs to, as the Tab Editor of PHP finds it. */
+  function itemOf(tab: Tab): HomepageItemForm | undefined {
+    const id = homepageItemOfTab(tab);
+    return HOMEPAGE_ITEMS.find((item) => item.id === id);
+  }
+
+  /** The homepage item whose form is open, as PHP's `editHomepageItem()`. */
+  let item = $state<HomepageItemForm | null>(null);
 
   /** Changes one field of a tab at once, as the Tab Editor of PHP does. */
   function set(tab: Tab, fields: Record<string, unknown>) {
@@ -175,12 +197,40 @@
       </thead>
       <tbody>
         {#each rows as tab, index (tab.id)}
+          {@const homepage = itemOf(tab)}
           <tr {...{ [ROW_ID]: tab.id }} class:org-row-dragged={drag.dragged === tab.id}>
-            <td class="whitespace-nowrap">
+            <td class="org-row-grip-cell">
               {@render grip(tab.id, tab.name, index)}
             </td>
-            <td class="org-table-picture"><Picture image={tab.image} name={tab.name} editor /></td>
-            <th scope="row" translate="no">{tab.name}</th>
+            <td class="org-table-picture text-center">
+              <Picture image={tab.image} name={tab.name} editor />
+            </td>
+            <!-- The address shows when the pointer is on the name, as in PHP. -->
+            <th
+              scope="row"
+              class="whitespace-nowrap"
+              translate="no"
+              aria-label={tab.name}
+              aria-describedby={tab.url ? `tab-address-${tab.id}` : undefined}
+            >
+              <span class="org-tab-name">{tab.name}</span>
+              {#if tab.url}
+                <span id={`tab-address-${tab.id}`} role="tooltip" class="org-tab-address">
+                  {tab.url}
+                </span>
+              {/if}
+              {#if homepage}
+                <button
+                  type="button"
+                  class="org-tab-homepage"
+                  aria-label={`Settings of the homepage item ${homepage.name}`}
+                  title={`Settings of the homepage item ${homepage.name}`}
+                  onclick={() => (item = homepage)}
+                >
+                  <i class="oi-themify ti-home" aria-hidden="true"></i>
+                </button>
+              {/if}
+            </th>
             <td>
               <select
                 class="org-table-select"
@@ -270,6 +320,14 @@
     </table>
   </div>
 </section>
+
+{#if item}
+  <Dialog title={item.name} onclose={() => (item = null)}>
+    {#key item.id}
+      <SettingsForm page={item.page} {ondone} />
+    {/key}
+  </Dialog>
+{/if}
 
 {#if dialog}
   {#key dialog.tab?.id}

@@ -172,6 +172,30 @@ describe('Settings, tabs', () => {
     expect(chosen('Type of Settings')).toBe('Organizr');
   });
 
+  it('shows the address of a tab with its name, and opens its homepage item', async () => {
+    const sent = await show('tabs', { 'GET config': { data: {} } });
+
+    // The address is the tooltip of the name, as in PHP.
+    expect(screen.getByRole('rowheader', { name: 'Plex' })).toHaveAccessibleDescription(
+      'https://plex.example.com/',
+    );
+    // A tab whose name or address names a homepage item has a button for its settings.
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Settings of the homepage item / })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Settings of the homepage item Plex', 'Settings of the homepage item Sonarr']);
+
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Settings of the homepage item Sonarr' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: /Sonarr/ });
+    expect(await within(dialog).findByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(sent.some((request) => request.method === 'GET' && request.path === 'config')).toBe(
+      true,
+    );
+  });
+
   it('changes a field of a tab in its row, as PHP does', async () => {
     const sent = await show('tabs', { 'PUT tabs/3': {} });
 

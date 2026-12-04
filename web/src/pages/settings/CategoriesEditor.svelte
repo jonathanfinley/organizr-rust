@@ -119,7 +119,8 @@
     <table class="org-table">
       <thead>
         <tr>
-          <th scope="col">#</th>
+          <th scope="col"><span class="sr-only">Order</span></th>
+          <th scope="col" class="text-center">#</th>
           <th scope="col">Name</th>
           <th scope="col" class="text-center">Tabs</th>
           <th scope="col" class="text-center">Default</th>
@@ -130,13 +131,11 @@
       <tbody>
         {#each rows as category, index (category.id)}
           <tr {...{ [ROW_ID]: category.id }} class:org-row-dragged={drag.dragged === category.id}>
-            <td class="whitespace-nowrap">
-              <span class="flex items-center gap-2">
-                {@render grip(category.id, category.category, index)}
-                <span class="org-table-picture">
-                  <Picture image={category.image} name={category.category} editor />
-                </span>
-              </span>
+            <td class="org-row-grip-cell">
+              {@render grip(category.id, category.category, index)}
+            </td>
+            <td class="org-table-picture text-center">
+              <Picture image={category.image} name={category.category} editor />
             </td>
             <th scope="row" translate="no">{category.category}</th>
             <td class="text-center">{tabCount(category)}</td>
@@ -179,7 +178,7 @@
             </td>
           </tr>
         {:else}
-          <tr><td colspan="6">There is no category yet.</td></tr>
+          <tr><td colspan="7">There is no category yet.</td></tr>
         {/each}
       </tbody>
     </table>

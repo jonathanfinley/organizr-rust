@@ -78,3 +78,64 @@ export function changedFields<T extends Record<string, unknown>>(
   }
   return changed;
 }
+
+/**
+ * The words that tie a tab to a homepage item, in the order of `checkTabHomepageItem()`
+ * of PHP Organizr: the first word that the name or an address of the tab contains names
+ * the item. The value is the id of the item's form.
+ */
+const HOMEPAGE_ITEM_WORDS: [words: string[], item: string][] = [
+  [['sonarr'], 'sonarr'],
+  [['radarr'], 'radarr'],
+  [['lidarr'], 'lidarr'],
+  [['couchpotato'], 'couchpotato'],
+  [['sick'], 'sickrage'],
+  [['plex'], 'plex'],
+  [['emby'], 'emby'],
+  [['jdownloader', 'rsscrawler'], 'jdownloader'],
+  [['sab'], 'sabnzbd'],
+  [['nzbget'], 'nzbget'],
+  [['transmission'], 'transmission'],
+  [['qbit'], 'qbittorrent'],
+  [['rtorrent'], 'rtorrent'],
+  [['utorrent'], 'utorrent'],
+  [['deluge'], 'deluge'],
+  [['ombi'], 'ombi'],
+  [['healthcheck'], 'healthchecks'],
+  [['jackett'], 'jackett'],
+  [['prowlarr'], 'prowlarr'],
+  [['unifi'], 'unifi'],
+  [['tautulli'], 'tautulli'],
+];
+
+/**
+ * The homepage item that a tab of the Tab Editor belongs to, as PHP finds it, or `null`.
+ * Of an address with a path, only the path counts; PHP takes a tab named PlexPy for no
+ * Plex.
+ */
+export function homepageItemOfTab(tab: {
+  name: string;
+  url: string | null;
+  url_local: string | null;
+}): string | null {
+  const name = tab.name.toLowerCase();
+  let url = (tab.url ?? '').toLowerCase();
+  const local = (tab.url_local ?? '').toLowerCase();
+  try {
+    const path = new URL(url).pathname;
+    if (path !== '/') {
+      url = path;
+    }
+  } catch {
+    // Not a whole address: PHP looks at it as it is.
+  }
+  for (const [words, item] of HOMEPAGE_ITEM_WORDS) {
+    const found = words.some(
+      (word) => name.includes(word) || url.includes(word) || local.includes(word),
+    );
+    if (found && !(item === 'plex' && name.includes('plexpy'))) {
+      return item;
+    }
+  }
+  return null;
+}
