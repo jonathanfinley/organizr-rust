@@ -5,11 +5,11 @@
 //! at each Organizr login, until Silo locks the name. After a refusal, single sign-on
 //! to Silo is skipped for that user while the Organizr password stays the same.
 //!
-//! A mark names the account, the Silo server and the stored password hash, so a new
-//! Organizr password or another server address clears it without a word. A refusal from
-//! the login back end `silo` sets the mark too, so the single sign-on of that same login
-//! is not a second attempt. A login that Silo accepts clears the marks of its name. The
-//! marks live in memory only: a restart clears them all.
+//! A mark applies to the account, the Silo server and the stored password hash. A
+//! refusal from the login back end `silo` sets the mark too when the same name and
+//! password pass the local login, so single sign-on does not spend another attempt.
+//! A login that the Silo back end accepts clears the marks for that name. A restart
+//! clears all marks.
 
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -18,7 +18,7 @@ use std::sync::Mutex;
 /// without end.
 const MOST_MARKS: usize = 10_000;
 
-/// The marks: the user name in lower case, and the stored password hash.
+/// The marks pair a lowercase user name with the server address and stored password hash.
 #[derive(Debug, Default)]
 pub struct SiloRefusals {
     marks: Mutex<HashSet<(String, String)>>,

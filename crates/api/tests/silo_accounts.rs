@@ -32,7 +32,7 @@ async fn user(database: &Database, name: &str) -> Option<User> {
 }
 
 /// Stores an Organizr account of the default group.
-async fn store_user(database: &Database, username: &str, email: &str) {
+async fn store_user(database: &Database, username: &str, email: &str, password: &str) {
     let group = database
         .groups()
         .find_default()
@@ -44,7 +44,7 @@ async fn store_user(database: &Database, username: &str, email: &str) {
         .insert(organizr_domain::NewUser {
             username: username.to_owned(),
             email: Some(email.to_owned()),
-            password_hash: password::hash("the organizr password").expect("hashed"),
+            password_hash: password::hash(password).expect("hashed"),
             group: group.id,
             image: None,
             created_at: organizr_domain::Timestamp::from_unix_seconds(1_800_000_000),
@@ -181,7 +181,13 @@ async fn a_silo_login_with_an_email_address_does_not_count() {
     on_each_engine(async |database| {
         seed::installed(database).await;
         // Alice has, in Organizr, the address that robin has at Silo.
-        store_user(database, "alice", "robin@example.com").await;
+        store_user(
+            database,
+            "alice",
+            "robin@example.com",
+            "the organizr password",
+        )
+        .await;
         let server = homepage_services::silo().await;
         let app = installed_app_with(database, &backend_settings(&server.url(), &[]));
 
@@ -202,7 +208,13 @@ async fn a_silo_login_with_an_email_address_does_not_count() {
 async fn a_silo_name_that_is_the_address_of_another_account_does_not_open_it() {
     on_each_engine(async |database| {
         seed::installed(database).await;
-        store_user(database, "dave", "carol@example.com").await;
+        store_user(
+            database,
+            "dave",
+            "carol@example.com",
+            "the organizr password",
+        )
+        .await;
         let server = homepage_services::silo().await;
         let app = installed_app_with(database, &backend_settings(&server.url(), &[]));
 
@@ -285,7 +297,13 @@ async fn a_refused_silo_login_is_not_asked_again_for_single_sign_on() {
         // Robin already has an Organizr password, which Silo does not take. The back end
         // is asked, the stored password then passes, and single sign-on must not ask Silo
         // a second time.
-        store_user(database, "robin", "robin@organizr.example").await;
+        store_user(
+            database,
+            "robin",
+            "robin@organizr.example",
+            "the organizr password",
+        )
+        .await;
         let app = installed_app_with(
             database,
             &backend_settings(
@@ -303,6 +321,66 @@ async fn a_refused_silo_login_is_not_asked_again_for_single_sign_on() {
         assert_eq!(again.status, StatusCode::OK, "{}", again.body);
         // The back end still checks the password. Single sign-on stays skipped.
         assert_eq!(logins(&server), 2);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_wrong_password_does_not_stop_single_sign_on_with_the_stored_password() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        store_user(
+            database,
+            "robin",
+            "robin@example.com",
+            "robin-silo-password",
+        )
+        .await;
+        let app = installed_app_with(
+            database,
+            &backend_settings(
+                &server.url(),
+                &[("authType", json!("both")), ("ssoSilo", json!(true))],
+            ),
+        );
+
+        let wrong = log_in(&app, "robin", "wrong").await;
+        assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
+
+        // The local login takes Robin's e-mail address. The Silo back end accepts the
+        // credentials but cannot count a login by e-mail, so it has not cleared a mark.
+        let answer = log_in(&app, "robin@example.com", "robin-silo-password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(cookie(&answer, "silo_refresh_token").is_some());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_refused_email_address_does_not_stop_single_sign_on_by_username() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        store_user(
+            database,
+            "robin",
+            "robin@organizr.example",
+            "robin-silo-password",
+        )
+        .await;
+        let app = installed_app_with(
+            database,
+            &backend_settings(
+                &server.url(),
+                &[("authType", json!("both")), ("ssoSilo", json!(true))],
+            ),
+        );
+
+        // Silo does not know this address, but single sign-on uses Robin's user name.
+        let answer = log_in(&app, "robin@organizr.example", "robin-silo-password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(cookie(&answer, "silo_refresh_token").is_some());
     })
     .await;
 }

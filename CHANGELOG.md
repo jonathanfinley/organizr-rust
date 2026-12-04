@@ -13,6 +13,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 - Single sign-on to **Silo**: a login with a password hands Silo's login to the browser, and a script of the reverse proxy on Silo's own site copies it once (D-231). See [single sign-on](docs/single-sign-on.md#-silo).
 - **Import Silo users** under **Settings › User Management › Import Users** makes an account for each enabled Silo account, with the e-mail address of Silo administrators (D-232).
 
+### Fixed
+
+- **Silo** single sign-on remembers a refusal from the login service only when the same user name and password pass the Organizr login (D-231).
+
 ## 0.1.2 (2026-12-04)
 
 Images: `ghcr.io/tronyx/organizr-rust:0.1.2` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.1.2` and `tronyx/organizr-rust:latest`.

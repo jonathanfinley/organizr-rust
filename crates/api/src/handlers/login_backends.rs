@@ -16,7 +16,7 @@ use std::time::Duration;
 use axum::Extension;
 use axum::extract::State;
 use axum::http::StatusCode;
-use organizr_domain::GroupLevel;
+use organizr_domain::{GroupLevel, User};
 use organizr_integrations::emby::EmbyError;
 use organizr_integrations::ftp::{self, FtpServer};
 use organizr_integrations::ldap::{self, Directory, Login};
@@ -94,6 +94,20 @@ pub struct Vouched {
     pub open: bool,
 }
 
+/// The Silo server that refused the name and password of this login.
+pub struct SiloRefusal(String);
+
+impl SiloRefusal {
+    /// Remembers the refusal once the same name and password pass the local login.
+    /// A hash that the login renews does not match the mark and is asked again (D-231).
+    pub fn remember(self, state: &AppState, name: &str, user: &User) {
+        if login_name(SILO, name) == user.username.to_lowercase() {
+            let mark = format!("{}\n{}", self.0, user.password_hash.expose());
+            state.silo_refusals().refuse(&user.username, &mark);
+        }
+    }
+}
+
 /// The hosts of the `authBackendHost` setting for LDAP, and the port of all of them.
 ///
 /// As in PHP, the setting holds addresses with commas between them. Each is taken apart
@@ -145,18 +159,19 @@ fn account_name(settings: &Settings, name: &str) -> String {
     )
 }
 
-/// Asks the back end of the settings whether the name and the password fit. `None`
-/// when they do not, or when the back end cannot be asked; the log says why.
+/// Asks the back end of the settings whether the name and the password fit. A refusal
+/// from Silo goes to the local login for single sign-on (D-231). Other logins that fail
+/// or cannot be checked give `None`; the log says why.
 pub async fn check(
     state: &AppState,
     settings: &Settings,
     name: &str,
     password: &str,
-) -> Option<Vouched> {
+) -> Result<Option<Vouched>, SiloRefusal> {
     let backend = settings.auth_backend.as_str();
     let typed = login_name(backend, name);
     if typed.is_empty() || password.is_empty() {
-        return None;
+        return Ok(None);
     }
     let plain = |email: String| Vouched {
         typed: typed.clone(),
@@ -164,14 +179,16 @@ pub async fn check(
         email,
         open: false,
     };
-    match backend {
+    Ok(match backend {
         LDAP => by_ldap(settings, &typed, password).await.map(plain),
         FTP => by_ftp(settings, &typed, password)
             .await
             .then(|| plain(String::new())),
         JELLYFIN => {
             let url = service_url(&settings.jellyfin_url);
-            let http = state.outbound()?;
+            let Some(http) = state.outbound() else {
+                return Ok(None);
+            };
             answer(
                 "Jellyfin",
                 media_login::jellyfin(http, &url, &typed, password).await,
@@ -184,7 +201,7 @@ pub async fn check(
         // an administrator is kept: a login by e-mail address, such as Plex's, must not find
         // an account by an address that someone else chose.
         SILO => by_silo(state, settings, &typed, password)
-            .await
+            .await?
             .map(|checked| Vouched {
                 open: !checked.is_admin,
                 ..plain(if checked.is_admin {
@@ -205,7 +222,7 @@ pub async fn check(
             }
         }
         _ => None,
-    }
+    })
 }
 
 /// Whether a media server took the login. An error is logged and counts as a refusal.
@@ -225,11 +242,13 @@ async fn by_silo(
     settings: &Settings,
     name: &str,
     password: &str,
-) -> Option<silo::Checked> {
-    let http = state.outbound()?;
+) -> Result<Option<silo::Checked>, SiloRefusal> {
+    let Some(http) = state.outbound() else {
+        return Ok(None);
+    };
     let url = service_url(&settings.silo_url);
     if url.is_empty() {
-        return None;
+        return Ok(None);
     }
     match silo::check_password(http, &url, name, password).await {
         // Silo also takes the e-mail address of an account, which could be the address of
@@ -239,7 +258,7 @@ async fn by_silo(
             tracing::warn!(
                 "Silo took the login with a name that is not the user name of its account; the login does not count"
             );
-            None
+            Ok(None)
         }
         Ok(silo::LoginVerdict::Accepted(checked)) => {
             // Organizr finds the account by user name or e-mail address. A Silo user name
@@ -250,48 +269,25 @@ async fn by_silo(
                         tracing::warn!(
                             "a Silo user name is the e-mail address of another Organizr account; the login does not count"
                         );
-                        return None;
+                        return Ok(None);
                     }
                     Ok(_) => {}
                     Err(error) => {
                         tracing::warn!(%error, "the account of a Silo login could not be looked up");
-                        return None;
+                        return Ok(None);
                     }
                 }
             }
             state.silo_refusals().clear(name);
-            Some(checked)
+            Ok(Some(checked))
         }
-        // Silo refused the password. Remember it for the stored hash, so single sign-on
-        // of this same login does not spend a second of the ten attempts (D-231). A
-        // hash that the login then renews does not match the mark, and is asked again.
-        Ok(silo::LoginVerdict::Refused) => {
-            remember_silo_refusal(state, name, &url).await;
-            None
-        }
-        Ok(silo::LoginVerdict::NotCounted) => None,
+        Ok(silo::LoginVerdict::Refused) => Err(SiloRefusal(url)),
+        Ok(silo::LoginVerdict::NotCounted) => Ok(None),
         Err(error) => {
             tracing::warn!(%error, service = "Silo", "a login could not be checked");
-            None
+            Ok(None)
         }
     }
-}
-
-/// Notes that Silo refused `name`, for the password hash stored now, when that account
-/// exists. Single sign-on reads the same mark and skips Silo.
-async fn remember_silo_refusal(state: &AppState, name: &str, url: &str) {
-    let user = match state.database().users().find_by_login(name).await {
-        Ok(user) => user,
-        Err(error) => {
-            tracing::warn!(%error, "the account of a refused Silo login could not be looked up");
-            return;
-        }
-    };
-    let Some(user) = user else {
-        return;
-    };
-    let mark = format!("{url}\n{}", user.password_hash.expose());
-    state.silo_refusals().refuse(&user.username, &mark);
 }
 
 async fn by_emby(state: &AppState, settings: &Settings, name: &str, password: &str) -> bool {
