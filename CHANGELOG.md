@@ -6,6 +6,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
+## 0.1.2 (2026-12-04)
+
+Images: `ghcr.io/tronyx/organizr-rust:0.1.2` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.1.2` and `tronyx/organizr-rust:latest`.
+
 ### Added
 
 - Each bookmark of the bookmark plugin has an **Opens** field: in a new browser tab (the default, as before), in the same browser tab, or inside Organizr, where the address shows in the main area like an iFrame tab. A new **Layout** setting in **Bookmark Settings** shows the categories of the Bookmarks page and the Bookmarks homepage item as rows (as before) or as columns side by side. The API gives each bookmark a `target` field; clients that don't send it get a new tab (D-226, PHP issue causefx/Organizr#1930). See [The bookmark plugin](docs/bookmark-plugin.md).
