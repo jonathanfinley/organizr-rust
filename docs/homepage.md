@@ -155,6 +155,7 @@ What the file must be, and what it does:
 | | [🧲 rTorrent](#-rtorrent) | Torrents and their progress |
 | | [🌀 uTorrent](#-utorrent) | Torrents and their progress |
 | | [☕ JDownloader](#-jdownloader) | Packages that download and wait |
+| | [📚 Shelfmark](#-shelfmark) | Book downloads and book requests |
 | 📺 Requests | [🍿 Seerr](#-seerr) | Requests, with approve, deny and a search to request more |
 | | [🎫 Ombi](#-ombi) | Requests, with approve, deny and a search to request more |
 | | [🔍 Request a show or movie](#-request-a-show-or-movie) | The search that makes new requests |
@@ -371,11 +372,11 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 
 Every downloader form has the same shape: **Enable** (Enable, Minimum Authentication), **Connection** (URL, the login or key, **Disable Certificate Check**, **Use Custom Certificate**, **Test Connection**) and **Options** (what to hide, **Refresh Seconds**, **Add to Combined Downloader**).
 
-Each downloader looks as in PHP Organizr: a header with its picture, and at the right the **Queue** and **History** tabs (SABnzbd and NZBGet) or a **Refresh** button that loads the queue at once. Below it, each download is a row with a bar that shows how much is done. A phone shows only the name and the bar (and, for SABnzbd, the pause button). A list of downloads is at most 300 pixels high and scrolls.
+Each downloader looks as in PHP Organizr: a header with its picture, and at the right the **Queue** and **History** tabs (SABnzbd and NZBGet; Shelfmark has **Downloads** and **Requests**) or a **Refresh** button that loads the queue at once. Below it, each download is a row with a bar that shows how much is done. A phone shows only the name and the bar (and, for SABnzbd, the pause button). A list of downloads is at most 300 pixels high and scrolls.
 
 ### 🧺 All downloaders in one box
 
-Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. Inside it, SABnzbd and NZBGet keep their **Queue** and **History** tabs. The tabs follow the order of the downloaders on **Homepage Order**.
+Switch **Add to Combined Downloader** on in several downloaders, and they share one item, as in PHP Organizr. The item has a tab for each, with its picture and its number of entries. Inside it, SABnzbd and NZBGet keep their **Queue** and **History** tabs, and Shelfmark keeps its **Downloads** and **Requests** tabs. The tabs follow the order of the downloaders on **Homepage Order**.
 
 | Downloader | Key of its **Add to Combined Downloader** |
 |---|---|
@@ -387,6 +388,7 @@ Switch **Add to Combined Downloader** on in several downloaders, and they share 
 | rTorrent | `rTorrentCombine` |
 | uTorrent | `uTorrentCombine` |
 | JDownloader | `jdownloaderCombine` |
+| Shelfmark | `homepageShelfmarkCombine` |
 | Sonarr queue | `homepageSonarrQueueCombine` |
 | Radarr queue | `homepageRadarrQueueCombine` |
 
@@ -604,6 +606,36 @@ Organizr talks to rTorrent with XML-RPC. It adds `/RPC2` to the address, unless 
 **Test:** **Test Connection** (`test/jdownloader`).
 
 **Good to know:** Organizr sends the user name and password when either has a value.
+
+### 📚 Shelfmark
+
+**Shows:** the book downloads of [Shelfmark](https://github.com/calibrain/shelfmark), the newest first, and its book requests, on two tabs. PHP Organizr has no such item; it was asked for in PHP issue causefx/Organizr#2088.
+
+- **Downloads:** the title, the status, the size, the source as a label, and a bar that shows how much is done. The bar is red for an error and green for a finished download. With nothing to show, the tab says "Nothing in queue".
+- **Requests:** the title, the author, the status as a label (red when rejected, yellow while pending, green otherwise) and, when **Show Type** is on, whether it is an e-book or an audiobook. With no requests, the tab says "No requests".
+- **The number** on the item (and on its tab in the combined downloader) counts the downloads that are not finished or canceled, failed ones too. When there are none, it counts the pending requests.
+
+**You need:** the address and Shelfmark's admin key, the value of `SHELFMARK_API_KEY` in Shelfmark's settings or environment. The read-only key can't be used: it reads only Shelfmark's statistics. When Shelfmark runs with `AUTH_METHOD=none`, leave the key empty.
+
+> ⚠️ **The admin key gives full control of Shelfmark**, like the root password of a server. Organizr keeps it sealed on the server and never sends it to a browser. It uses the key only for one read request, `GET /api/activity/snapshot`; it never changes anything in Shelfmark. Give the key only to an Organizr you trust.
+
+| Section › Label | Key | Notes |
+|---|---|---|
+| Enable › **Enable** / **Minimum Authentication** | `homepageShelfmarkEnabled` / `homepageShelfmarkAuth` | |
+| Connection › **URL** | `shelfmarkURL` | Use the local address and port, or a local DNS name: `http://shelfmark:8084` |
+| Connection › **API Key** | `shelfmarkToken` | The admin key. Organizr stores it sealed |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `shelfmarkDisableCertCheck` / `shelfmarkUseCustomCertificate` | |
+| Options › **Refresh Seconds** | `homepageShelfmarkRefresh` | Default 10,000 ms (10 seconds) |
+| Options › **Show Type** | `homepageShelfmarkShowType` | On by default |
+| Options › **Add to Combined Downloader** | `homepageShelfmarkCombine` | |
+| Homepage Order | `homepageOrdershelfmark` | |
+
+**Test:** **Test Connection** (`test/shelfmark`) reads the activity once. If it fails, it says why: Shelfmark can't be reached, or it answered with an HTTP status. For 401 the key is wrong or missing, or it is the read-only key. For 403 Shelfmark has no admin user yet.
+
+**Good to know:**
+
+- The server sends your browser only the fields above. User names, notes and file paths stay on the server, and an address in a status message shows as `[link]`.
+- If Shelfmark is down, the item shows the reason, for example "Could not reach Shelfmark" or "Shelfmark answered HTTP 401", and the other items keep working.
 
 ## 📺 Requests
 

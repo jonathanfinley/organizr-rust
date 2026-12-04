@@ -631,6 +631,7 @@ settings! {
     homepage_order_jelly_stat: TextNumber<u32> = "homepageOrderJellyStat", 48;
     homepage_order_netronome: TextNumber<u32> = "homepageOrderNetronome", 49;
     homepage_order_geo_metrikks: TextNumber<u32> = "homepageOrderGeoMetrikks", 50;
+    homepage_ordershelfmark: TextNumber<u32> = "homepageOrdershelfmark", 51;
     homepage_emby_live_tv_tracker_enabled: Flag = "homepageEmbyLiveTVTrackerEnabled", false;
     homepage_emby_live_tv_tracker_auth: TextNumber<u32> = "homepageEmbyLiveTVTrackerAuth", 1;
     homepage_emby_live_tv_tracker_refresh: TextNumber<u64> = "homepageEmbyLiveTVTrackerRefresh", 5;
@@ -886,6 +887,16 @@ settings! {
     homepage_geo_metrikks_instances: Flag = "homepageGeoMetrikksInstances", false;
     homepage_geo_metrikks_ingestion: Flag = "homepageGeoMetrikksIngestion", false;
     homepage_geo_metrikks_crowdsec: Flag = "homepageGeoMetrikksCrowdsec", false;
+    // The Shelfmark item of this application (D-227). The key is Shelfmark's admin key.
+    homepage_shelfmark_enabled: Flag = "homepageShelfmarkEnabled", false;
+    homepage_shelfmark_auth: TextNumber<u32> = "homepageShelfmarkAuth", 1;
+    homepage_shelfmark_refresh: TextNumber<u64> = "homepageShelfmarkRefresh", 10_000;
+    homepage_shelfmark_combine: Flag = "homepageShelfmarkCombine", false;
+    homepage_shelfmark_show_type: Flag = "homepageShelfmarkShowType", true;
+    shelfmark_url: Text = "shelfmarkURL", String::new();
+    shelfmark_token: Secret = "shelfmarkToken", String::new();
+    shelfmark_disable_cert_check: Flag = "shelfmarkDisableCertCheck", false;
+    shelfmark_use_custom_certificate: Flag = "shelfmarkUseCustomCertificate", false;
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1359,8 +1370,8 @@ mod tests {
     /// trusted proxies (D-155), the notice of an import (D-158), the token and the
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
-    /// (D-212), and those of the `GeoMetrikks` item (D-215), and the layout of the
-    /// bookmark plugin (D-226).
+    /// (D-212), and those of the `GeoMetrikks` item (D-215), the layout of the
+    /// bookmark plugin (D-226), and those of the Shelfmark item (D-227).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1405,6 +1416,16 @@ mod tests {
             ("homepageWeatherAndAirAqiScale", json!("us")),
             ("qBittorrentApiKey", json!("")),
             ("BOOKMARK-layout", json!("rows")),
+            ("homepageOrdershelfmark", json!("51")),
+            ("homepageShelfmarkEnabled", json!(false)),
+            ("homepageShelfmarkAuth", json!("1")),
+            ("homepageShelfmarkRefresh", json!("10000")),
+            ("homepageShelfmarkCombine", json!(false)),
+            ("homepageShelfmarkShowType", json!(true)),
+            ("shelfmarkURL", json!("")),
+            ("shelfmarkToken", json!("")),
+            ("shelfmarkDisableCertCheck", json!(false)),
+            ("shelfmarkUseCustomCertificate", json!(false)),
         ];
         for chart in 1..=7 {
             for name in [
@@ -1665,6 +1686,15 @@ mod tests {
             "the value of `BOOKMARK-layout` is not valid: expected one of rows, columns, found \"grid\""
         );
         assert_eq!(settings.bookmark_layout, BookmarkLayout::Columns);
+    }
+
+    #[test]
+    fn shelfmark_key_is_a_secret() {
+        // The key is Shelfmark's admin key (D-227).
+        assert!(Settings::is_secret("shelfmarkToken"));
+        assert!(!Settings::is_secret("shelfmarkURL"));
+        assert_eq!(Settings::defaults().homepage_shelfmark_refresh, 10_000);
+        assert!(Settings::defaults().homepage_shelfmark_show_type);
     }
 
     #[test]

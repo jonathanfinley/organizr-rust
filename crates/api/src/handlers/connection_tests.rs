@@ -22,6 +22,7 @@ use organizr_integrations::indexers::Kind as Indexer;
 use organizr_integrations::jellystat::Install as JellyStat;
 use organizr_integrations::pihole;
 use organizr_integrations::probe::{self, Probe};
+use organizr_integrations::shelfmark::Install as Shelfmark;
 use organizr_integrations::sickrage;
 use organizr_settings::Settings;
 use serde_json::Value;
@@ -798,6 +799,28 @@ async fn geo_metrikks(test: &Test<'_>, caller: &Caller) -> Outcome {
     }
 }
 
+/// Shelfmark: whether it shows its activity to the key. It is only read (D-227).
+async fn shelfmark(test: &Test<'_>) -> Outcome {
+    let settings = test.state.settings();
+    if settings.shelfmark_url.is_empty() {
+        return Err(Refusal::unprocessable("Shelfmark URL is not defined"));
+    }
+    let url = full_address(&settings.shelfmark_url)?;
+    let install = Shelfmark {
+        url: &url,
+        key: &settings.shelfmark_token,
+        timeout: Some(TIME_LIMIT),
+        never_check_certificate: settings.shelfmark_disable_cert_check,
+    };
+    match install.snapshot(test.http).await {
+        Ok(_) => Ok(succeeded()),
+        Err(failure) => Err(refused(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Connection test failed: {failure}"),
+        )),
+    }
+}
+
 /// The services that have a test.
 #[derive(Debug, Clone, Copy)]
 enum Service {
@@ -828,6 +851,7 @@ enum Service {
     EmbyLiveTv,
     JellyStat,
     GeoMetrikks,
+    Shelfmark,
 }
 
 /// Whether the requests of the test of a service also trust the authority that an
@@ -857,6 +881,7 @@ const fn uses_custom_certificate(service: Service, settings: &Settings) -> bool 
         Service::Unifi | Service::UnifiSites => settings.unifi_use_custom_certificate,
         Service::JellyStat => settings.jelly_stat_use_custom_certificate,
         Service::GeoMetrikks => settings.geo_metrikks_use_custom_certificate,
+        Service::Shelfmark => settings.shelfmark_use_custom_certificate,
         // Pi-hole and AdGuard Home have no such setting.
         Service::Pihole | Service::Adguard => false,
     }
@@ -924,6 +949,7 @@ async fn run(state: &AppState, caller: &Caller, service: Service) -> Outcome {
         Service::EmbyLiveTv => emby_live_television(&test, caller).await,
         Service::JellyStat => jelly_stat(&test, caller).await,
         Service::GeoMetrikks => geo_metrikks(&test, caller).await,
+        Service::Shelfmark => shelfmark(&test).await,
     }
 }
 
@@ -1074,6 +1100,11 @@ test_route!(
     /// `POST /test/geometrikks`.
     test_geometrikks,
     Service::GeoMetrikks
+);
+test_route!(
+    /// `POST /test/shelfmark`.
+    test_shelfmark,
+    Service::Shelfmark
 );
 
 #[cfg(test)]

@@ -3308,3 +3308,104 @@ pub async fn geometrikks_older() -> StandIn {
     )
     .await
 }
+
+/// The admin key of the Shelfmark stand-in (`SHELFMARK_API_KEY`).
+pub const SHELFMARK_KEY: &str = "made-up-shelfmark-admin-key";
+
+/// A snapshot of Shelfmark's activity: a bucket as a map and one as a list, as the
+/// persisted history has it (no status, no progress), a status message with an address,
+/// and requests with a user name and a note that the item must not pass on.
+fn shelfmark_snapshot() -> Value {
+    json!({
+        "status": {
+            "queued": {
+                "t-queued": {
+                    "id": "t-queued", "title": "Middlemarch", "status": "queued",
+                    "size": 1_234_567, "source_display_name": "Anna's Archive",
+                    "progress": 0, "added_time": 1_764_800_300.5,
+                    "username": "robin", "download_path": "/books/middlemarch.epub",
+                },
+            },
+            "downloading": {
+                "t-down": {
+                    "id": "t-down", "title": "Dune", "status": "downloading",
+                    "status_message": "Downloading from https://mirror.example/dune.epub?key=secret",
+                    "size": "2.4 MB", "source_display_name": "Libgen",
+                    "progress": 47.8, "added_time": 1_764_800_400,
+                    "username": "uma",
+                },
+            },
+            "complete": [
+                {"id": "t-done", "title": "Emma", "size": 845_000, "added_time": 1_764_700_000},
+            ],
+            "error": {
+                "t-error": {
+                    "id": "t-error", "title": "Ulysses", "status": "error",
+                    "status_message": "No source had the book", "added_time": 1_764_800_100,
+                },
+            },
+            "cancelled": {},
+        },
+        "requests": [
+            {
+                "id": 1, "status": "pending", "content_type": "ebook",
+                "book_data": {"title": "Persuasion", "author": "Jane Austen"},
+                "username": "robin", "note": "for the book club",
+            },
+            {
+                "id": 2, "status": "rejected", "content_type": "audiobook",
+                "book_data": {"title": "Beloved", "author": "Toni Morrison"},
+                "admin_note": "not available",
+            },
+            {
+                "id": 3, "status": "fulfilled", "content_type": "ebook",
+                "book_data": {"title": "Emma", "author": "Jane Austen"},
+            },
+        ],
+        "dismissed": [{"task_id": "t-old"}],
+    })
+}
+
+async fn shelfmark_activity(headers: HeaderMap) -> Response {
+    let key = headers
+        .get("x-api-key")
+        .and_then(|value| value.to_str().ok());
+    if key == Some(SHELFMARK_KEY) {
+        axum::Json(shelfmark_snapshot()).into_response()
+    } else {
+        (
+            StatusCode::UNAUTHORIZED,
+            axum::Json(json!({"error": "Unauthorized"})),
+        )
+            .into_response()
+    }
+}
+
+async fn shelfmark_open_activity() -> Response {
+    axum::Json(shelfmark_snapshot()).into_response()
+}
+
+async fn shelfmark_without_admin() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        axum::Json(json!({"error": "No admin user exists"})),
+    )
+        .into_response()
+}
+
+/// A stand-in for Shelfmark that wants its admin key in `X-Api-Key`.
+pub async fn shelfmark() -> StandIn {
+    StandIn::start(Router::new().route("/api/activity/snapshot", get(shelfmark_activity))).await
+}
+
+/// A stand-in for Shelfmark with `AUTH_METHOD=none`: it shows its activity without a key.
+pub async fn shelfmark_without_auth() -> StandIn {
+    StandIn::start(Router::new().route("/api/activity/snapshot", get(shelfmark_open_activity)))
+        .await
+}
+
+/// A stand-in for Shelfmark that has no admin user yet: it answers 403.
+pub async fn shelfmark_without_admin_user() -> StandIn {
+    StandIn::start(Router::new().route("/api/activity/snapshot", get(shelfmark_without_admin)))
+        .await
+}

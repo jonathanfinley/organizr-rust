@@ -9,6 +9,7 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 ### Added
 
 - Each bookmark of the bookmark plugin has an **Opens** field: in a new browser tab (the default, as before), in the same browser tab, or inside Organizr, where the address shows in the main area like an iFrame tab. A new **Layout** setting in **Bookmark Settings** shows the categories of the Bookmarks page and the Bookmarks homepage item as rows (as before) or as columns side by side. The API gives each bookmark a `target` field; clients that don't send it get a new tab (D-226, PHP issue causefx/Organizr#1930). See [The bookmark plugin](docs/bookmark-plugin.md).
+- A **Shelfmark** homepage item shows the book downloads of [Shelfmark](https://github.com/calibrain/shelfmark), with their status, size, source and progress, and its book requests, with their status and, if you like, whether each is an e-book or an audiobook. Its number counts the active downloads, or the pending requests when nothing downloads. It can join the combined downloader, has a **Test Connection** button and a line in `organizr check`. It needs Shelfmark's admin key; Organizr keeps it sealed and only reads with it (D-227, PHP issue causefx/Organizr#2088). See [Shelfmark](docs/homepage.md#-shelfmark).
 
 ### Changed
 

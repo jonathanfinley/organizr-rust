@@ -29,6 +29,7 @@ pub mod plex;
 pub mod prompage;
 pub mod request_search;
 pub mod seerr;
+pub mod shelfmark;
 pub mod speedtest_tracker;
 pub mod tautulli;
 pub mod trakt;
@@ -191,6 +192,7 @@ fn item_of(key: &'static str) -> Option<(Item, Permissions)> {
         "homepageOrderSpeedtest" => ("speedtest", speedtest_tracker::permissions()),
         "homepageOrderNetronome" => ("netronome", netronome::permissions()),
         "homepageOrderGeoMetrikks" => ("geometrikks", geometrikks::permissions()),
+        "homepageOrdershelfmark" => ("shelfmark", shelfmark::permissions()),
         "homepageOrderOctoprint" => ("octoprint", octoprint::permissions()),
         "homepageOrderunifi" => ("unifi", unifi::permissions()),
         "homepageOrderPromPage" => ("prompage", prompage::permissions()),
@@ -393,6 +395,7 @@ fn is_combined(settings: &Settings, kind: &str) -> bool {
         "rtorrent" => settings.rtorrent_combine,
         "utorrent" => settings.utorrent_combine,
         "jdownloader" => settings.jdownloader_combine,
+        "shelfmark" => settings.homepage_shelfmark_combine,
         "sonarrqueue" => settings.homepage_sonarr_queue_combine,
         "radarrqueue" => settings.homepage_radarr_queue_combine,
         _ => false,

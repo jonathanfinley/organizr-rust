@@ -3608,6 +3608,13 @@
     background: var(--color-info);
   }
 
+  /* A label or a bar in the color of its state (`--org-state` of its `org-tone-…`): the
+     requests and the downloads of Shelfmark (D-227). */
+  .org-queue-label.org-queue-toned,
+  .org-queue-toned .org-queue-bar-fill {
+    background: var(--org-state);
+  }
+
   .org-queue-bar span {
     position: absolute;
     inset: 0;

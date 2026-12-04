@@ -34,6 +34,7 @@
   import Qbittorrent from './Qbittorrent.svelte';
   import Rtorrent from './Rtorrent.svelte';
   import Sabnzbd from './Sabnzbd.svelte';
+  import Shelfmark from './Shelfmark.svelte';
   import SpeedtestTracker from './SpeedtestTracker.svelte';
   import Tautulli from './Tautulli.svelte';
   import Transmission from './Transmission.svelte';
@@ -61,6 +62,7 @@
     'rtorrent',
     'utorrent',
     'jdownloader',
+    'shelfmark',
     'pihole',
     'weather',
     'tautulli',
@@ -176,6 +178,8 @@
           <Utorrent />
         {:else if item.kind === 'jdownloader'}
           <Jdownloader />
+        {:else if item.kind === 'shelfmark'}
+          <Shelfmark />
         {:else if item.kind === 'pihole'}
           <Pihole />
         {:else if item.kind === 'plexstreams'}

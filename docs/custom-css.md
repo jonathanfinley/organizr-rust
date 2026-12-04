@@ -213,13 +213,14 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-downloader-head` | Both | The header of a downloader: its picture, its pause button, and its tabs or **Refresh** button. Jackett and Prowlarr have it too, with their picture and name |
 | `.org-downloader-title` | Both | The picture of the downloader in that header |
 | `.org-combined-head` | Both | The header of a downloader inside the combined item: only the **Queue** and **History** tabs |
-| `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items, or the **Refresh** button of the other downloaders |
+| `.org-queue-tabs` | Both | The **Queue** and **History** tabs of the SABnzbd and NZBGet items, the **Downloads** and **Requests** tabs of the Shelfmark item, or the **Refresh** button of the other downloaders |
 | `.org-queue-refresh` | Both | The **Refresh** button of a downloader without a history |
 | `.org-queue-pause` | Both | The button that pauses or resumes the whole SABnzbd queue |
 | `.org-queue-table` | Both | The table of a downloader's queue or history |
 | `.org-queue-action` | Both | The cell with the button that pauses or resumes one SABnzbd download |
 | `.org-queue-label` | Both | A category, label or protocol in that table |
 | `.org-queue-bar` | Both | The bar that shows how much of a download is done, with `.org-queue-bar-fill` for its filled part |
+| `.org-queue-toned` | Both | A label or a bar of the Shelfmark item in the color of its state, with `.org-tone-success`, `.org-tone-warning`, `.org-tone-error` or `.org-tone-info`. It takes the color of `--org-state` |
 | `.org-wide` | Both | A column that a phone leaves out |
 | `.org-queue-empty` | Both | The text "Nothing in queue" or "Nothing in history" of a downloader |
 | `.org-combined` | Both | The item that holds several downloaders as tabs |
@@ -237,7 +238,7 @@ Each item also has the attribute `data-item` with the item's key, for example `d
 
 The Seerr item was named Overseerr before (D-225 in [the deviations](deviations.md)). It still has the class `org-item-overseerr` next to `org-item-seerr`, so old custom CSS keeps working. Its `data-item` is now `homepageOrderseerr`.
 
-The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `geometrikks`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `radarrqueue`, `rtorrent`, `sabnzbd`, `seerr`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
+The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `geometrikks`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `radarrqueue`, `rtorrent`, `sabnzbd`, `seerr`, `shelfmark`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
 
 ### 📅 Calendar
 

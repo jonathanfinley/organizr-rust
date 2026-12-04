@@ -193,6 +193,7 @@ const HOMEPAGE_CLASSES = [
   'org-queue-label',
   'org-queue-bar',
   'org-queue-bar-fill',
+  'org-queue-toned',
   'org-queue-action',
   'org-downloader-head',
   'org-downloader-title',

@@ -43,6 +43,7 @@ import { QBITTORRENT } from './homepage/qbittorrent';
 import { RADARR } from './homepage/radarr';
 import { RTORRENT } from './homepage/rtorrent';
 import { SABNZBD } from './homepage/sabnzbd';
+import { SHELFMARK } from './homepage/shelfmark';
 import { SICKRAGE } from './homepage/sickrage';
 import { SONARR } from './homepage/sonarr';
 import { SPEEDTEST } from './homepage/speedtest';
@@ -107,6 +108,7 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
   RADARR,
   RTORRENT,
   SABNZBD,
+  SHELFMARK,
   SICKRAGE,
   SONARR,
   SPEEDTEST,

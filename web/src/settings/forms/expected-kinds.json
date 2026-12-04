@@ -1070,5 +1070,16 @@
     "homepageGeoMetrikksRefresh": "select",
     "homepageGeoMetrikksHeader": "text",
     "homepageGeoMetrikksHeaderToggle": "switch"
+  },
+  "homepage-shelfmark": {
+    "homepageShelfmarkEnabled": "switch",
+    "homepageShelfmarkAuth": "select",
+    "shelfmarkURL": "text",
+    "shelfmarkToken": "secret",
+    "shelfmarkDisableCertCheck": "switch",
+    "shelfmarkUseCustomCertificate": "switch",
+    "homepageShelfmarkRefresh": "select",
+    "homepageShelfmarkShowType": "switch",
+    "homepageShelfmarkCombine": "switch"
   }
 }

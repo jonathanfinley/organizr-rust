@@ -1,6 +1,6 @@
 //! The part of the `check` command for the applications of the homepage that came
 //! after the first ones: the media servers Emby and Jellyfin, Ombi, the calendars,
-//! four more download clients, the indexers, and the monitors.
+//! four more download clients and Shelfmark, the indexers, and the monitors.
 //!
 //! Each line asks what the homepage item asks. An application without an address
 //! (or, where the address also serves a login, without a key) has no line.
@@ -17,6 +17,7 @@ use organizr_integrations::monitorr::{self, Install as Monitorr};
 use organizr_integrations::netdata::{self, Install as Netdata, Source};
 use organizr_integrations::octoprint::Install as OctoPrint;
 use organizr_integrations::ombi::Install as Ombi;
+use organizr_integrations::shelfmark::Install as Shelfmark;
 use organizr_integrations::sickrage::Install as SickRage;
 use organizr_integrations::trakt::{self, Account, Calendar};
 use organizr_integrations::unifi::Controller;
@@ -367,6 +368,28 @@ async fn ask_downloaders(settings: &Settings, http: &Outbound, lines: &mut Vec<L
         })
         .await;
     }
+    ask_shelfmark(settings, http, lines).await;
+}
+
+/// Shelfmark gives its activity to the key (D-227). Organizr only reads it.
+async fn ask_shelfmark(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
+    if settings.shelfmark_url.is_empty() {
+        return;
+    }
+    let question = "Shelfmark gives its activity".to_owned();
+    asked(question, &settings.shelfmark_url, lines, async |url| {
+        let install = Shelfmark {
+            url,
+            key: &settings.shelfmark_token,
+            timeout: Some(TIME_LIMIT),
+            never_check_certificate: settings.shelfmark_disable_cert_check,
+        };
+        match install.snapshot(http).await {
+            Ok(_) => Outcome::Passed,
+            Err(failure) => failed(failure.to_string()),
+        }
+    })
+    .await;
 }
 
 async fn ask_indexers(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
@@ -602,7 +625,7 @@ mod tests {
     use organizr_testkit::homepage_services::{
         self, COUCHPOTATO_KEY, DELUGE_PASSWORD, GEOMETRIKKS_KEY, JACKETT_KEY, JDOWNLOADER_LOGIN,
         JELLYSTAT_KEY, MEDIA_SERVER_KEY, OCTOPRINT_KEY, OMBI_KEY, PROWLARR_KEY, RTORRENT_LOGIN,
-        SICKRAGE_KEY, TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN, UTORRENT_LOGIN,
+        SHELFMARK_KEY, SICKRAGE_KEY, TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN, UTORRENT_LOGIN,
     };
     use organizr_testkit::installed_settings;
     use serde_json::{Value, json};
@@ -633,7 +656,7 @@ mod tests {
     }
 
     /// The questions of a report that asks every application of this part.
-    const QUESTIONS: [&str; 21] = [
+    const QUESTIONS: [&str; 22] = [
         "The Emby server lists what plays now",
         "The Jellyfin server lists what plays now",
         "JellyStat gives its libraries",
@@ -645,6 +668,7 @@ mod tests {
         "rTorrent gives its torrents",
         "uTorrent gives its downloads",
         "JDownloader gives its downloads",
+        "Shelfmark gives its activity",
         "Jackett answers a search",
         "Prowlarr answers a search",
         "AdGuard Home install 1 of 1 gives its statistics",
@@ -714,9 +738,10 @@ mod tests {
             homepage_services::utorrent().await,
             homepage_services::jdownloader().await,
         );
-        let (jackett, prowlarr) = (
+        let (jackett, prowlarr, shelfmark) = (
             homepage_services::jackett().await,
             homepage_services::prowlarr().await,
+            homepage_services::shelfmark().await,
         );
         let (adguard, netdata, monitorr, speedtest) = (
             homepage_services::adguard().await,
@@ -757,6 +782,8 @@ mod tests {
             ("jdownloaderURL", json!(jdownloader.url())),
             ("jdownloaderUsername", json!(JDOWNLOADER_LOGIN.0)),
             ("jdownloaderPassword", json!(JDOWNLOADER_LOGIN.1)),
+            ("shelfmarkURL", json!(shelfmark.url())),
+            ("shelfmarkToken", json!(SHELFMARK_KEY)),
             ("jackettURL", json!(jackett.url())),
             ("jackettToken", json!(JACKETT_KEY)),
             ("prowlarrURL", json!(prowlarr.url())),
@@ -793,6 +820,7 @@ mod tests {
             RTORRENT_LOGIN.1,
             UTORRENT_LOGIN.1,
             JDOWNLOADER_LOGIN.1,
+            SHELFMARK_KEY,
             JACKETT_KEY,
             PROWLARR_KEY,
             OCTOPRINT_KEY,
@@ -820,10 +848,11 @@ mod tests {
             homepage_services::utorrent().await,
             homepage_services::jdownloader().await,
         );
-        let (jackett, prowlarr, adguard) = (
+        let (jackett, prowlarr, adguard, shelfmark) = (
             homepage_services::jackett().await,
             homepage_services::prowlarr().await,
             homepage_services::adguard_with_login().await,
+            homepage_services::shelfmark().await,
         );
         let (netdata, monitorr, octoprint, unifi, geometrikks) = (
             homepage_services::netdata().await,
@@ -860,6 +889,8 @@ mod tests {
             ("jdownloaderURL", json!(jdownloader.url())),
             ("jdownloaderUsername", json!(JDOWNLOADER_LOGIN.0)),
             ("jdownloaderPassword", wrong.clone()),
+            ("shelfmarkURL", json!(shelfmark.url())),
+            ("shelfmarkToken", wrong.clone()),
             ("jackettURL", json!(jackett.url())),
             ("jackettToken", wrong.clone()),
             ("prowlarrURL", json!(prowlarr.url())),

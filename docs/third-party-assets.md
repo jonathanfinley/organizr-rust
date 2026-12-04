@@ -8,7 +8,7 @@ Organizr ships pictures, fonts and translations that other people made. This pag
 
 | Files | Source | How they get here |
 |---|---|---|
-| Pictures in `web/public/plugins/images/` | Organizr 2.1.5000, the PHP application that this project replaces, one logo from the dashboard icons of homarr-labs, and the logos of GeoMetrikks and Seerr from their projects | `web/tools/import-organizr-assets.py` for the folders `tabs`, `categories`, `groups`, `homepage` and `organizr`; copied by hand for the rest (see below) |
+| Pictures in `web/public/plugins/images/` | Organizr 2.1.5000, the PHP application that this project replaces, one logo from the dashboard icons of homarr-labs, and the logos of GeoMetrikks, Seerr and Shelfmark from their projects | `web/tools/import-organizr-assets.py` for the folders `tabs`, `categories`, `groups`, `homepage` and `organizr`; copied by hand for the rest (see below) |
 | Language files in `web/public/langpack/` | Organizr 2.1.5000 | `web/tools/import-organizr-langpacks.py` |
 | Icon fonts in `web/src/icons/` | Organizr 2.1.5000, which bundles them from their projects | `web/tools/import-organizr-assets.py` |
 | Fonts of the modern themes | The npm packages of Fontsource | `web/package.json`, bundled by the build |
@@ -22,7 +22,7 @@ The folder `web/public/plugins/images` holds 219 files:
 
 | Place | Files | What they are |
 |---|---|---|
-| `tabs/` | 171 | Logos of applications and services: 169 for tabs, among them the Seerr logo of the homepage item, and the Netronome and GeoMetrikks logos of the homepage items |
+| `tabs/` | 172 | Logos of applications and services: 169 for tabs, among them the Seerr logo of the homepage item, and the Netronome, GeoMetrikks and Shelfmark logos of the homepage items |
 | `categories/` | 1 | The picture of the category "Unsorted" |
 | `groups/` | 22 | Pictures for groups of users |
 | `homepage/` | 7 | Stand-in pictures of the homepage, such as "Poster coming soon" (`no-list.png`) |
@@ -32,7 +32,7 @@ The folder `web/public/plugins/images` holds 219 files:
 
 All of them but four come from Organizr 2.1.5000. Five plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)). `plugins/php-mailer.png`, a blue envelope, was drawn for this project, because the PHP card shows the logo of the PHPMailer library, which this project doesn't use (D-223).
 
-The three exceptions are `tabs/netronome.png`, `tabs/geometrikks.png` and `tabs/seerr.png`. The first two aren't offered as tab pictures. `tabs/netronome.png` is the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128). `tabs/geometrikks.png` is the icon of [GeoMetrikks](https://github.com/GilbN/geometrikks) for the GeoMetrikks homepage item, used in the same two places. It comes from GeoMetrikks, which is published under the MIT License, Copyright (c) 2026 GilbN (D-215). `tabs/seerr.png` is the logo of [Seerr](https://github.com/seerr-team/seerr), the new name of Overseerr, for the Seerr homepage item, used in the same two places, and it is also offered as a tab picture. It is `public/android-chrome-512x512.png` of the Seerr project, cut to the logo and scaled to 474 by 474 pixels. Seerr is published under the MIT License, Copyright (c) 2020 sct (D-225). The old `tabs/overseerr.png` of Organizr stays, for tabs that use it.
+The four exceptions are `tabs/netronome.png`, `tabs/geometrikks.png`, `tabs/seerr.png` and `tabs/shelfmark.png`. All but `tabs/seerr.png` aren't offered as tab pictures. `tabs/netronome.png` is the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128). `tabs/geometrikks.png` is the icon of [GeoMetrikks](https://github.com/GilbN/geometrikks) for the GeoMetrikks homepage item, used in the same two places. It comes from GeoMetrikks, which is published under the MIT License, Copyright (c) 2026 GilbN (D-215). `tabs/seerr.png` is the logo of [Seerr](https://github.com/seerr-team/seerr), the new name of Overseerr, for the Seerr homepage item, used in the same two places, and it is also offered as a tab picture. It is `public/android-chrome-512x512.png` of the Seerr project, cut to the logo and scaled to 474 by 474 pixels. Seerr is published under the MIT License, Copyright (c) 2020 sct (D-225). The old `tabs/overseerr.png` of Organizr stays, for tabs that use it. `tabs/shelfmark.png` is the logo of [Shelfmark](https://github.com/calibrain/shelfmark) for the Shelfmark homepage item, used in the same two places. It is `src/frontend/public/logo.png` of the Shelfmark project, cut to the logo and scaled to 256 by 256 pixels. Shelfmark is published under the MIT License, Copyright (c) 2024 CaliBrain (D-227).
 
 The pictures come with Organizr, which is published under the GNU General Public License, version 3. A logo of an application or a service is a trademark of its owner. Organizr uses it only to show a link to that application or service.
 
@@ -101,7 +101,7 @@ Do this only when the reference version of Organizr changes:
    python web/tools/import-organizr-langpacks.py
    ```
 
-3. Put back what the script removed. It empties `web/public/plugins/images` before it copies, and writes the two picture lists from what it copied. Run `git status`: the folder `plugins/`, the three loose files, `tabs/netronome.png`, `tabs/geometrikks.png` and `tabs/seerr.png` show as deleted. Bring each one back with `git restore <path>`, and put their lines back into `crates/import/src/bundled_images.txt` (`git diff` shows them). Leave `netronome.png` and `geometrikks.png` out of `crates/api/src/handlers/bundled_tab_images.txt`: they aren't offered as tab pictures. Put `seerr.png` back into it, after `sabnzbd.png`.
+3. Put back what the script removed. It empties `web/public/plugins/images` before it copies, and writes the two picture lists from what it copied. Run `git status`: the folder `plugins/`, the three loose files, `tabs/netronome.png`, `tabs/geometrikks.png`, `tabs/seerr.png` and `tabs/shelfmark.png` show as deleted. Bring each one back with `git restore <path>`, and put their lines back into `crates/import/src/bundled_images.txt` (`git diff` shows them). Leave `netronome.png`, `geometrikks.png` and `shelfmark.png` out of `crates/api/src/handlers/bundled_tab_images.txt`: they aren't offered as tab pictures. Put `seerr.png` back into it, after `sabnzbd.png`.
 4. Run the tests of the web interface and of the server (see [CONTRIBUTING](../CONTRIBUTING.md)).
 5. Commit the changed files.
 

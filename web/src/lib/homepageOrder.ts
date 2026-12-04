@@ -162,6 +162,7 @@ export const ORDER_TILES: Record<string, OrderTile> = {
       'transmissionCombine',
       'qBittorrentCombine',
       'uTorrentCombine',
+      'homepageShelfmarkCombine',
     ],
   },
   homepageOrderhealthchecks: {
@@ -220,6 +221,12 @@ export const ORDER_TILES: Record<string, OrderTile> = {
     color: 'bg-success',
     image: 'plugins/images/tabs/geometrikks.png',
     enabledBy: ['homepageGeoMetrikksEnabled'],
+  },
+  // An item of this application only (D-227).
+  homepageOrdershelfmark: {
+    color: 'bg-inverse',
+    image: 'plugins/images/tabs/shelfmark.png',
+    enabledBy: ['homepageShelfmarkEnabled'],
   },
   homepageOrderNetdata: {
     color: 'bg-success',
