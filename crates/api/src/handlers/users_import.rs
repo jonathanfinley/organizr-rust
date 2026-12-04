@@ -3,8 +3,8 @@
 //!
 //! Each new account gets a random password that nobody is told, so its user logs in
 //! through the media server. Jellyfin and Emby name no e-mail address, so an account
-//! from there gets a made-up one that ends in `@placeholder.eml`, as in PHP. Silo names
-//! one for most accounts, which the account gets (D-232).
+//! from there gets a made-up one that ends in `@placeholder.eml`, as in PHP. Only a Silo
+//! administrator's address is kept; every other Silo account gets a made-up one (D-232).
 
 use std::time::SystemTime;
 

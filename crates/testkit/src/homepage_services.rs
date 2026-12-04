@@ -1206,13 +1206,18 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
         ]}),
         "/api/v2/catalog/items/movie:heat-1995" => silo_film(),
         "/api/v2/admin/catalog/items" => {
-            if uri
-                .query()
-                .is_some_and(|query| query.contains("content_ids=movie%3Aheat-1995"))
-            {
+            let query = uri.query().unwrap_or_default();
+            if query.contains("content_ids=movie%3Aheat-1995") {
                 json!({"items": [{
                     "content_id": "movie:heat-1995", "type": "movie", "title": "Heat",
                     "poster_url": "/api/v2/item-posters/movie:heat-1995?sig=made-up&exp=1",
+                }]})
+            } else if query.contains("content_ids=movie%3Asecret") {
+                // The administrator's catalog lists this film. The primary profile does
+                // not, so a picture request for it must not be served.
+                json!({"items": [{
+                    "content_id": "movie:secret", "type": "movie", "title": "Secret",
+                    "poster_url": "/api/v2/item-posters/movie:secret?sig=made-up&exp=1",
                 }]})
             } else {
                 json!({"items": []})

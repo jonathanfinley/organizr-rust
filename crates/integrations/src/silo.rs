@@ -538,34 +538,48 @@ pub struct Checked {
     pub is_admin: bool,
 }
 
+/// What a password check with Silo decided.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoginVerdict {
+    /// Silo took the password, the session was ended, and the password is not temporary.
+    Accepted(Checked),
+    /// Silo refused the name or the password: 401 or 403.
+    Refused,
+    /// The password was not refused, but the login does not count. The session could not
+    /// be ended, or the password is temporary and must be changed in Silo first.
+    NotCounted,
+}
+
 /// Checks a name and a password with the Silo server at `url`, for the login back end
 /// `silo`: a login, and a log-out of that session at once. The login counts only when
 /// the log-out succeeds, as for Jellyfin, so Organizr keeps no session of Silo open.
 ///
 /// A temporary password, which the account must change in Silo first, does not count:
 /// it would become the Organizr password and keep working there after Silo replaced it.
+/// A refusal ([`LoginVerdict::Refused`]) is the only answer that means the password is
+/// wrong. The other answers that do not count leave the password unjudged.
 pub async fn check_password(
     http: &Outbound,
     url: &str,
     username: &str,
     password: &str,
-) -> Result<Option<Checked>, SiloError> {
+) -> Result<LoginVerdict, SiloError> {
     let Some(session) = sign_in(http, url, (username, password), CHECK_DEVICE).await? else {
-        return Ok(None);
+        return Ok(LoginVerdict::Refused);
     };
     if !sign_out(http, url, &session.access_token).await? {
         tracing::warn!(
             "Silo took the login, but did not end the session; the login does not count"
         );
-        return Ok(None);
+        return Ok(LoginVerdict::NotCounted);
     }
     if session.temporary_password {
         tracing::info!(
             "Silo took a temporary password, which must be changed in Silo first; the login does not count"
         );
-        return Ok(None);
+        return Ok(LoginVerdict::NotCounted);
     }
-    Ok(Some(Checked {
+    Ok(LoginVerdict::Accepted(Checked {
         username: session.username,
         email: session.email,
         is_admin: session.is_admin,

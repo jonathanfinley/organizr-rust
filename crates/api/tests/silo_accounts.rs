@@ -278,6 +278,36 @@ async fn single_sign_on_hands_the_refresh_token_of_silo_to_the_browser() {
 }
 
 #[tokio::test]
+async fn a_refused_silo_login_is_not_asked_again_for_single_sign_on() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        // Robin already has an Organizr password, which Silo does not take. The back end
+        // is asked, the stored password then passes, and single sign-on must not ask Silo
+        // a second time.
+        store_user(database, "robin", "robin@organizr.example").await;
+        let app = installed_app_with(
+            database,
+            &backend_settings(
+                &server.url(),
+                &[("authType", json!("both")), ("ssoSilo", json!(true))],
+            ),
+        );
+
+        let answer = log_in(&app, "robin", "the organizr password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(cookie(&answer, "silo_refresh_token").is_none());
+        assert_eq!(logins(&server), 1);
+
+        let again = log_in(&app, "robin", "the organizr password").await;
+        assert_eq!(again.status, StatusCode::OK, "{}", again.body);
+        // The back end still checks the password. Single sign-on stays skipped.
+        assert_eq!(logins(&server), 2);
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn a_refused_single_sign_on_is_not_tried_again_with_the_same_password() {
     on_each_engine(async |database| {
         seed::installed(database).await;

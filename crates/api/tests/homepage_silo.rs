@@ -250,17 +250,41 @@ async fn pictures_come_through_a_fresh_signed_path_and_stay_in_the_cache() {
         assert_eq!(
             paths,
             [
+                "/api/v2/profiles",
+                "/api/v2/catalog/items/movie:heat-1995?poster_width=400&backdrop_width=400",
                 "/api/v2/admin/catalog/items?content_ids=movie%3Aheat-1995&limit=1",
                 "/api/v2/item-posters/movie:heat-1995?sig=made-up&exp=1",
             ]
         );
-        // The signed path carries no key.
-        assert_eq!(server.seen()[1].header("authorization"), None);
+        // The signed path carries no key. The catalog requests do.
+        let seen = server.seen();
+        assert_eq!(seen[3].header("authorization"), None);
+        assert_eq!(
+            seen[2].header("authorization"),
+            Some("Bearer sa_made-up-silo-key")
+        );
 
         // The second time the picture comes from the cache.
         let again = call(&app, As::Admin, "GET", poster, None).await;
         assert_eq!(again.status, StatusCode::OK);
-        assert_eq!(server.seen().len(), 2);
+        assert_eq!(server.seen().len(), 4);
+
+        // The administrator's catalog has a poster for this film. The primary profile
+        // does not list it, so the poster is not served and not fetched.
+        let hidden = "/homepage/image?source=silo&type=Primary&img=movie%3Asecret&height=600&width=400&key=movie%3Asecret-list";
+        let secret = call(&app, As::Admin, "GET", hidden, None).await;
+        assert_eq!(secret.status, StatusCode::NOT_FOUND, "{}", secret.body);
+        let asked: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+        assert!(
+            asked.iter()
+                .any(|path| path.contains("/api/v2/catalog/items/movie:secret")),
+            "{asked:?}"
+        );
+        assert!(
+            asked.iter().all(|path| !path.contains("item-posters/movie:secret")
+                && !path.contains("content_ids=movie%3Asecret")),
+            "{asked:?}"
+        );
 
         // A type that Silo has no picture for, and an id with a slash, name no picture.
         for odd in [

@@ -6,9 +6,10 @@
 //! to Silo is skipped for that user while the Organizr password stays the same.
 //!
 //! A mark names the account, the Silo server and the stored password hash, so a new
-//! Organizr password or another server address clears it without a word. A login with
-//! the back end `silo` clears the marks of its name, because Silo just took that
-//! password. The marks live in memory only: a restart clears them all.
+//! Organizr password or another server address clears it without a word. A refusal from
+//! the login back end `silo` sets the mark too, so the single sign-on of that same login
+//! is not a second attempt. A login that Silo accepts clears the marks of its name. The
+//! marks live in memory only: a restart clears them all.
 
 use std::collections::HashSet;
 use std::sync::Mutex;

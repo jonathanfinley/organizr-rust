@@ -235,13 +235,13 @@ async fn by_silo(
         // Silo also takes the e-mail address of an account, which could be the address of
         // another Organizr account. The Organizr account is found by the name that was
         // typed, so that name must be the user name at Silo.
-        Ok(Some(checked)) if checked.username.to_lowercase() != name => {
+        Ok(silo::LoginVerdict::Accepted(checked)) if checked.username.to_lowercase() != name => {
             tracing::warn!(
                 "Silo took the login with a name that is not the user name of its account; the login does not count"
             );
             None
         }
-        Ok(Some(checked)) => {
+        Ok(silo::LoginVerdict::Accepted(checked)) => {
             // Organizr finds the account by user name or e-mail address. A Silo user name
             // that is an address must not open another account that has it as its address.
             if name.contains('@') {
@@ -262,12 +262,36 @@ async fn by_silo(
             state.silo_refusals().clear(name);
             Some(checked)
         }
-        Ok(None) => None,
+        // Silo refused the password. Remember it for the stored hash, so single sign-on
+        // of this same login does not spend a second of the ten attempts (D-231). A
+        // hash that the login then renews does not match the mark, and is asked again.
+        Ok(silo::LoginVerdict::Refused) => {
+            remember_silo_refusal(state, name, &url).await;
+            None
+        }
+        Ok(silo::LoginVerdict::NotCounted) => None,
         Err(error) => {
             tracing::warn!(%error, service = "Silo", "a login could not be checked");
             None
         }
     }
+}
+
+/// Notes that Silo refused `name`, for the password hash stored now, when that account
+/// exists. Single sign-on reads the same mark and skips Silo.
+async fn remember_silo_refusal(state: &AppState, name: &str, url: &str) {
+    let user = match state.database().users().find_by_login(name).await {
+        Ok(user) => user,
+        Err(error) => {
+            tracing::warn!(%error, "the account of a refused Silo login could not be looked up");
+            return;
+        }
+    };
+    let Some(user) = user else {
+        return;
+    };
+    let mark = format!("{url}\n{}", user.password_hash.expose());
+    state.silo_refusals().refuse(&user.username, &mark);
 }
 
 async fn by_emby(state: &AppState, settings: &Settings, name: &str, password: &str) -> bool {

@@ -311,14 +311,17 @@ pub async fn image(
 }
 
 /// The path on the Silo server of a picture of an item as it is now, and whether the
-/// cache may keep what it gives. Nothing when the item has no such picture on Silo.
+/// cache may keep what it gives. Nothing when the item has no such picture on Silo, or
+/// when the primary profile cannot see the item.
 ///
 /// The administrator's catalog always gives a poster as a path on the server, also for
 /// art in a store or at a metadata provider. The regular catalog may give those
 /// addresses, which Organizr does not fetch, so it serves only what the other lacks: the
-/// wide picture, and posters of what the administrator's catalog doesn't list. A wide
-/// picture that Silo has not stored yet is such an address; the poster stands in for it
-/// and is not kept, so the wide picture shows once Silo has stored it.
+/// wide picture, and posters of what the administrator's catalog doesn't list. That
+/// poster is used only after the primary profile has listed the item, so an item hidden
+/// from the main profile has no picture here. A wide picture that Silo has not stored
+/// yet is an address Organizr does not fetch; the poster stands in for it and is not
+/// kept, so the wide picture shows once Silo has stored it.
 async fn picture_on_server(
     server: &Server<'_>,
     http: &Outbound,
@@ -326,6 +329,14 @@ async fn picture_on_server(
     picture: &str,
     width: u32,
 ) -> Result<Option<(String, bool)>, SiloError> {
+    let Some(profile) = server.primary_profile(http).await? else {
+        return Ok(None);
+    };
+    // The primary profile is the list everyone sees. An item it does not list stays
+    // hidden, including its poster in the administrator's catalog.
+    let Some(details) = server.details(http, &profile, item, (width, width)).await? else {
+        return Ok(None);
+    };
     let admin_poster = async || {
         let found = server.admin_item(http, item).await?;
         Ok::<_, SiloError>(
@@ -340,12 +351,6 @@ async fn picture_on_server(
     {
         return Ok(Some((path, true)));
     }
-    let Some(profile) = server.primary_profile(http).await? else {
-        return Ok(None);
-    };
-    let Some(details) = server.details(http, &profile, item, (width, width)).await? else {
-        return Ok(None);
-    };
     if let Some(path) = silo::picture_path(&details, picture) {
         return Ok(Some((path.to_owned(), true)));
     }
