@@ -6,6 +6,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
+### Changed
+
+- Overseerr is now called **Seerr**, its new name upstream, everywhere: the homepage item, the single sign-on section, the connection test, the help and the docs. The item shows the Seerr logo, which is also offered as a tab picture. Its settings keys are renamed too (`overseerrURL` is `seerrURL`, `homepageOverseerrEnabled` is `homepageSeerrEnabled` and so on), and the server moves the stored values to the new keys when it starts, so nothing needs to be set again. An import from PHP Organizr reads the old keys. The routes are `/api/v2/homepage/seerr/…` and `POST /api/v2/test/seerr`; the old `overseerr` routes still answer, and `PUT /api/v2/config` still takes the old keys. The homepage item keeps the class `org-item-overseerr` for custom CSS (D-225, issue #16).
+
 ## 0.1.1 (2026-12-03)
 
 Images: `ghcr.io/tronyx/organizr-rust:0.1.1` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.1.1` and `tronyx/organizr-rust:latest`.

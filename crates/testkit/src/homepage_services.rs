@@ -1105,14 +1105,14 @@ pub async fn jellyfin() -> StandIn {
     StandIn::start(media_server("authorization", value)).await
 }
 
-/// The API key of the stand-in for the requests of Overseerr.
-pub const OVERSEERR_KEY: &str = "made-up-overseerr-key";
+/// The API key of the stand-in for the requests of Seerr.
+pub const SEERR_KEY: &str = "made-up-seerr-key";
 
-/// The session of the user "robin" at the stand-in for the requests of Overseerr, as
+/// The session of the user "robin" at the stand-in for the requests of Seerr, as
 /// the browser holds it in the `connect.sid` cookie.
-pub const OVERSEERR_SESSION: &str = "s%3Amade-up-session-of-robin.signature";
+pub const SEERR_SESSION: &str = "s%3Amade-up-session-of-robin.signature";
 
-fn overseerr_request(
+fn seerr_request(
     id: u32,
     kind: &str,
     tmdb: u32,
@@ -1131,7 +1131,7 @@ fn overseerr_request(
     })
 }
 
-fn overseerr_reply(
+fn seerr_reply(
     method: &str,
     path: &str,
     by_key: bool,
@@ -1143,16 +1143,16 @@ fn overseerr_reply(
         ("GET", "/api/v1/request" | "/api/v1/request/") if by_key => (
             StatusCode::OK,
             json!({"pageInfo": {"results": 3}, "results": [
-                overseerr_request(31, "movie", 815, "robin", 2, 5, "2020-01-03T10:00:00.000Z"),
-                overseerr_request(32, "tv", 4711, "pat", 1, 3, "2020-01-05T10:00:00.000Z"),
-                overseerr_request(33, "movie", 999, "pat", 3, 1, "2020-01-04T10:00:00.000Z"),
+                seerr_request(31, "movie", 815, "robin", 2, 5, "2020-01-03T10:00:00.000Z"),
+                seerr_request(32, "tv", 4711, "pat", 1, 3, "2020-01-05T10:00:00.000Z"),
+                seerr_request(33, "movie", 999, "pat", 3, 1, "2020-01-04T10:00:00.000Z"),
             ]}),
         ),
         ("GET", "/api/v1/movie/815") if by_key => (
             StatusCode::OK,
             json!({
                 "id": 815, "title": "The Film", "releaseDate": "2019-05-01", "overview": "A film.", "posterPath": "/poster815.jpg", "backdropPath": "/back815.jpg",
-                // As Overseerr answers: who asked for the film.
+                // As Seerr answers: who asked for the film.
                 "mediaInfo": {"status": 5, "requests": [{"id": 31, "requestedBy": {"username": "robin", "email": "robin@example.test"}}]},
             }),
         ),
@@ -1209,7 +1209,7 @@ fn overseerr_reply(
             json!({"message": "You do not have permission to access this endpoint"}),
         ),
         ("GET", "/api/v1/settings/main") if by_key => {
-            (StatusCode::OK, json!({"applicationTitle": "Overseerr"}))
+            (StatusCode::OK, json!({"applicationTitle": "Seerr"}))
         }
         ("GET", "/api/v1/settings/main") => (
             StatusCode::FORBIDDEN,
@@ -1219,18 +1219,18 @@ fn overseerr_reply(
     }
 }
 
-async fn overseerr_api(
+async fn seerr_api(
     headers: HeaderMap,
     method: axum::http::Method,
     uri: axum::http::Uri,
     body: axum::body::Bytes,
 ) -> Response {
     let header_text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
-    let by_key = header_text("x-api-key") == Some(OVERSEERR_KEY);
-    let session = format!("connect.sid={OVERSEERR_SESSION}");
+    let by_key = header_text("x-api-key") == Some(SEERR_KEY);
+    let session = format!("connect.sid={SEERR_SESSION}");
     let by_user = header_text("cookie") == Some(session.as_str());
     let body = serde_json::from_slice(&body).unwrap_or(Value::Null);
-    let (status, answer) = overseerr_reply(method.as_str(), uri.path(), by_key, by_user, &body);
+    let (status, answer) = seerr_reply(method.as_str(), uri.path(), by_key, by_user, &body);
     if answer.is_null() {
         status.into_response()
     } else {
@@ -1238,10 +1238,10 @@ async fn overseerr_api(
     }
 }
 
-/// A stand-in for the API of Overseerr that the homepage uses: three requests, of
-/// which one names a film that Overseerr has no details for.
-pub async fn overseerr_requests() -> StandIn {
-    StandIn::start(Router::new().fallback(overseerr_api)).await
+/// A stand-in for the API of Seerr that the homepage uses: three requests, of
+/// which one names a film that Seerr has no details for.
+pub async fn seerr_requests() -> StandIn {
+    StandIn::start(Router::new().fallback(seerr_api)).await
 }
 
 /// The password of the web interface of the Deluge stand-in.

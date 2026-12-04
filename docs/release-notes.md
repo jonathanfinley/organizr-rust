@@ -47,7 +47,7 @@ Every difference is in [the deviations](deviations.md), with its reason. These a
 - **Custom HTML items** run in a closed frame, unless you switch the item to trusted. Their links to the PHP pop-ups, such as `#new-request` or `#speedtest-area`, open the matching search or page (details: D-61, D-76, D-111).
 - **Plugins of other authors** are WebAssembly extensions, not PHP files. See [Extensions](extensions.md) (details: D-75).
 - **Get Plex Token** opens the login page of Plex instead of asking for your Plex password (details: D-107).
-- **The search for new requests** asks Overseerr or Ombi through the server, not TMDB from the browser, and has no suggestion lists (details: D-108).
+- **The search for new requests** asks Seerr or Ombi through the server, not TMDB from the browser, and has no suggestion lists (details: D-108).
 - **Languages.** Texts that only this version has stay in English (details: D-109).
 - **Safer logins.** A login through Plex or Emby Connect never opens an Admin or Co-Admin account, except the Plex owner's, and no outside service replaces an Admin or Co-Admin password (details: D-127).
 - **Secrets** (passwords, tokens and API keys of your services) are stored encrypted in the database, and the API shows them masked.

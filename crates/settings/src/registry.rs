@@ -12,11 +12,17 @@ use thiserror::Error;
 use crate::choices::{AuthType, UnsortedTabs};
 use crate::codec::{Anything, Choice, Codec, Flag, List, Number, Secret, Text, TextNumber};
 
-/// Settings that the defaults of PHP name differently from the key that PHP reads and its
-/// form writes: each default of PHP with the key that holds its value here (D-112). PHP's
-/// defaults have `ProwlarrURL`, but its form and its code use `prowlarrURL`, so in PHP the
-/// value that an Admin saves is in the second key.
-pub const RENAMED_SETTINGS: [(&str, &str); 4] = [
+/// Settings of PHP that have another key here: each key of PHP with the key that holds its
+/// value here. The import reads the value of PHP under the new key, and the server moves a
+/// stored value to it when it starts.
+///
+/// - The defaults of PHP name the settings of Prowlarr differently from the key that PHP
+///   reads and its form writes (D-112). PHP's defaults have `ProwlarrURL`, but its form
+///   and its code use `prowlarrURL`, so in PHP the value that an Admin saves is in the
+///   second key.
+/// - Overseerr was renamed Seerr upstream, and so were its settings here (D-225):
+///   `overseerrURL` is `seerrURL`.
+pub const RENAMED_SETTINGS: [(&str, &str); 25] = [
     ("ProwlarrURL", "prowlarrURL"),
     ("ProwlarrToken", "prowlarrToken"),
     (
@@ -24,6 +30,39 @@ pub const RENAMED_SETTINGS: [(&str, &str); 4] = [
         "prowlarrUseCustomCertificate",
     ),
     ("ProwlarrDisableCertCheck", "prowlarrDisableCertCheck"),
+    ("overseerrURL", "seerrURL"),
+    ("overseerrToken", "seerrToken"),
+    ("overseerrFallbackUser", "seerrFallbackUser"),
+    ("overseerrFallbackPassword", "seerrFallbackPassword"),
+    ("overseerrDisableCertCheck", "seerrDisableCertCheck"),
+    ("overseerrUseCustomCertificate", "seerrUseCustomCertificate"),
+    ("ssoOverseerr", "ssoSeerr"),
+    ("homepageOverseerrEnabled", "homepageSeerrEnabled"),
+    ("homepageOverseerrAuth", "homepageSeerrAuth"),
+    ("homepageOverseerrRequestAuth", "homepageSeerrRequestAuth"),
+    ("overseerrLimitUser", "seerrLimitUser"),
+    ("overseerrRefresh", "seerrRefresh"),
+    ("overseerrTvDefault", "seerrTvDefault"),
+    ("overseerrPrefer4K", "seerrPrefer4K"),
+    ("homepageOrderoverseerr", "homepageOrderseerr"),
+    ("overseerrLimit", "seerrLimit"),
+    (
+        "overseerrDefaultFilterAvailable",
+        "seerrDefaultFilterAvailable",
+    ),
+    (
+        "overseerrDefaultFilterUnavailable",
+        "seerrDefaultFilterUnavailable",
+    ),
+    (
+        "overseerrDefaultFilterApproved",
+        "seerrDefaultFilterApproved",
+    ),
+    (
+        "overseerrDefaultFilterUnapproved",
+        "seerrDefaultFilterUnapproved",
+    ),
+    ("overseerrDefaultFilterDenied", "seerrDefaultFilterDenied"),
 ];
 
 /// Beginnings of the keys of PHP's settings for parts that were removed, because the
@@ -262,12 +301,12 @@ settings! {
     ombi_fallback_password: Secret = "ombiFallbackPassword", String::new();
     ombi_disable_cert_check: Flag = "ombiDisableCertCheck", false;
     ombi_use_custom_certificate: Flag = "ombiUseCustomCertificate", false;
-    overseerr_url: Text = "overseerrURL", String::new();
-    overseerr_token: Secret = "overseerrToken", String::new();
-    overseerr_fallback_user: Text = "overseerrFallbackUser", String::new();
-    overseerr_fallback_password: Secret = "overseerrFallbackPassword", String::new();
-    overseerr_disable_cert_check: Flag = "overseerrDisableCertCheck", false;
-    overseerr_use_custom_certificate: Flag = "overseerrUseCustomCertificate", false;
+    seerr_url: Text = "seerrURL", String::new();
+    seerr_token: Secret = "seerrToken", String::new();
+    seerr_fallback_user: Text = "seerrFallbackUser", String::new();
+    seerr_fallback_password: Secret = "seerrFallbackPassword", String::new();
+    seerr_disable_cert_check: Flag = "seerrDisableCertCheck", false;
+    seerr_use_custom_certificate: Flag = "seerrUseCustomCertificate", false;
     petio_url: Text = "petioURL", String::new();
     petio_token: Secret = "petioToken", String::new();
     petio_fallback_user: Text = "petioFallbackUser", String::new();
@@ -277,7 +316,7 @@ settings! {
     sso_tautulli: Flag = "ssoTautulli", false;
     sso_tautulli_auth: TextNumber<u32> = "ssoTautulliAuth", 4;
     sso_jellyfin: Flag = "ssoJellyfin", false;
-    sso_overseerr: Flag = "ssoOverseerr", false;
+    sso_seerr: Flag = "ssoSeerr", false;
     sso_petio: Flag = "ssoPetio", false;
     sso_komga: Flag = "ssoKomga", false;
     sso_komga_auth: TextNumber<u32> = "ssoKomgaAuth", 4;
@@ -501,17 +540,17 @@ settings! {
     homepage_ombi_enabled: Flag = "homepageOmbiEnabled", false;
     homepage_ombi_auth: TextNumber<u32> = "homepageOmbiAuth", 1;
     homepage_ombi_request_auth: TextNumber<u32> = "homepageOmbiRequestAuth", 1;
-    homepage_overseerr_enabled: Flag = "homepageOverseerrEnabled", false;
-    homepage_overseerr_auth: TextNumber<u32> = "homepageOverseerrAuth", 1;
-    homepage_overseerr_request_auth: TextNumber<u32> = "homepageOverseerrRequestAuth", 1;
+    homepage_seerr_enabled: Flag = "homepageSeerrEnabled", false;
+    homepage_seerr_auth: TextNumber<u32> = "homepageSeerrAuth", 1;
+    homepage_seerr_request_auth: TextNumber<u32> = "homepageSeerrRequestAuth", 1;
     homepage_jellyfin_instead: Flag = "homepageJellyfinInstead", false;
     ombi_limit_user: Flag = "ombiLimitUser", false;
     ombi_refresh: TextNumber<u64> = "ombiRefresh", 600_000;
     ombi_tv_default: Text = "ombiTvDefault", "all".to_owned();
-    overseerr_limit_user: Flag = "overseerrLimitUser", false;
-    overseerr_refresh: TextNumber<u64> = "overseerrRefresh", 600_000;
-    overseerr_tv_default: Text = "overseerrTvDefault", "all".to_owned();
-    overseerr_prefer4_k: Flag = "overseerrPrefer4K", false;
+    seerr_limit_user: Flag = "seerrLimitUser", false;
+    seerr_refresh: TextNumber<u64> = "seerrRefresh", 600_000;
+    seerr_tv_default: Text = "seerrTvDefault", "all".to_owned();
+    seerr_prefer4_k: Flag = "seerrPrefer4K", false;
     homepage_weather_and_air_enabled: Flag = "homepageWeatherAndAirEnabled", false;
     homepage_weather_and_air_auth: TextNumber<u32> = "homepageWeatherAndAirAuth", 1;
     homepage_weather_and_air_refresh: TextNumber<u64> = "homepageWeatherAndAirRefresh", 3_600_000;
@@ -580,7 +619,7 @@ settings! {
     homepage_ordercustomhtml07: TextNumber<u32> = "homepageOrdercustomhtml07", 36;
     homepage_ordercustomhtml08: TextNumber<u32> = "homepageOrdercustomhtml08", 37;
     homepage_order_utorrent: TextNumber<u32> = "homepageOrderuTorrent", 38;
-    homepage_orderoverseerr: TextNumber<u32> = "homepageOrderoverseerr", 39;
+    homepage_orderseerr: TextNumber<u32> = "homepageOrderseerr", 39;
     homepage_order_bookmarks: TextNumber<u32> = "homepageOrderBookmarks", 40;
     homepage_order_donate: TextNumber<u32> = "homepageOrderDonate", 41;
     homepage_order_adguard: TextNumber<u32> = "homepageOrderAdguard", 42;
@@ -716,7 +755,7 @@ settings! {
     debug_area_auth: TextNumber<u32> = "debugAreaAuth", 1;
     commit: Text = "commit", "n/a".to_owned();
     ombi_limit: TextNumber<u32> = "ombiLimit", 50;
-    overseerr_limit: TextNumber<u32> = "overseerrLimit", 50;
+    seerr_limit: TextNumber<u32> = "seerrLimit", 50;
     local_ip_from: Text = "localIPFrom", String::new();
     local_ip_to: Text = "localIPTo", String::new();
     sandbox: Text = "sandbox", "allow-presentation,allow-forms,allow-same-origin,allow-pointer-lock,allow-scripts,allow-popups,allow-modals,allow-top-navigation,allow-downloads,allow-orientation-lock,allow-popups-to-escape-sandbox,allow-top-navigation-by-user-activation".to_owned();
@@ -729,11 +768,11 @@ settings! {
     ombi_default_filter_approved: Flag = "ombiDefaultFilterApproved", true;
     ombi_default_filter_unapproved: Flag = "ombiDefaultFilterUnapproved", true;
     ombi_default_filter_denied: Flag = "ombiDefaultFilterDenied", true;
-    overseerr_default_filter_available: Flag = "overseerrDefaultFilterAvailable", true;
-    overseerr_default_filter_unavailable: Flag = "overseerrDefaultFilterUnavailable", true;
-    overseerr_default_filter_approved: Flag = "overseerrDefaultFilterApproved", true;
-    overseerr_default_filter_unapproved: Flag = "overseerrDefaultFilterUnapproved", true;
-    overseerr_default_filter_denied: Flag = "overseerrDefaultFilterDenied", true;
+    seerr_default_filter_available: Flag = "seerrDefaultFilterAvailable", true;
+    seerr_default_filter_unavailable: Flag = "seerrDefaultFilterUnavailable", true;
+    seerr_default_filter_approved: Flag = "seerrDefaultFilterApproved", true;
+    seerr_default_filter_unapproved: Flag = "seerrDefaultFilterUnapproved", true;
+    seerr_default_filter_denied: Flag = "seerrDefaultFilterDenied", true;
     self_signed_cert: Text = "selfSignedCert", String::new();
     homepage_plex_recently_added_method: Text = "homepagePlexRecentlyAddedMethod", "legacy".to_owned();
     auth_proxy_enabled: Flag = "authProxyEnabled", false;

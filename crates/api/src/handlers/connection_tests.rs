@@ -249,25 +249,25 @@ async fn tautulli(test: &Test<'_>) -> Outcome {
     }
 }
 
-async fn overseerr(test: &Test<'_>, caller: &Caller) -> Outcome {
+async fn seerr(test: &Test<'_>, caller: &Caller) -> Outcome {
     let settings = test.state.settings();
     Permissions {
         enabled: Vec::new(),
         auth: Vec::new(),
-        not_empty: vec!["overseerrURL".to_owned(), "overseerrToken".to_owned()],
+        not_empty: vec!["seerrURL".to_owned(), "seerrToken".to_owned()],
     }
     .check(&settings, caller)?;
     let url = format!(
         "{}/api/v1/settings/main",
-        full_address(&settings.overseerr_url)?
+        full_address(&settings.seerr_url)?
     );
     let probe = Probe {
         url: &url,
         headers: &[
             ("Accept", "application/json"),
-            ("X-Api-Key", &settings.overseerr_token),
+            ("X-Api-Key", &settings.seerr_token),
         ],
-        never_check_certificate: settings.overseerr_disable_cert_check,
+        never_check_certificate: settings.seerr_disable_cert_check,
         ..Probe::default()
     };
     if test.get(probe).await.map_err(unreachable)?.is_success() {
@@ -808,7 +808,7 @@ enum Service {
     Sabnzbd,
     Qbittorrent,
     Tautulli,
-    Overseerr,
+    Seerr,
     Ombi,
     Sickrage,
     Nzbget,
@@ -841,7 +841,7 @@ const fn uses_custom_certificate(service: Service, settings: &Settings) -> bool 
         Service::Sabnzbd => settings.sabnzbd_use_custom_certificate,
         Service::Qbittorrent => settings.qbittorrent_use_custom_certificate,
         Service::Tautulli => settings.tautulli_use_custom_certificate,
-        Service::Overseerr => settings.overseerr_use_custom_certificate,
+        Service::Seerr => settings.seerr_use_custom_certificate,
         Service::Ombi => settings.ombi_use_custom_certificate,
         Service::Sickrage => settings.sickrage_use_custom_certificate,
         Service::Nzbget => settings.nzbget_use_custom_certificate,
@@ -904,7 +904,7 @@ async fn run(state: &AppState, caller: &Caller, service: Service) -> Outcome {
         Service::Sabnzbd => sabnzbd(&test).await,
         Service::Qbittorrent => qbittorrent(&test).await,
         Service::Tautulli => tautulli(&test).await,
-        Service::Overseerr => overseerr(&test, caller).await,
+        Service::Seerr => seerr(&test, caller).await,
         Service::Ombi => ombi(&test).await,
         Service::Sickrage => sick_rage(&test).await,
         Service::Nzbget => nzbget(&test).await,
@@ -976,9 +976,9 @@ test_route!(
     Service::Tautulli
 );
 test_route!(
-    /// `POST /test/overseerr`.
-    test_overseerr,
-    Service::Overseerr
+    /// `POST /test/seerr`.
+    test_seerr,
+    Service::Seerr
 );
 test_route!(
     /// `POST /test/ombi`.

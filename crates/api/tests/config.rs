@@ -92,6 +92,54 @@ async fn configuration_is_for_admins_and_co_admins() {
 }
 
 #[tokio::test]
+async fn keys_of_overseerr_change_the_settings_of_seerr() {
+    // Overseerr was renamed Seerr; a value sent under an old key goes to the new key
+    // (D-225).
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let app = installed_app(database);
+
+        change(
+            &app,
+            json!({
+                "overseerrURL": "http://seerr:5055",
+                "overseerrToken": "a-seerr-key",
+                "homepageOverseerrEnabled": true,
+                "homepageOrderoverseerr": "7",
+            }),
+        )
+        .await;
+
+        assert_eq!(setting(&app, "seerrURL").await, json!("http://seerr:5055"));
+        assert_eq!(setting(&app, "seerrToken").await, json!(SECURE));
+        assert_eq!(setting(&app, "homepageSeerrEnabled").await, json!(true));
+        assert_eq!(setting(&app, "homepageOrderseerr").await, json!("7"));
+        let stored = rows(database).await;
+        assert!(stored.contains_key("seerrToken"), "{stored:#?}");
+        assert!(
+            stored.keys().all(|key| !key.contains("verseerr")),
+            "{stored:#?}"
+        );
+        // Only the keys of Overseerr have a second name: the names of PHP's defaults of
+        // Prowlarr (D-112) are no settings.
+        let answer = call(
+            &app,
+            As::Admin,
+            "PUT",
+            "/config",
+            Some(json!({"ProwlarrURL": "http://prowlarr:9696"})),
+        )
+        .await;
+        assert_refused(
+            &answer,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Config item: ProwlarrURL is not a setting",
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn secret_is_never_shown() {
     on_each_engine(async |database| {
         seed::installed(database).await;
@@ -445,7 +493,7 @@ async fn single_sign_on_settings_are_changed_by_the_admin_only() {
         // The switches that send the password of every login onward (D-135).
         for (key, value) in [
             ("ssoOmbi", json!(true)),
-            ("ssoOverseerr", json!(true)),
+            ("ssoSeerr", json!(true)),
             ("ssoTautulli", json!(true)),
             ("ssoTautulliAuth", json!("0")),
             ("ssoJellyfin", json!(true)),
@@ -466,7 +514,7 @@ async fn single_sign_on_settings_are_changed_by_the_admin_only() {
         // The addresses stay open to a Co-Admin until single sign-on sends passwords there.
         let addresses = [
             ("ssoOmbi", "ombiURL"),
-            ("ssoOverseerr", "overseerrURL"),
+            ("ssoSeerr", "seerrURL"),
             ("ssoTautulli", "tautulliURL"),
             ("ssoPetio", "petioURL"),
             ("ssoKomga", "komgaURL"),

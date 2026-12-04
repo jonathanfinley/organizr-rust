@@ -1409,6 +1409,50 @@ mod tests {
     }
 
     #[test]
+    fn overseerr_settings_of_php_are_imported_under_the_seerr_keys() {
+        let secrets = SecretBox::with_random_key().expect("a key can be made");
+        let setting = |key: &str, value: serde_json::Value| (key.to_owned(), value);
+        // Overseerr was renamed Seerr, and so were its settings here (D-225).
+        let install = LegacyInstall {
+            config: vec![
+                setting("overseerrURL", json!("http://overseerr:5055")),
+                setting("overseerrToken", json!("the-key")),
+                setting("ssoOverseerr", json!(true)),
+                setting("homepageOverseerrEnabled", json!(true)),
+                setting("homepageOrderoverseerr", json!("7")),
+                setting("overseerrDefaultFilterDenied", json!(false)),
+            ],
+            ..LegacyInstall::default()
+        };
+
+        let plan = plan(&install, &secrets).expect("a plan can be made");
+
+        let keys: Vec<&str> = plan.data.settings.iter().map(|s| s.key.as_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "homepageOrderseerr",
+                "homepageSeerrEnabled",
+                "seerrDefaultFilterDenied",
+                "seerrToken",
+                "seerrURL",
+                "ssoSeerr",
+            ]
+        );
+        assert_eq!(plan.data.settings[4].value, "\"http://overseerr:5055\"");
+        let sealed: String =
+            serde_json::from_str(&plan.data.settings[3].value).expect("a sealed text");
+        assert_eq!(
+            secrets
+                .open("seerrToken", &sealed)
+                .expect("sealed under the new key"),
+            "the-key"
+        );
+        assert_eq!(plan.data.legacy_settings, []);
+        assert_eq!(plan.report.legacy_settings, [] as [String; 0]);
+    }
+
+    #[test]
     fn invites_of_the_plugin_are_planned_with_repairs() {
         let row = |id: &'static str,
                    code: Option<&'static str>,

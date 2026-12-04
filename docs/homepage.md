@@ -32,7 +32,7 @@ The tab starts with the group **User**, so guests don't see it until you change 
 Fields named **Multiple URL's** or **Multiple API Key/Token's** take several values: type one, then press Enter or a comma, or click outside the field, and it becomes a chip. Select a chip to edit it again.
 
 > [!NOTE]
-> If you picked **Business** as the use of the install in the setup wizard, the cards of the media servers, downloaders, calendars and request services (Plex, Emby, Jellyfin, Tautulli, Sonarr, Radarr, Lidarr, SickRage, CouchPotato, Trakt, iCal, Overseerr, Ombi, Donate, Emby live TV and all download clients) are not listed, as in PHP Organizr. All other items are listed for both.
+> If you picked **Business** as the use of the install in the setup wizard, the cards of the media servers, downloaders, calendars and request services (Plex, Emby, Jellyfin, Tautulli, Sonarr, Radarr, Lidarr, SickRage, CouchPotato, Trakt, iCal, Seerr, Ombi, Donate, Emby live TV and all download clients) are not listed, as in PHP Organizr. All other items are listed for both.
 
 ### 👥 Who sees an item
 
@@ -54,7 +54,7 @@ Each tile is named after its order setting without `homepageOrder`, for example 
 
 ### 🧪 Test the connection of a service
 
-These items have a **Test Connection** button: Plex, Emby, Jellyfin, Emby live TV, JellyStat, Tautulli, Overseerr, Ombi, Sonarr, Radarr, Lidarr, SickRage, SABnzbd, qBittorrent, NZBGet, Transmission, Deluge, rTorrent, uTorrent, JDownloader, Pi-hole, Jackett, Prowlarr, AdGuard Home and UniFi. UniFi has a second button, **Get Unifi Site**.
+These items have a **Test Connection** button: Plex, Emby, Jellyfin, Emby live TV, JellyStat, Tautulli, Seerr, Ombi, Sonarr, Radarr, Lidarr, SickRage, SABnzbd, qBittorrent, NZBGet, Transmission, Deluge, rTorrent, uTorrent, JDownloader, Pi-hole, Jackett, Prowlarr, AdGuard Home and UniFi. UniFi has a second button, **Get Unifi Site**.
 
 1. Enter the address and the key or login.
 2. Select **Save**. The test reads the stored settings, so the button is off ("Save the settings before you test.") while you have unsaved changes.
@@ -155,7 +155,7 @@ What the file must be, and what it does:
 | | [🧲 rTorrent](#-rtorrent) | Torrents and their progress |
 | | [🌀 uTorrent](#-utorrent) | Torrents and their progress |
 | | [☕ JDownloader](#-jdownloader) | Packages that download and wait |
-| 📺 Requests | [🍿 Overseerr](#-overseerr) | Requests, with approve, deny and a search to request more |
+| 📺 Requests | [🍿 Seerr](#-seerr) | Requests, with approve, deny and a search to request more |
 | | [🎫 Ombi](#-ombi) | Requests, with approve, deny and a search to request more |
 | | [🔍 Request a show or movie](#-request-a-show-or-movie) | The search that makes new requests |
 | 📅 Calendars | [📆 The calendar](#-the-calendar) | One calendar for all sources below |
@@ -607,39 +607,41 @@ Organizr talks to rTorrent with XML-RPC. It adds `/RPC2` to the address, unless 
 
 ## 📺 Requests
 
-### 🍿 Overseerr
+### 🍿 Seerr
 
-**Shows:** requests for films and series in Overseerr, newest first. A request opens its details, where an Admin or Co-Admin can approve, deny, delete, and mark it available or not available. (PHP Organizr lets everyone who sees the requests do that.) Users can [request more](#-request-a-show-or-movie) with the search.
+Seerr is the new name of Overseerr. PHP Organizr and older versions of this one call it Overseerr. The settings keys were renamed from `overseerr…` to `seerr…`; Organizr moves your saved values over when it starts, and an import from PHP Organizr reads the old keys. The old routes `/api/v2/homepage/overseerr/…` and `test/overseerr` still answer, and `PUT /api/v2/config` still takes the old keys and stores the values under the new ones (D-225).
 
-**You need:** Overseerr's address and API key (Overseerr › **Settings › General › API Key**). New requests also need [single sign-on](single-sign-on.md) for Overseerr.
+**Shows:** requests for films and series in Seerr, newest first. A request opens its details, where an Admin or Co-Admin can approve, deny, delete, and mark it available or not available. (PHP Organizr lets everyone who sees the requests do that.) Users can [request more](#-request-a-show-or-movie) with the search.
+
+**You need:** Seerr's address and API key (Seerr › **Settings › General › API Key**). New requests also need [single sign-on](single-sign-on.md) for Seerr.
 
 | Section › Label | Key | Notes |
 |---|---|---|
-| Enable › **Enable** / **Minimum Authentication** | `homepageOverseerrEnabled` / `homepageOverseerrAuth` | |
-| Attention › **Default Request Service** | `defaultRequestService` | Ombi or Overseerr. Not used by this interface (see [below](#-settings-that-do-nothing-yet)) |
-| Connection › **URL** / **API Key/Token** | `overseerrURL` / `overseerrToken` | Same settings as on **System Settings › SSO** |
-| Connection › **Overseerr Fallback User** / **Overseerr Fallback Password** | `overseerrFallbackUser` / `overseerrFallbackPassword` | The single sign-on fallback account. Never your admin account |
-| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `overseerrDisableCertCheck` / `overseerrUseCustomCertificate` | |
-| Default filter › **Show Available**, **Show Unavailable**, **Show Approved**, **Show Unapproved**, **Show Denied** | `overseerrDefaultFilterAvailable`, `…Unavailable`, `…Approved`, `…Unapproved`, `…Denied` | Not used by the Overseerr item yet |
-| Options › **Minimum Group to Request** | `homepageOverseerrRequestAuth` | Who may make new requests |
-| Options › **TV Show Default Request** | `overseerrTvDefault` | **All Seasons** (`all`), **First Season Only** (`first`), **Last Season Only** (`last`), **Let User Select** (`user`) |
-| Options › **Limit to User** | `overseerrLimitUser` | Users see only their own requests |
-| Options › **Item Limit** | `overseerrLimit` | Most requests loaded |
-| Options › **Prefer 4K Server** | `overseerrPrefer4K` | Send new requests to the 4K service |
-| Options › **Refresh Seconds** | `overseerrRefresh` | |
-| Homepage Order | `homepageOrderoverseerr` | |
+| Enable › **Enable** / **Minimum Authentication** | `homepageSeerrEnabled` / `homepageSeerrAuth` | |
+| Attention › **Default Request Service** | `defaultRequestService` | Ombi or Seerr. Not used by this interface (see [below](#-settings-that-do-nothing-yet)) |
+| Connection › **URL** / **API Key/Token** | `seerrURL` / `seerrToken` | Same settings as on **System Settings › SSO** |
+| Connection › **Seerr Fallback User** / **Seerr Fallback Password** | `seerrFallbackUser` / `seerrFallbackPassword` | The single sign-on fallback account. Never your admin account |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `seerrDisableCertCheck` / `seerrUseCustomCertificate` | |
+| Default filter › **Show Available**, **Show Unavailable**, **Show Approved**, **Show Unapproved**, **Show Denied** | `seerrDefaultFilterAvailable`, `…Unavailable`, `…Approved`, `…Unapproved`, `…Denied` | Not used by the Seerr item yet |
+| Options › **Minimum Group to Request** | `homepageSeerrRequestAuth` | Who may make new requests |
+| Options › **TV Show Default Request** | `seerrTvDefault` | **All Seasons** (`all`), **First Season Only** (`first`), **Last Season Only** (`last`), **Let User Select** (`user`) |
+| Options › **Limit to User** | `seerrLimitUser` | Users see only their own requests |
+| Options › **Item Limit** | `seerrLimit` | Most requests loaded |
+| Options › **Prefer 4K Server** | `seerrPrefer4K` | Send new requests to the 4K service |
+| Options › **Refresh Seconds** | `seerrRefresh` | |
+| Homepage Order | `homepageOrderseerr` | |
 
-**Test:** **Test Connection** (`test/overseerr`).
+**Test:** **Test Connection** (`test/seerr`).
 
 **Good to know:**
 
-- With **Limit to User**, users see their own requests plus those of the single sign-on fallback user. Organizr matches your Organizr user name with the Overseerr user name. Admins and Co-Admins see all requests. The details of a title then name nobody who asked for it, for users (D-151).
-- New requests are made *as you*, with the Overseerr session that single sign-on gave your browser.
+- With **Limit to User**, users see their own requests plus those of the single sign-on fallback user. Organizr matches your Organizr user name with the Seerr user name. Admins and Co-Admins see all requests. The details of a title then name nobody who asked for it, for users (D-151).
+- New requests are made *as you*, with the Seerr session that single sign-on gave your browser.
 - With **Let User Select**, a series request from the search fails with "Seasons requested was not supplied", because the search has no season picker. Pick another choice if your users request series from Organizr.
 
 ### 🎫 Ombi
 
-**Shows:** requests for films and series in Ombi, newest first, with the same details and Admin buttons as [Overseerr](#-overseerr). Users can switch each state on and off on the homepage.
+**Shows:** requests for films and series in Ombi, newest first, with the same details and Admin buttons as [Seerr](#-seerr). Users can switch each state on and off on the homepage.
 
 **You need:** Ombi's address and API key (Ombi › **Settings › Configuration › General › Api Key**). New requests also need [single sign-on](single-sign-on.md) for Ombi.
 
@@ -666,16 +668,16 @@ Organizr talks to rTorrent with XML-RPC. It adds `/RPC2` to the address, unless 
 
 **Good to know:**
 
-- **Limit to User** works as for Overseerr: your own requests plus the fallback user's; Admins and Co-Admins see all.
+- **Limit to User** works as for Seerr: your own requests plus the fallback user's; Admins and Co-Admins see all.
 - New requests are made *as you*, with the Ombi token that single sign-on gave your browser. Before a request, Organizr asks Ombi whether the title is available or requested already; for a series, Ombi also names its TheTVDB ID, which the request needs.
 - Scripts: `GET /api/v2/homepage/ombi/requests`, or with type, count and offset: `GET /api/v2/homepage/ombi/requests/movie/10/20` (type `movie`, `tv` or `both`). New request: `POST /api/v2/homepage/ombi/requests/{type}/{id}`, with type `movie` or `tv` and the title's ID in The Movie Database.
 
 ### 🔍 Request a show or movie
 
-The Overseerr and Ombi items have a search button (🔍, "Request a Show or Movie") in their heading.
+The Seerr and Ombi items have a search button (🔍, "Request a Show or Movie") in their heading.
 
-1. Select the search button on the Overseerr or Ombi item.
-2. Type a title and select **Search**. The matches show as posters. Overseerr also marks a title **Available** or **Requested**. With many matches, use **Previous** and **Next**.
+1. Select the search button on the Seerr or Ombi item.
+2. Type a title and select **Search**. The matches show as posters. Seerr also marks a title **Available** or **Requested**. With many matches, use **Previous** and **Next**.
 3. Select a poster. Its details open.
 4. Select **Request**. A message confirms it, and the list reloads. A title that's already available or requested shows its state instead of the button.
 
@@ -685,9 +687,9 @@ The button shows only when all of these are true: the item is on, you have its *
 
 **Good to know:**
 
-- Your browser only talks to Organizr. The server asks Overseerr or Ombi with the stored API key (D-108). There are no suggestion lists as in PHP Organizr, and a search text is at most 200 bytes.
+- Your browser only talks to Organizr. The server asks Seerr or Ombi with the stored API key (D-108). There are no suggestion lists as in PHP Organizr, and a search text is at most 200 bytes.
 - A custom HTML link to `#new-request` opens this search too (D-111).
-- Scripts: `GET /api/v2/homepage/overseerr/search/{query}` (and `/{page}`), `GET /api/v2/homepage/ombi/search/{query}`.
+- Scripts: `GET /api/v2/homepage/seerr/search/{query}` (and `/{page}`), `GET /api/v2/homepage/ombi/search/{query}`.
 
 ## 📅 Calendars
 
@@ -1434,8 +1436,8 @@ These settings are in the forms, and this version stores them, but nothing reads
 |---|---|---|
 | **Time Format**, **Locale** | `calendarTimeFormat`, `calendarLocale` | Calendar settings |
 | **Target Tab** | `sonarrFrameTarget`, `radarrFrameTarget`, `lidarrFrameTarget` | Sent with each event, but the link always opens in a new window |
-| **Default Request Service** | `defaultRequestService` | Overseerr; `GET /api/v2/launch` reports it, the homepage shows a search on each requests item |
-| **Show Available** … **Show Denied** | `overseerrDefaultFilter…` | Overseerr; `GET /api/v2/launch` reports them. Ombi's filters do work |
+| **Default Request Service** | `defaultRequestService` | Seerr; `GET /api/v2/launch` reports it, the homepage shows a search on each requests item |
+| **Show Available** … **Show Denied** | `seerrDefaultFilter…` | Seerr; `GET /api/v2/launch` reports them. Ombi's filters do work |
 | **Days of Completed Recordings** | `homepageEmbyLiveTVTrackerDaysShown` | Emby live TV |
 | **Show Recent Activity** | `homepageJellyStatShowRecentActivity` | JellyStat |
 

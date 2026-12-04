@@ -129,10 +129,10 @@ export const ORDER_TILES: Record<string, OrderTile> = {
     image: 'plugins/images/tabs/ombi.png',
     enabledBy: ['homepageOmbiEnabled'],
   },
-  homepageOrderoverseerr: {
+  homepageOrderseerr: {
     color: 'bg-inverse',
-    image: 'plugins/images/tabs/overseerr.png',
-    enabledBy: ['homepageOverseerrEnabled'],
+    image: 'plugins/images/tabs/seerr.png',
+    enabledBy: ['homepageSeerrEnabled'],
   },
   homepageOrderDonate: {
     color: 'bg-primary',

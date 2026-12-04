@@ -175,6 +175,7 @@ plugins/images/tabs/rsscrawler.png
 plugins/images/tabs/rustdesk.png
 plugins/images/tabs/rutorrent.png
 plugins/images/tabs/sabnzbd.png
+plugins/images/tabs/seerr.png
 plugins/images/tabs/sickbeard.png
 plugins/images/tabs/sickrage.png
 plugins/images/tabs/sonarr.png

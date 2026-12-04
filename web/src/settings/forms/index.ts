@@ -35,7 +35,7 @@ import { NETRONOME } from './homepage/netronome';
 import { NZBGET } from './homepage/nzbget';
 import { OCTOPRINT } from './homepage/octoprint';
 import { OMBI } from './homepage/ombi';
-import { OVERSEERR } from './homepage/overseerr';
+import { SEERR } from './homepage/seerr';
 import { PI_HOLE } from './homepage/pi-hole';
 import { ADGUARDHOME } from './homepage/adguardhome';
 import { PLEX } from './homepage/plex';
@@ -98,7 +98,7 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
   NZBGET,
   OCTOPRINT,
   OMBI,
-  OVERSEERR,
+  SEERR,
   PI_HOLE,
   ADGUARDHOME,
   PLEX,
