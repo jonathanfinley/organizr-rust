@@ -232,16 +232,6 @@ async fn pictures_come_through_a_fresh_signed_path_and_stay_in_the_cache() {
         assert_eq!(again.status, StatusCode::OK);
         assert_eq!(server.seen().len(), 2);
 
-        // The wide picture is on another host, so it is not fetched.
-        let wide = "/homepage/image?source=silo&type=Backdrop&img=movie%3Aheat-1995&height=675&width=1200&key=movie%3Aheat-1995-np";
-        let refused = call(&app, As::Admin, "GET", wide, None).await;
-        assert_eq!(refused.status, StatusCode::NOT_FOUND, "{}", refused.body);
-        assert!(
-            server
-                .seen()
-                .iter()
-                .all(|seen| !seen.path.contains("cdn.example.com"))
-        );
         // A type that Silo has no picture for, and an id with a slash, name no picture.
         for odd in [
             "/homepage/image?source=silo&type=Thumb&img=movie%3Aheat-1995&height=6&width=4&key=x-list",
@@ -250,6 +240,51 @@ async fn pictures_come_through_a_fresh_signed_path_and_stay_in_the_cache() {
             let answer = call(&app, As::Admin, "GET", odd, None).await;
             assert_eq!(answer.status, StatusCode::NOT_FOUND, "{odd}");
         }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_wide_picture_that_silo_has_not_stored_shows_the_poster_without_keeping_it() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let folder = tempfile::tempdir().expect("a folder for the pictures");
+        let app = installed_app_in(database, folder.path());
+        let saved = call(
+            &app,
+            As::Admin,
+            "PUT",
+            "/config",
+            Some(json!({
+                "homepageSiloEnabled": true,
+                "homepageSiloAuth": 4,
+                "siloURL": server.url(),
+                "siloToken": SILO_KEY,
+            })),
+        )
+        .await;
+        assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+
+        // The wide picture is still at its provider, which Organizr does not fetch, so the
+        // poster on Silo stands in for it.
+        let wide = "/homepage/image?source=silo&type=Backdrop&img=movie%3Aheat-1995&height=675&width=1200&key=movie%3Aheat-1995-np";
+        let first = call(&app, As::Admin, "GET", wide, None).await;
+        assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+        assert!(first.body.ends_with("JFIF"), "{}", first.body);
+        let paths: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+        assert!(paths.iter().all(|path| !path.contains("example.com")));
+        assert_eq!(
+            paths.last().map(String::as_str),
+            Some("/api/v2/item-posters/movie:heat-1995?sig=made-up&exp=1")
+        );
+
+        // The poster is not kept as the wide picture, so the wide picture shows once Silo
+        // has stored it.
+        let fetched = server.seen().len();
+        let again = call(&app, As::Admin, "GET", wide, None).await;
+        assert_eq!(again.status, StatusCode::OK);
+        assert!(server.seen().len() > fetched);
     })
     .await;
 }

@@ -294,43 +294,63 @@ pub async fn image(
         tracing::warn!(%error, "a picture of the Silo server could not be loaded");
         not_found()
     };
-    // The administrator's catalog always gives a poster as a path on the server, also
-    // for art in a store or at a metadata provider. The regular catalog may give those
-    // addresses, which Organizr does not fetch, so it serves only what the other lacks:
-    // the wide picture, and posters of what the administrator's catalog doesn't list.
-    let from_admin = if picture == "Primary" {
-        server.admin_item(http, item).await.map_err(failed)?
-    } else {
-        None
-    };
-    let on_server = from_admin
-        .as_ref()
-        .and_then(|found| silo::picture_path(found, picture));
-    let path = if let Some(path) = on_server {
-        path.to_owned()
-    } else {
-        let profile = server
-            .primary_profile(http)
-            .await
-            .map_err(failed)?
-            .ok_or_else(not_found)?;
-        let details = server
-            .details(http, &profile, item, (width, width))
-            .await
-            .map_err(failed)?
-            .ok_or_else(not_found)?;
-        silo::picture_path(&details, picture)
-            .ok_or_else(not_found)?
-            .to_owned()
-    };
+    let (path, keep) = picture_on_server(&server, http, item, picture, width)
+        .await
+        .map_err(failed)?
+        .ok_or_else(not_found)?;
     let content = server
         .picture(http, &path, PICTURE_LIMIT)
         .await
         .map_err(failed)?
         .filter(|content| picture_cache::picture_type(content).is_some())
         .ok_or_else(not_found)?;
-    if let Err(error) = cache.keep(&name, &content).await {
+    if keep && let Err(error) = cache.keep(&name, &content).await {
         tracing::warn!(%error, "a picture of the Silo server could not be kept");
     }
     picture_cache::picture_response(content).ok_or_else(not_found)
+}
+
+/// The path on the Silo server of a picture of an item as it is now, and whether the
+/// cache may keep what it gives. Nothing when the item has no such picture on Silo.
+///
+/// The administrator's catalog always gives a poster as a path on the server, also for
+/// art in a store or at a metadata provider. The regular catalog may give those
+/// addresses, which Organizr does not fetch, so it serves only what the other lacks: the
+/// wide picture, and posters of what the administrator's catalog doesn't list. A wide
+/// picture that Silo has not stored yet is such an address; the poster stands in for it
+/// and is not kept, so the wide picture shows once Silo has stored it.
+async fn picture_on_server(
+    server: &Server<'_>,
+    http: &Outbound,
+    item: &str,
+    picture: &str,
+    width: u32,
+) -> Result<Option<(String, bool)>, SiloError> {
+    let admin_poster = async || {
+        let found = server.admin_item(http, item).await?;
+        Ok::<_, SiloError>(
+            found
+                .as_ref()
+                .and_then(|found| silo::picture_path(found, "Primary"))
+                .map(str::to_owned),
+        )
+    };
+    if picture == "Primary"
+        && let Some(path) = admin_poster().await?
+    {
+        return Ok(Some((path, true)));
+    }
+    let Some(profile) = server.primary_profile(http).await? else {
+        return Ok(None);
+    };
+    let Some(details) = server.details(http, &profile, item, (width, width)).await? else {
+        return Ok(None);
+    };
+    if let Some(path) = silo::picture_path(&details, picture) {
+        return Ok(Some((path.to_owned(), true)));
+    }
+    if picture == "Backdrop" {
+        return Ok(admin_poster().await?.map(|path| (path, false)));
+    }
+    Ok(None)
 }
