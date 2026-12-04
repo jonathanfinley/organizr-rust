@@ -1,5 +1,5 @@
-//! The accounts of Silo: the login back end `silo` (D-228) and single sign-on to the web
-//! client of Silo (D-229), against a stand-in for Silo.
+//! The accounts of Silo: the login back end `silo` (D-228), single sign-on to the web
+//! client of Silo (D-229) and the user import (D-230), against a stand-in for Silo.
 
 #![allow(
     clippy::expect_used,
@@ -13,7 +13,7 @@ use organizr_auth::password::{self, PasswordCheck};
 use organizr_db::Database;
 use organizr_domain::User;
 use organizr_testkit::engines::on_each_engine;
-use organizr_testkit::homepage_services;
+use organizr_testkit::homepage_services::{self, SILO_KEY};
 use organizr_testkit::http::{Answer, As, call};
 use organizr_testkit::{NO_LOGIN_LIMIT, installed_app_with, seed};
 use serde_json::{Value, json};
@@ -338,6 +338,77 @@ async fn no_single_sign_on_to_silo_when_the_switch_is_off() {
         assert!(cookie(&answer, "silo_refresh_token").is_none());
         // Only the check of the back end.
         assert_eq!(logins(&server), 1);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn import_makes_accounts_of_the_enabled_silo_users_on_every_page() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let app = installed_app_with(
+            database,
+            &[
+                ("siloURL", json!(server.url())),
+                ("siloToken", json!(SILO_KEY)),
+            ],
+        );
+
+        let answer = call(&app, As::Admin, "POST", "/users/import/silo", None).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert_eq!(answer.message(), json!("Imported 3 users"));
+        let email = async |name: &str| {
+            user(database, name)
+                .await
+                .and_then(|user| user.email)
+                .unwrap_or_default()
+        };
+        assert_eq!(email("robin").await, "robin@example.com");
+        // The placeholder of Silo, and no address, give a made-up one.
+        assert!(email("pat").await.ends_with("@placeholder.eml"));
+        assert!(email("sam").await.ends_with("@placeholder.eml"));
+        // A disabled account is left out.
+        assert!(user(database, "gone").await.is_none());
+        let pages: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+        assert_eq!(
+            pages,
+            [
+                "/api/v2/admin/users?limit=200",
+                "/api/v2/admin/users?limit=200&cursor=page-two"
+            ]
+        );
+
+        // A second import finds every account there already.
+        let again = call(&app, As::Admin, "POST", "/users/import/silo", None).await;
+        assert_eq!(again.message(), json!("Imported 0 users"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn import_says_when_silo_refuses_the_list() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let app = installed_app_with(
+            database,
+            &[
+                ("siloURL", json!(server.url())),
+                ("siloToken", json!("sa_not-an-admin-key")),
+            ],
+        );
+        let answer = call(&app, As::Admin, "POST", "/users/import/silo", None).await;
+        assert_eq!(
+            answer.status,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "{}",
+            answer.body
+        );
+        assert_eq!(
+            answer.message(),
+            json!("Silo refused the list of its users: the API key must be an administrator's")
+        );
     })
     .await;
 }

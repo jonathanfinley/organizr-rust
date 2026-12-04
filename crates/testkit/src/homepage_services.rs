@@ -1218,9 +1218,30 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
                 json!({"items": []})
             }
         }
+        "/api/v2/admin/users" => silo_users(uri.query().unwrap_or_default()),
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
     axum::Json(body).into_response()
+}
+
+/// The accounts of the stand-in for Silo, on two pages: one with a real e-mail address,
+/// one with the placeholder of Silo, one that is disabled, and one without an address.
+fn silo_users(query: &str) -> Value {
+    let user = |name: &str, email: &str, enabled: bool| json!({"id": name, "username": name, "email": email, "enabled": enabled, "role": "user"});
+    if query.contains("cursor=page-two") {
+        json!({
+            "items": [user("gone", "gone@example.com", false), user("sam", "", true)],
+            "page": {"has_more": false},
+        })
+    } else {
+        json!({
+            "items": [
+                user("robin", "robin@example.com", true),
+                user("pat", "pat@plugin-1.invalid", true),
+            ],
+            "page": {"has_more": true, "next_cursor": "page-two"},
+        })
+    }
 }
 
 /// The accounts of the stand-in for Silo that may log in: the name, the password, the
@@ -1296,8 +1317,8 @@ async fn silo_logout(headers: HeaderMap) -> StatusCode {
 }
 
 /// A stand-in for a Silo server: three sessions, two profiles, three items that were
-/// added, one film to look at, its poster at a signed path, and logins and log-outs.
-/// The key comes as a bearer token.
+/// added, one film to look at, its poster at a signed path, logins and log-outs, and
+/// four accounts on two pages. The key comes as a bearer token.
 pub async fn silo() -> StandIn {
     StandIn::start(
         Router::new()

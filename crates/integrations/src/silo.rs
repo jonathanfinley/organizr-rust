@@ -14,6 +14,7 @@
 //!
 //! [`sign_in`] and [`sign_out`] open and close a login session with a name and a
 //! password, for the login back end `silo` (D-228) and its single sign-on (D-229).
+//! [`Server::users`] lists the accounts, for the user import (D-230).
 
 use std::time::Duration;
 
@@ -47,6 +48,13 @@ pub const PICTURE_TYPES: [&str; 2] = ["Primary", "Backdrop"];
 /// How long a login or a log-out may take.
 const SIGN_IN_TIME: Duration = Duration::from_secs(10);
 
+/// The accounts that one page of the user list holds. Silo allows at most 200.
+const USERS_PER_PAGE: &str = "200";
+
+/// The most pages of the user list that are read: 10,000 accounts. A server that names
+/// a next page for ever cannot keep the import going.
+const MOST_USER_PAGES: usize = 50;
+
 /// The device of a login session that Organizr opens, as Silo lists it among the
 /// sessions of the account: its id and its name.
 #[derive(Debug, Clone, Copy)]
@@ -68,6 +76,16 @@ pub const SSO_DEVICE: Device = Device {
     id: "organizr-sso",
     name: "Organizr SSO",
 };
+
+/// The accounts of the server, as [`Server::users`] read them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Users {
+    /// The accounts, as Silo lists them.
+    pub accounts: Vec<Value>,
+    /// Whether every page was read. False when the server named more pages than
+    /// [`MOST_USER_PAGES`].
+    pub complete: bool,
+}
 
 /// A login session that Silo opened.
 #[derive(Clone, PartialEq, Eq)]
@@ -293,6 +311,50 @@ impl Server<'_> {
             Some(profile),
         )
         .await
+    }
+
+    /// The accounts of the server, which only an administrator may list: the pages of
+    /// `GET /api/v2/admin/users`. Nothing when the server refused a request. An error
+    /// when a page is not a page of accounts, so a broken answer never reads as a whole
+    /// list.
+    pub async fn users(&self, http: &Outbound) -> Result<Option<Users>, SiloError> {
+        let malformed = || SiloError::Unreachable("the server sent no page of users".to_owned());
+        let mut accounts = Vec::new();
+        let mut cursor: Option<String> = None;
+        for _ in 0..MOST_USER_PAGES {
+            let mut query = vec![("limit", USERS_PER_PAGE)];
+            if let Some(cursor) = cursor.as_deref() {
+                query.push(("cursor", cursor));
+            }
+            let Some(page) = self.json(http, "/api/v2/admin/users", &query, None).await? else {
+                return Ok(None);
+            };
+            let items = page
+                .get("items")
+                .and_then(Value::as_array)
+                .ok_or_else(malformed)?;
+            accounts.extend(items.iter().cloned());
+            if page.pointer("/page/has_more") != Some(&Value::Bool(true)) {
+                return Ok(Some(Users {
+                    accounts,
+                    complete: true,
+                }));
+            }
+            let next = page
+                .pointer("/page/next_cursor")
+                .and_then(Value::as_str)
+                .filter(|next| !next.is_empty())
+                .ok_or_else(malformed)?;
+            cursor = Some(next.to_owned());
+        }
+        tracing::warn!(
+            pages = MOST_USER_PAGES,
+            "the Silo server named more pages of users than are read"
+        );
+        Ok(Some(Users {
+            accounts,
+            complete: false,
+        }))
     }
 
     /// One item as the administrator's catalog lists it, whose `poster_url` is always a

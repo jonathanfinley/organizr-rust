@@ -308,6 +308,7 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 - Pictures are fetched through Organizr and cached for a week, as for the other servers. Silo signs its picture links for a short time, so for a picture that isn't cached Organizr first reads the item for a fresh link. It only fetches pictures from the Silo server itself. Posters always come through Silo, also when your art is in S3 or not cached yet. A wide picture that Silo only has at another address shows the usual placeholder.
 - A stream shows how Silo plays it: **Direct Play**, **Remux** (the same streams in another container, counted as direct), **Direct Stream** (video copied, audio converted, counted as a transcode) or **Transcode**.
 - The **Silo Homepage Link URL** puts the item's ID in place of `{id}`. Silo's web interface shows an item at `/item/{id}`.
+- The same server can also [check Organizr logins](login-services.md#-silo), give [single sign-on](single-sign-on.md#-silo) to Silo's web app, and have its users imported under **Settings › User Management › Import Users** (`POST /users/import/silo`, with this key).
 
 ### 📡 Emby live TV
 
