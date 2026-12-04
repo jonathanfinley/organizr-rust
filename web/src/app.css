@@ -2256,22 +2256,9 @@
     accent-color: var(--color-info);
   }
 
-  .org-order {
-    display: inline-flex;
-    flex-direction: column;
-  }
-
-  .org-order button {
-    line-height: 1;
-    opacity: 0.8;
-  }
-
-  .org-order button:disabled {
-    opacity: 0.2;
-  }
-
   /* The grip of a row of the Tab and Categories editors, PHP's three dots with its grab
-     cursor (issue #14). It takes the pointer, so a touch on it drags instead of scrolling. */
+     cursor (issue #14). It takes the pointer, so a touch on it drags instead of scrolling,
+     and from the keyboard its Up and Down keys move the row. */
   .org-row-grip {
     display: inline-flex;
     align-items: center;
@@ -2287,9 +2274,15 @@
     user-select: none;
   }
 
-  .org-row-grip:hover {
+  .org-row-grip:hover,
+  .org-row-grip:focus-visible {
     background: color-mix(in oklab, currentColor 12%, transparent);
     opacity: 1;
+  }
+
+  .org-row-grip:focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
   }
 
   .org-row-dragged,

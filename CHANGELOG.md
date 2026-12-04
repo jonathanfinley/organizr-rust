@@ -16,7 +16,7 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ### Fixed
 
-- The rows of **Settings › Tab Editor › Tabs** can be dragged into their order again, as in PHP Organizr: each row has a grip with three dots, and the drop saves the order at once. The Categories editor works the same way, and the arrow buttons stay for the keyboard (D-224, issue #14).
+- The rows of **Settings › Tab Editor › Tabs** can be dragged into their order again, as in PHP Organizr: each row has a grip with three dots, and the drop saves the order at once. The Categories editor works the same way. The up and down arrow buttons are gone: from the keyboard, the Up and Down keys on the grip move the row (D-224, issue #14).
 
 ## 0.1.0 (2026-12-03)
 

@@ -328,10 +328,10 @@ test('the Admin adds, changes, hides, moves and deletes a tab in the settings', 
   await expect(status).toHaveText('The tab is changed.');
   await expect(menu.getByRole('link', { name: 'Server Status' })).toBeVisible();
 
-  // Move it one place up.
+  // Move it one place up, from the keyboard on its grip (issue #14).
   const names = page.getByRole('rowheader');
   await expect(names.last()).toContainText('Server Status');
-  await page.getByLabel('Move Server Status up').click();
+  await page.getByRole('button', { name: 'Move Server Status' }).press('ArrowUp');
   await expect(status).toHaveText('The order is changed.');
   await expect(names.last()).not.toContainText('Server Status');
 

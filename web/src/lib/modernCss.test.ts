@@ -132,7 +132,7 @@ const SETTINGS_CLASSES = [
   'org-plugin-cards',
   'org-plugin-card',
   'org-plugin-picture',
-  'org-order',
+  'org-row-grip',
   'org-vtabs',
   'org-tab-body',
   'org-tag',

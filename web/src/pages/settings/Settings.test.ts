@@ -210,12 +210,21 @@ describe('Settings, tabs', () => {
     await waitFor(() => expect(changes(sent)).toEqual([['PUT tabs/4', { default: 1 }]]));
   });
 
-  it('moves a tab and sends every place, numbered from 1', async () => {
+  it('moves a tab with the arrow keys on its grip and sends every place, numbered from 1', async () => {
     const sent = await show('tabs', { 'PUT tabs': {} });
-    expect(screen.getByLabelText('Move Settings up')).toBeDisabled();
-    expect(screen.getByLabelText('Move Sonarr down')).toBeDisabled();
+    // The ends of the list go no further, and the grips take no other keys.
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Move Settings' }), {
+      key: 'ArrowUp',
+    });
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Move Sonarr' }), {
+      key: 'ArrowDown',
+    });
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Move Plex' }), { key: 'Enter' });
+    expect(changes(sent)).toEqual([]);
 
-    await fireEvent.click(screen.getByLabelText('Move Sonarr up'));
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Move Sonarr' }), {
+      key: 'ArrowUp',
+    });
 
     await waitFor(() =>
       expect(changes(sent)).toEqual([
@@ -461,7 +470,7 @@ describe('Settings, categories', () => {
 
     await fireEvent.click(screen.getByLabelText('Put new tabs into Media'));
     await waitFor(() => expect(changes(sent)).toHaveLength(2));
-    await fireEvent.click(screen.getByLabelText('Move Media up'));
+    await fireEvent.keyDown(screen.getByRole('button', { name: 'Move Media' }), { key: 'ArrowUp' });
     await waitFor(() => expect(changes(sent)).toHaveLength(3));
 
     expect(changes(sent)).toEqual([

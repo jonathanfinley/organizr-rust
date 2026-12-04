@@ -1,9 +1,9 @@
 // Dragging a row of an editor table by its grip into another place: the Tab Editor and
 // the Categories editor (issue #14). PHP dragged the rows of its Tab Editor with
 // SortableJS by a grip with three dots; the grip here is drawn the same way. The rows
-// show the new order while the pointer moves, and the drop saves it at once, as the
-// arrow buttons of the same rows do. The grip takes the pointer, so on a touch screen
-// the rest of the table still scrolls.
+// show the new order while the pointer moves, and the drop saves it at once. The grip
+// takes the pointer, so on a touch screen the rest of the table still scrolls; it is a
+// button, and from the keyboard its Up and Down keys move the row one place.
 // `end` gives the places of the drop, and `cancel` stops a drag without one.
 
 /** The attribute that marks a row with the id of its record. */

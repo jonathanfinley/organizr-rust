@@ -96,7 +96,16 @@
     }
   }
 
-  /** Saves the order at the drop of a dragged row, as the arrow buttons do. */
+  /** Moves a row one place with the Up and Down keys on its grip, as a drag of one place. */
+  function moveByKey(event: KeyboardEvent, index: number) {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (step !== 0) {
+      event.preventDefault();
+      move(index, step);
+    }
+  }
+
+  /** Saves the order at the drop of a dragged row, as the keys on its grip do. */
   function drop() {
     const dropped = drag.end(tabs);
     const places = dropped && placesAfterDrop(tabs, dropped.from, dropped.to);
@@ -118,16 +127,19 @@
   </div>
 {/if}
 
-{#snippet grip(id: number, name: string)}
-  <!-- Mouse and touch only: the arrow buttons beside it order the rows from the keyboard. -->
-  <span
+{#snippet grip(id: number, name: string, index: number)}
+  <!-- Dragged with the mouse or a touch; from the keyboard, Up and Down move the row. -->
+  <button
+    type="button"
     class="org-row-grip"
-    title={`Drag ${name} to another place`}
-    aria-hidden="true"
+    aria-label={`Move ${name}`}
+    aria-keyshortcuts="ArrowUp ArrowDown"
+    title={`Drag ${name} to another place, or use the Up and Down keys`}
     onpointerdown={(event) => drag.start(event, id)}
+    onkeydown={(event) => moveByKey(event, index)}
   >
-    <i class="oi-simpleline icon-options-vertical"></i>
-  </span>
+    <i class="oi-simpleline icon-options-vertical" aria-hidden="true"></i>
+  </button>
 {/snippet}
 
 <section class="org-panel" aria-labelledby="tab-editor-title">
@@ -165,23 +177,7 @@
         {#each rows as tab, index (tab.id)}
           <tr {...{ [ROW_ID]: tab.id }} class:org-row-dragged={drag.dragged === tab.id}>
             <td class="whitespace-nowrap">
-              {@render grip(tab.id, tab.name)}
-              <span class="org-order">
-                <button
-                  aria-label={`Move ${tab.name} up`}
-                  disabled={index === 0}
-                  onclick={() => move(index, -1)}
-                >
-                  <i class="oi-themify ti-angle-up" aria-hidden="true"></i>
-                </button>
-                <button
-                  aria-label={`Move ${tab.name} down`}
-                  disabled={index === tabs.length - 1}
-                  onclick={() => move(index, 1)}
-                >
-                  <i class="oi-themify ti-angle-down" aria-hidden="true"></i>
-                </button>
-              </span>
+              {@render grip(tab.id, tab.name, index)}
             </td>
             <td class="org-table-picture"><Picture image={tab.image} name={tab.name} editor /></td>
             <th scope="row" translate="no">{tab.name}</th>
