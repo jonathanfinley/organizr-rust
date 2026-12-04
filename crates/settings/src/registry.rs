@@ -120,13 +120,19 @@ macro_rules! settings {
         /// A field is read directly, for example `settings.remember_me_days`. [`Settings::get`]
         /// and [`Settings::set`] work with the key and the stored form instead, for the
         /// configuration routes of the API.
+        // With more than 1,024 settings, the derived `Debug` builds an array of the field
+        // names that the lint counts as large. It is built only when the whole value is
+        // printed, which no hot path does.
+        #[allow(clippy::large_stack_arrays)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub struct Settings {
             $( $(#[$doc])* pub $field: <$codec as Codec>::Value, )*
         }
 
         impl Settings {
-            /// The key of every setting, in the order of definition.
+            /// The key of every setting, in the order of definition. A constant, so the
+            /// array is never on the stack, whatever the lint says.
+            #[allow(clippy::large_stack_arrays)]
             pub const KEYS: &'static [&'static str] = &[ $( $key, )* ];
 
             /// Every setting at its default.

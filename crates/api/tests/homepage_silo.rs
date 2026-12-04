@@ -188,6 +188,36 @@ async fn details_name_an_item_by_its_id_only() {
 }
 
 #[tokio::test]
+async fn details_and_pictures_need_the_level_of_the_item() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        // Only Co-Admins and Admins may see the item.
+        let app = installed_app_with(
+            database,
+            &settings(&server.url(), &[("homepageSiloAuth", json!("1"))]),
+        );
+        let user = seed::logged_in(database, &app, "zedsilo", 4).await;
+
+        let details = call(
+            &app,
+            As::User(&user),
+            "POST",
+            "/homepage/silo/metadata",
+            Some(json!({"key": "movie:heat-1995"})),
+        )
+        .await;
+        assert_ne!(details.status, StatusCode::OK, "{}", details.body);
+        let poster = "/homepage/image?source=silo&type=Primary&img=movie%3Aheat-1995&height=600&width=400&key=movie%3Aheat-1995-list";
+        let picture = call(&app, As::User(&user), "GET", poster, None).await;
+        assert_ne!(picture.status, StatusCode::OK);
+        // Silo was not asked.
+        assert_eq!(server.seen().len(), 0);
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn pictures_come_through_a_fresh_signed_path_and_stay_in_the_cache() {
     on_each_engine(async |database| {
         seed::installed(database).await;

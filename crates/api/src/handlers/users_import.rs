@@ -143,9 +143,14 @@ async fn silo_users(state: &AppState) -> Result<(Vec<Found>, bool), Refusal> {
         .filter(|user| user.get("enabled") != Some(&Value::Bool(false)))
         .filter_map(|user| {
             let name = user.get("username").and_then(Value::as_str)?;
+            // Silo doesn't check the e-mail address of a user who signed up, so only an
+            // administrator's is kept (D-232). A login by e-mail address, such as Plex's,
+            // must not find an account by an address that someone else chose.
+            let is_admin = user.get("role").and_then(Value::as_str) == Some("admin");
             let email = user
                 .get("email")
                 .and_then(Value::as_str)
+                .filter(|_| is_admin)
                 .map(silo::real_email)
                 .filter(|email| !email.is_empty())
                 .unwrap_or_else(placeholder_email);

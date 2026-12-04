@@ -155,11 +155,7 @@ fn launch_differences(replay: Replay, case: &str) -> Replay {
                 replay.deviation_adds_in_order("D-121", case, pointer, key, value)
             }
         });
-    let replay = netronome_differences(replay, case, sorted_later);
-    let replay = geometrikks_differences(replay, case, sorted_later);
-    let replay = shelfmark_differences(replay, case, sorted_later);
-    let replay = quven_differences(replay, case, sorted_later);
-    let replay = silo_differences(replay, case);
+    let replay = own_item_differences(replay, case, sorted_later);
     // The switches of Shuck Stop, which was removed (D-116).
     let replay = SHUCK_STOP_SWITCHES.iter().fold(replay, |replay, key| {
         replay.deviation_without("D-116", case, &format!("/response/data/plugins/{key}"))
@@ -196,6 +192,16 @@ fn netronome_differences(replay: Replay, case: &str, sorted_later: bool) -> Repl
         "homepageOrderNetronome",
         json!("49"),
     )
+}
+
+/// The homepage items of this application in a launch: Netronome (D-128), `GeoMetrikks`
+/// (D-215), Shelfmark (D-227), Quven (D-228) and Silo (D-229).
+fn own_item_differences(replay: Replay, case: &str, sorted_later: bool) -> Replay {
+    let replay = netronome_differences(replay, case, sorted_later);
+    let replay = geometrikks_differences(replay, case, sorted_later);
+    let replay = shelfmark_differences(replay, case, sorted_later);
+    let replay = quven_differences(replay, case, sorted_later);
+    silo_differences(replay, case)
 }
 
 /// The Shelfmark item of this application in a launch (D-227): its time between two loads,

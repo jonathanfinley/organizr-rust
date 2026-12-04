@@ -83,7 +83,7 @@ fn logins(server: &organizr_testkit::services::StandIn) -> usize {
 }
 
 #[tokio::test]
-async fn silo_login_makes_an_account_with_the_typed_name_and_the_mail_of_silo() {
+async fn silo_login_makes_an_account_with_the_typed_name_and_no_address_of_silo() {
     on_each_engine(async |database| {
         seed::installed(database).await;
         let server = homepage_services::silo().await;
@@ -92,7 +92,9 @@ async fn silo_login_makes_an_account_with_the_typed_name_and_the_mail_of_silo() 
         let answer = log_in(&app, "Robin", "robin-silo-password").await;
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
         let robin = user(database, "robin").await.expect("the account was made");
-        assert_eq!(robin.email.as_deref(), Some("robin@example.com"));
+        // Robin is no administrator of Silo, whose addresses are not checked, so a login
+        // by e-mail address, such as Plex's, can't find this account by Silo's address.
+        assert_ne!(robin.email.as_deref(), Some("robin@example.com"));
         assert!(matches!(
             password::verify("robin-silo-password", &robin.password_hash),
             PasswordCheck::Correct { .. }
@@ -306,6 +308,50 @@ async fn a_refused_single_sign_on_is_not_tried_again_with_the_same_password() {
 }
 
 #[tokio::test]
+async fn single_sign_on_hands_on_no_session_of_another_silo_account() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        // An Organizr account whose name is the e-mail address of robin at Silo, with
+        // robin's password. Silo takes the address as a name and opens robin's session.
+        let group = database
+            .groups()
+            .find_default()
+            .await
+            .expect("the lookup works")
+            .expect("the install has a default group");
+        database
+            .users()
+            .insert(organizr_domain::NewUser {
+                username: "robin@example.com".to_owned(),
+                email: Some("someone@example.org".to_owned()),
+                password_hash: password::hash("robin-silo-password").expect("hashed"),
+                group: group.id,
+                image: None,
+                created_at: organizr_domain::Timestamp::from_unix_seconds(1_800_000_000),
+            })
+            .await
+            .expect("the user can be stored");
+        let app = installed_app_with(
+            database,
+            &[
+                ("ssoSilo", json!(true)),
+                ("siloURL", json!(server.url())),
+                ("loginAttempts", json!(NO_LOGIN_LIMIT)),
+            ],
+        );
+
+        let answer = log_in(&app, "robin@example.com", "robin-silo-password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(cookie(&answer, "silo_refresh_token").is_none());
+        // The session of robin was ended at once.
+        let paths: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+        assert_eq!(paths, ["/api/v2/auth/login", "/api/v2/auth/logout"]);
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn an_answer_that_is_no_refusal_sets_no_single_sign_on_mark() {
     on_each_engine(async |database| {
         seed::installed(database).await;
@@ -357,14 +403,17 @@ async fn import_makes_accounts_of_the_enabled_silo_users_on_every_page() {
 
         let answer = call(&app, As::Admin, "POST", "/users/import/silo", None).await;
         assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-        assert_eq!(answer.message(), json!("Imported 3 users"));
+        assert_eq!(answer.message(), json!("Imported 4 users"));
         let email = async |name: &str| {
             user(database, name)
                 .await
                 .and_then(|user| user.email)
                 .unwrap_or_default()
         };
+        // Only the address of an administrator of Silo is kept: Silo doesn't check the
+        // address of a user who signed up.
         assert_eq!(email("robin").await, "robin@example.com");
+        assert!(email("kim").await.ends_with("@placeholder.eml"));
         // The placeholder of Silo, and no address, give a made-up one.
         assert!(email("pat").await.ends_with("@placeholder.eml"));
         assert!(email("sam").await.ends_with("@placeholder.eml"));

@@ -370,6 +370,15 @@ async fn silo_session(
         return None;
     }
     let url = service_url(&settings.silo_url);
+    // The login may just have changed the password of the account to the one that was
+    // typed, so the mark takes the hash that is stored now.
+    let stored = match state.database().users().find_by_login(who.username).await {
+        Ok(Some(user)) if user.username.eq_ignore_ascii_case(who.username) => {
+            Some(user.password_hash.expose().to_owned())
+        }
+        _ => None,
+    };
+    let password_hash = stored.as_deref().unwrap_or(password_hash);
     // The mark names the server too, so a corrected address asks again.
     let mark = format!("{url}\n{password_hash}");
     let refusals = state.silo_refusals();
@@ -382,6 +391,18 @@ async fn silo_session(
     }
     let login = silo::sign_in(http, &url, (who.username, who.password), silo::SSO_DEVICE);
     match tokio::time::timeout(timeout, login).await {
+        // Silo also takes the e-mail address of an account as its name, so the session
+        // must be the one of the account with this user name.
+        Ok(Ok(Some(session))) if !session.username.eq_ignore_ascii_case(who.username) => {
+            tracing::warn!(
+                user = who.username,
+                "Silo took the login of single sign-on for another account; it is not handed on"
+            );
+            if let Err(error) = silo::sign_out(http, &url, &session.access_token).await {
+                tracing::warn!(%error, "the session of Silo could not be ended");
+            }
+            None
+        }
         Ok(Ok(Some(session))) => Some(session.refresh_token),
         Ok(Ok(None)) => {
             refusals.refuse(who.username, &mark);

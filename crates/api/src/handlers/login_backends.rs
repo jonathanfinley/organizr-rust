@@ -178,14 +178,20 @@ pub async fn check(
             )
             .then(|| plain(String::new()))
         }
-        // Silo may allow anyone to sign up, with any free name (D-230). Like an Emby
-        // Connect login (D-127), only an administrator of Silo opens an Admin or Co-Admin
-        // account.
+        // Silo may allow anyone to sign up, with any free name and any e-mail address that
+        // it does not check (D-230). Like an Emby Connect login (D-127), only an
+        // administrator of Silo opens an Admin or Co-Admin account, and only the address of
+        // an administrator is kept: a login by e-mail address, such as Plex's, must not find
+        // an account by an address that someone else chose.
         SILO => by_silo(state, settings, &typed, password)
             .await
             .map(|checked| Vouched {
                 open: !checked.is_admin,
-                ..plain(checked.email)
+                ..plain(if checked.is_admin {
+                    checked.email
+                } else {
+                    String::new()
+                })
             }),
         EMBY_LOCAL => by_emby(state, settings, &typed, password)
             .await

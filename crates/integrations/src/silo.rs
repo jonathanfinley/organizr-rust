@@ -151,9 +151,14 @@ pub fn is_id(text: &str) -> bool {
 
 /// Whether the address of a picture that the server sent is a path on that server under
 /// `/api/v2/`, and not an address of another host. Organizr fetches it with no key, but
-/// it must still not be sent to a place that the server chooses (D-153).
+/// it must still not be sent to a place that the server chooses (D-153). An encoded dot,
+/// slash or backslash is refused too, because an address reads `%2e%2e` as `..`.
 pub fn is_server_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
     path.starts_with("/api/v2/")
+        && !["%2e", "%2f", "%5c"]
+            .iter()
+            .any(|code| lower.contains(code))
         && !path.contains("..")
         && !path.contains('\\')
         && !path.contains("//")
@@ -1026,7 +1031,11 @@ mod tests {
     fn only_paths_of_the_server_are_fetched() {
         assert!(is_server_path("/api/v2/item-posters/movie:1?sig=abc&exp=1"));
         assert!(is_server_path("/api/v2/artwork/ab/cd.jpg?sig=x"));
+        assert!(is_server_path("/api/v2/item-posters/movie%3A1?sig=a%2Bb"));
         for bad in [
+            "/api/v2/%2e%2e/%2E%2E/admin",
+            "/api/v2/x%2f..%2fadmin",
+            "/api/v2/x%5cadmin",
             "https://other.example.com/api/v2/artwork/x",
             "//other.example.com/api/v2/x",
             "/api/v2/../admin",

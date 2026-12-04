@@ -1224,10 +1224,14 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
     axum::Json(body).into_response()
 }
 
-/// The accounts of the stand-in for Silo, on two pages: one with a real e-mail address,
-/// one with the placeholder of Silo, one that is disabled, and one without an address.
+/// The accounts of the stand-in for Silo, on two pages: an administrator with a real
+/// e-mail address, a user with a real address, one with the placeholder of Silo, one that
+/// is disabled, and one without an address.
 fn silo_users(query: &str) -> Value {
-    let user = |name: &str, email: &str, enabled: bool| json!({"id": name, "username": name, "email": email, "enabled": enabled, "role": "user"});
+    let user = |name: &str, email: &str, enabled: bool| {
+        let role = if name == "robin" { "admin" } else { "user" };
+        json!({"id": name, "username": name, "email": email, "enabled": enabled, "role": role})
+    };
     if query.contains("cursor=page-two") {
         json!({
             "items": [user("gone", "gone@example.com", false), user("sam", "", true)],
@@ -1238,6 +1242,7 @@ fn silo_users(query: &str) -> Value {
             "items": [
                 user("robin", "robin@example.com", true),
                 user("pat", "pat@plugin-1.invalid", true),
+                user("kim", "kim@example.com", true),
             ],
             "page": {"has_more": true, "next_cursor": "page-two"},
         })
