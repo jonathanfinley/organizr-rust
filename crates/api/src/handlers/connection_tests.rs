@@ -22,6 +22,7 @@ use organizr_integrations::indexers::Kind as Indexer;
 use organizr_integrations::jellystat::Install as JellyStat;
 use organizr_integrations::pihole;
 use organizr_integrations::probe::{self, Probe};
+use organizr_integrations::quven::Install as Quven;
 use organizr_integrations::shelfmark::Install as Shelfmark;
 use organizr_integrations::sickrage;
 use organizr_settings::Settings;
@@ -821,6 +822,33 @@ async fn shelfmark(test: &Test<'_>) -> Outcome {
     }
 }
 
+/// Quven: whether the key reads the server. It is only read (D-228).
+async fn quven(test: &Test<'_>) -> Outcome {
+    let settings = test.state.settings();
+    if settings.quven_url.is_empty() {
+        return Err(Refusal::unprocessable("Quven URL is not defined"));
+    }
+    if settings.quven_token.is_empty() {
+        return Err(Refusal::unprocessable(
+            "Quven integration key is not defined",
+        ));
+    }
+    let url = full_address(&settings.quven_url)?;
+    let install = Quven {
+        url: &url,
+        key: &settings.quven_token,
+        timeout: Some(TIME_LIMIT),
+        never_check_certificate: settings.quven_disable_cert_check,
+    };
+    match install.server(test.http).await {
+        Ok(_) => Ok(succeeded()),
+        Err(failure) => Err(refused(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Connection test failed: {failure}"),
+        )),
+    }
+}
+
 /// The services that have a test.
 #[derive(Debug, Clone, Copy)]
 enum Service {
@@ -852,6 +880,7 @@ enum Service {
     JellyStat,
     GeoMetrikks,
     Shelfmark,
+    Quven,
 }
 
 /// Whether the requests of the test of a service also trust the authority that an
@@ -882,6 +911,7 @@ const fn uses_custom_certificate(service: Service, settings: &Settings) -> bool 
         Service::JellyStat => settings.jelly_stat_use_custom_certificate,
         Service::GeoMetrikks => settings.geo_metrikks_use_custom_certificate,
         Service::Shelfmark => settings.shelfmark_use_custom_certificate,
+        Service::Quven => settings.quven_use_custom_certificate,
         // Pi-hole and AdGuard Home have no such setting.
         Service::Pihole | Service::Adguard => false,
     }
@@ -950,6 +980,7 @@ async fn run(state: &AppState, caller: &Caller, service: Service) -> Outcome {
         Service::JellyStat => jelly_stat(&test, caller).await,
         Service::GeoMetrikks => geo_metrikks(&test, caller).await,
         Service::Shelfmark => shelfmark(&test).await,
+        Service::Quven => quven(&test).await,
     }
 }
 
@@ -1105,6 +1136,11 @@ test_route!(
     /// `POST /test/shelfmark`.
     test_shelfmark,
     Service::Shelfmark
+);
+test_route!(
+    /// `POST /test/quven`.
+    test_quven,
+    Service::Quven
 );
 
 #[cfg(test)]

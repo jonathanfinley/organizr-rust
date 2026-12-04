@@ -180,6 +180,7 @@ const HOMEPAGE_CLASSES = [
   'org-stream-info',
   'org-stream-progress',
   'org-stream-buttons',
+  'org-stream-kind',
   'org-stats',
   'org-stat',
   'org-stat-rank',

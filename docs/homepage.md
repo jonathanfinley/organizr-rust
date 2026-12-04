@@ -145,6 +145,7 @@ What the file must be, and what it does:
 | | [📡 Emby live TV](#-emby-live-tv) | Timers and recordings of Emby's live TV |
 | | [📊 Tautulli](#-tautulli) | Most watched, top users and players, libraries |
 | | [📈 JellyStat](#-jellystat) | Statistics of an Emby or Jellyfin server |
+| | [📺 Quven](#-quven) | Playing now on a Quven server, and the size of its libraries |
 | 📥 Downloaders | [🧺 All downloaders in one box](#-all-downloaders-in-one-box) | Several downloaders as tabs of one item |
 | | [🚚 Sonarr and Radarr queues](#-sonarr-and-radarr-queues) | What Sonarr and Radarr download now |
 | | [📰 SABnzbd](#-sabnzbd) | Usenet queue and history, with pause and resume |
@@ -367,6 +368,36 @@ At the end: [💤 Settings that do nothing yet](#-settings-that-do-nothing-yet) 
 - A poster opens its details. Organizr asks the media server that the homepage shows (Jellyfin first, else Emby), so you need that server's level to see the pictures. Without such a server, Organizr asks JellyStat.
 - In frame mode, JellyStat must allow other sites to frame it, and you log in to JellyStat inside the frame.
 - Scripts: `GET /api/v2/homepage/jellystat` for the statistics, `POST /api/v2/homepage/jellystat/metadata` with the item's ID as `key` for details.
+
+### 📺 Quven
+
+**Shows:** what plays now on a [Quven](https://quven.tv) media server, and the numbers of its libraries. PHP Organizr has no such item; it was asked for in PHP issue causefx/Organizr#2073.
+
+- **Now Playing:** a card for each stream with the title (an episode shows as the series, `S02E05` and the title), the viewer, the client and the device, a bar that shows how far the stream is, **Direct Play**, **Direct Stream** or **Transcode**, and the bit rate. The header shows the number of streams and their total bit rate. With nothing playing, it says "Nothing is playing".
+- **Library statistics:** tiles with the number of films, series, episodes and files, and the storage they use.
+- The header names the server and its version, with a button that opens the server in a new browser tab.
+
+**You need:** a Quven with its **Integration API**, the address of the server (Quven's port is 5181), and an integration key. In Quven, open **Settings › Integration keys** and make a key. It starts with `qvn_` and can only read.
+
+| Section › Label | Key | Notes |
+|---|---|---|
+| Enable › **Enable** / **Minimum Authentication** | `homepageQuvenEnabled` / `homepageQuvenAuth` | |
+| Connection › **URL** | `quvenURL` | Use the local address and port: `http://quven:5181`. The button in the header opens this address too |
+| Connection › **Integration Key** | `quvenToken` | The `qvn_` key. Organizr stores it sealed |
+| Connection › **Disable Certificate Check** / **Use Custom Certificate** | `quvenDisableCertCheck` / `quvenUseCustomCertificate` | |
+| Options › **Now Playing** | `homepageQuvenStreams` | On by default |
+| Options › **Library Statistics** | `homepageQuvenStatistics` | On by default |
+| Options › **Refresh Seconds** | `homepageQuvenRefresh` | Default 10,000 ms (10 seconds). Never less than 5 seconds |
+| Homepage Order | `homepageOrderquven` | |
+
+**Test:** **Test Connection** (`test/quven`) reads the name of the server once. If it fails, it says why. For 401 the key is wrong, missing or revoked. A Quven older than the Integration API answers 404, and the test says "This Quven server has no Integration API (update Quven)".
+
+**Good to know:**
+
+- Quven lets a key make 120 requests a minute. So the server keeps Quven's answers for a moment and shares them between all browsers: the server name for 5 minutes, the statistics for 1 minute, and the streams for as long as Quven asks (`refreshAfterSeconds`, 5 to 60 seconds). The item also never reloads faster than Quven asks. If Quven still answers 429, choose a longer **Refresh Seconds**.
+- The viewer and the device show only when the key may see them. The playback method and the bit rate need Quven 1.5.19 or later.
+- The item shows no posters, only an icon for a film or an episode: Quven's API doesn't say how its poster addresses must be loaded.
+- Organizr sends Quven only `GET` requests, and sends your browser only the fields above: no ids and no poster addresses.
 
 ## 📥 Downloaders
 

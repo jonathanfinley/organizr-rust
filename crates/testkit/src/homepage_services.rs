@@ -3409,3 +3409,91 @@ pub async fn shelfmark_without_admin_user() -> StandIn {
     StandIn::start(Router::new().route("/api/activity/snapshot", get(shelfmark_without_admin)))
         .await
 }
+
+/// The read-only integration key of the Quven stand-in.
+pub const QUVEN_KEY: &str = "qvn_made-up-quven-integration-key";
+
+/// What the Quven stand-in plays now: an episode that is transcoded, and a film of an older
+/// Quven without a playback method and a bit rate. The ids and the poster address must not
+/// reach the browser.
+fn quven_sessions() -> Value {
+    json!({
+        "observedUtc": "2026-12-04T10:00:00Z",
+        "refreshAfterSeconds": 15,
+        "totalBitrateKbps": 8000,
+        "items": [
+            {
+                "mediaId": "0b5c1f7e-1111-4c1e-9a55-000000000001",
+                "title": "The Lighthouse", "kind": "Episode",
+                "seriesTitle": "Harbor Lights", "seasonNumber": 2, "episodeNumber": 5,
+                "positionSeconds": 1260, "durationSeconds": 2520,
+                "playbackMethod": "Transcode", "isTranscoding": true, "bitrateKbps": 8000,
+                "posterUrl": "https://posters.example/harbor.jpg",
+                "viewer": {"id": "0b5c1f7e-2222-4c1e-9a55-000000000002", "name": "Robin"},
+                "device": {"client": "web", "name": "Den TV", "platform": "Linux",
+                           "isLocalNetwork": true},
+            },
+            {
+                "mediaId": "0b5c1f7e-3333-4c1e-9a55-000000000003",
+                "title": "Quiet Fields", "kind": "Movie",
+                "positionSeconds": 600, "durationSeconds": 6000, "isTranscoding": false,
+                "viewer": {"id": "0b5c1f7e-4444-4c1e-9a55-000000000004", "name": null},
+                "device": null,
+            },
+        ],
+    })
+}
+
+/// An answer of the Quven stand-in for a route of its Integration API.
+fn quven_route(path: &str) -> Option<Value> {
+    match path {
+        "/api/integration/v1/server" => Some(json!({
+            "serverId": "0b5c1f7e-5555-4c1e-9a55-000000000005",
+            "name": "Den Server", "version": "1.5.21", "apiVersion": 1,
+            "startedUtc": "2026-12-01T08:00:00Z",
+        })),
+        "/api/integration/v1/statistics" => Some(json!({
+            "movieCount": 812, "showCount": 64, "episodeCount": 3120,
+            "fileCount": 4100, "totalStorageBytes": 21_990_232_555_520_u64,
+        })),
+        "/api/integration/v1/sessions" => Some(quven_sessions()),
+        _ => None,
+    }
+}
+
+/// A stand-in for Quven that wants its key in `X-Quven-Key` (or as a bearer token) and
+/// answers only `GET`.
+pub async fn quven() -> StandIn {
+    StandIn::start(Router::new().fallback(
+        |method: axum::http::Method, headers: HeaderMap, uri: axum::http::Uri| async move {
+            let bearer = format!("Bearer {QUVEN_KEY}");
+            let key_matches = headers
+                .get("x-quven-key")
+                .is_some_and(|value| value.as_bytes() == QUVEN_KEY.as_bytes())
+                || headers
+                    .get(header::AUTHORIZATION)
+                    .is_some_and(|value| value.as_bytes() == bearer.as_bytes());
+            let Some(answer) = quven_route(uri.path()) else {
+                return StatusCode::NOT_FOUND.into_response();
+            };
+            if method != axum::http::Method::GET {
+                return StatusCode::METHOD_NOT_ALLOWED.into_response();
+            }
+            if !key_matches {
+                return StatusCode::UNAUTHORIZED.into_response();
+            }
+            axum::Json(answer).into_response()
+        },
+    ))
+    .await
+}
+
+/// A stand-in for a Quven older than the Integration API: every route answers 404.
+pub async fn quven_without_integration_api() -> StandIn {
+    StandIn::start(Router::new().fallback(|| async { StatusCode::NOT_FOUND })).await
+}
+
+/// A stand-in for Quven whose key made too many requests: every route answers 429.
+pub async fn quven_busy() -> StandIn {
+    StandIn::start(Router::new().fallback(|| async { StatusCode::TOO_MANY_REQUESTS })).await
+}

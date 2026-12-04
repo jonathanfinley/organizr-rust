@@ -1,5 +1,5 @@
 //! The part of the `check` command for the applications of the homepage that came
-//! after the first ones: the media servers Emby and Jellyfin, Ombi, the calendars,
+//! after the first ones: the media servers Emby, Jellyfin and Quven, Ombi, the calendars,
 //! four more download clients and Shelfmark, the indexers, and the monitors.
 //!
 //! Each line asks what the homepage item asks. An application without an address
@@ -17,6 +17,7 @@ use organizr_integrations::monitorr::{self, Install as Monitorr};
 use organizr_integrations::netdata::{self, Install as Netdata, Source};
 use organizr_integrations::octoprint::Install as OctoPrint;
 use organizr_integrations::ombi::Install as Ombi;
+use organizr_integrations::quven::Install as Quven;
 use organizr_integrations::shelfmark::Install as Shelfmark;
 use organizr_integrations::sickrage::Install as SickRage;
 use organizr_integrations::trakt::{self, Account, Calendar};
@@ -94,6 +95,28 @@ async fn ask_media_servers(settings: &Settings, http: &Outbound, lines: &mut Vec
         .await;
     }
     ask_jellystat(settings, http, lines).await;
+    ask_quven(settings, http, lines).await;
+}
+
+/// Quven gives its name and version to the integration key (D-228). Organizr only reads.
+async fn ask_quven(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
+    if settings.quven_url.is_empty() {
+        return;
+    }
+    let question = "Quven gives its server".to_owned();
+    asked(question, &settings.quven_url, lines, async |url| {
+        let install = Quven {
+            url,
+            key: &settings.quven_token,
+            timeout: Some(TIME_LIMIT),
+            never_check_certificate: settings.quven_disable_cert_check,
+        };
+        match install.server(http).await {
+            Ok(_) => Outcome::Passed,
+            Err(failure) => failed(failure.to_string()),
+        }
+    })
+    .await;
 }
 
 async fn ask_jellystat(settings: &Settings, http: &Outbound, lines: &mut Vec<Line>) {
@@ -624,8 +647,9 @@ mod tests {
     use organizr_integrations::http::Outbound;
     use organizr_testkit::homepage_services::{
         self, COUCHPOTATO_KEY, DELUGE_PASSWORD, GEOMETRIKKS_KEY, JACKETT_KEY, JDOWNLOADER_LOGIN,
-        JELLYSTAT_KEY, MEDIA_SERVER_KEY, OCTOPRINT_KEY, OMBI_KEY, PROWLARR_KEY, RTORRENT_LOGIN,
-        SHELFMARK_KEY, SICKRAGE_KEY, TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN, UTORRENT_LOGIN,
+        JELLYSTAT_KEY, MEDIA_SERVER_KEY, OCTOPRINT_KEY, OMBI_KEY, PROWLARR_KEY, QUVEN_KEY,
+        RTORRENT_LOGIN, SHELFMARK_KEY, SICKRAGE_KEY, TRAKT_CLIENT, TRAKT_TOKENS, UNIFI_LOGIN,
+        UTORRENT_LOGIN,
     };
     use organizr_testkit::installed_settings;
     use serde_json::{Value, json};
@@ -656,10 +680,11 @@ mod tests {
     }
 
     /// The questions of a report that asks every application of this part.
-    const QUESTIONS: [&str; 22] = [
+    const QUESTIONS: [&str; 23] = [
         "The Emby server lists what plays now",
         "The Jellyfin server lists what plays now",
         "JellyStat gives its libraries",
+        "Quven gives its server",
         "Ombi gives its requests",
         "SickRage install 1 of 1 gives its calendar",
         "CouchPotato install 1 of 1 gives its films",
@@ -738,10 +763,11 @@ mod tests {
             homepage_services::utorrent().await,
             homepage_services::jdownloader().await,
         );
-        let (jackett, prowlarr, shelfmark) = (
+        let (jackett, prowlarr, shelfmark, quven) = (
             homepage_services::jackett().await,
             homepage_services::prowlarr().await,
             homepage_services::shelfmark().await,
+            homepage_services::quven().await,
         );
         let (adguard, netdata, monitorr, speedtest) = (
             homepage_services::adguard().await,
@@ -762,6 +788,8 @@ mod tests {
             ("jellyfinToken", json!(MEDIA_SERVER_KEY)),
             ("jellyStatURL", json!(jellystat.url())),
             ("jellyStatApikey", json!(JELLYSTAT_KEY)),
+            ("quvenURL", json!(quven.url())),
+            ("quvenToken", json!(QUVEN_KEY)),
             ("ombiURL", json!(ombi.url())),
             ("ombiToken", json!(OMBI_KEY)),
             ("sickrageURL", json!(sickrage.url())),
@@ -812,6 +840,7 @@ mod tests {
         for secret in [
             MEDIA_SERVER_KEY,
             JELLYSTAT_KEY,
+            QUVEN_KEY,
             OMBI_KEY,
             SICKRAGE_KEY,
             COUCHPOTATO_KEY,
@@ -848,11 +877,12 @@ mod tests {
             homepage_services::utorrent().await,
             homepage_services::jdownloader().await,
         );
-        let (jackett, prowlarr, adguard, shelfmark) = (
+        let (jackett, prowlarr, adguard, shelfmark, quven) = (
             homepage_services::jackett().await,
             homepage_services::prowlarr().await,
             homepage_services::adguard_with_login().await,
             homepage_services::shelfmark().await,
+            homepage_services::quven().await,
         );
         let (netdata, monitorr, octoprint, unifi, geometrikks) = (
             homepage_services::netdata().await,
@@ -870,6 +900,8 @@ mod tests {
             ("jellyfinToken", json!(MEDIA_SERVER_KEY)),
             ("jellyStatURL", json!(jellystat.url())),
             ("jellyStatApikey", wrong.clone()),
+            ("quvenURL", json!(quven.url())),
+            ("quvenToken", wrong.clone()),
             ("ombiURL", json!(ombi.url())),
             ("ombiToken", wrong.clone()),
             ("sickrageURL", json!(sickrage.url())),

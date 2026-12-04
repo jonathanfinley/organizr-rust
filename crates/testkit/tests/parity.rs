@@ -158,6 +158,7 @@ fn launch_differences(replay: Replay, case: &str) -> Replay {
     let replay = netronome_differences(replay, case, sorted_later);
     let replay = geometrikks_differences(replay, case, sorted_later);
     let replay = shelfmark_differences(replay, case, sorted_later);
+    let replay = quven_differences(replay, case, sorted_later);
     // The switches of Shuck Stop, which was removed (D-116).
     let replay = SHUCK_STOP_SWITCHES.iter().fold(replay, |replay, key| {
         replay.deviation_without("D-116", case, &format!("/response/data/plugins/{key}"))
@@ -212,6 +213,25 @@ fn shelfmark_differences(replay: Replay, case: &str, sorted_later: bool) -> Repl
         "/response/data/settings/homepage/order",
         "homepageOrdershelfmark",
         json!("51"),
+    )
+}
+
+/// The Quven item of this application in a launch (D-228): its time between two loads, and
+/// its place after the places of PHP.
+fn quven_differences(replay: Replay, case: &str, sorted_later: bool) -> Replay {
+    let refresh = "/response/data/settings/homepage/refresh";
+    let (key, value) = ("homepageQuvenRefresh", json!("10000"));
+    let replay = if sorted_later {
+        replay.deviation_adds("D-228", case, refresh, key, value)
+    } else {
+        replay.deviation_adds_in_order("D-228", case, refresh, key, value)
+    };
+    replay.deviation_adds(
+        "D-228",
+        case,
+        "/response/data/settings/homepage/order",
+        "homepageOrderquven",
+        json!("52"),
     )
 }
 
@@ -813,6 +833,25 @@ fn shelfmark_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
     replay
 }
 
+/// The settings of the Quven item, which this application has and PHP does not (D-228).
+fn quven_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
+    for (key, value) in [
+        ("homepageOrderquven", json!("52")),
+        ("homepageQuvenAuth", json!("1")),
+        ("homepageQuvenEnabled", json!(false)),
+        ("homepageQuvenRefresh", json!("10000")),
+        ("homepageQuvenStatistics", json!(true)),
+        ("homepageQuvenStreams", json!(true)),
+        ("quvenDisableCertCheck", json!(false)),
+        ("quvenToken", json!("")),
+        ("quvenURL", json!("")),
+        ("quvenUseCustomCertificate", json!(false)),
+    ] {
+        replay = replay.deviation_adds_in_order("D-228", case, data, key, value);
+    }
+    replay
+}
+
 /// The token and the settings of each chart of the Netdata item on its v3 API, which this
 /// application has and PHP does not (D-201).
 fn netdata_settings(replay: Replay, case: &str, data: &str) -> Replay {
@@ -932,6 +971,8 @@ async fn config_routes_answer_like_php() {
         replay = netdata_settings(geometrikks_settings(replay, all, data), all, data);
         // The settings of the Shelfmark item (D-227).
         replay = shelfmark_settings(replay, all, data);
+        // The settings of the Quven item (D-228).
+        replay = quven_settings(replay, all, data);
         // The place name and the AQI scale of the weather item on Open-Meteo (D-202).
         for (key, value) in [
             ("homepageWeatherAndAirAqiScale", json!("us")),

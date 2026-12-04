@@ -632,6 +632,7 @@ settings! {
     homepage_order_netronome: TextNumber<u32> = "homepageOrderNetronome", 49;
     homepage_order_geo_metrikks: TextNumber<u32> = "homepageOrderGeoMetrikks", 50;
     homepage_ordershelfmark: TextNumber<u32> = "homepageOrdershelfmark", 51;
+    homepage_orderquven: TextNumber<u32> = "homepageOrderquven", 52;
     homepage_emby_live_tv_tracker_enabled: Flag = "homepageEmbyLiveTVTrackerEnabled", false;
     homepage_emby_live_tv_tracker_auth: TextNumber<u32> = "homepageEmbyLiveTVTrackerAuth", 1;
     homepage_emby_live_tv_tracker_refresh: TextNumber<u64> = "homepageEmbyLiveTVTrackerRefresh", 5;
@@ -897,6 +898,16 @@ settings! {
     shelfmark_token: Secret = "shelfmarkToken", String::new();
     shelfmark_disable_cert_check: Flag = "shelfmarkDisableCertCheck", false;
     shelfmark_use_custom_certificate: Flag = "shelfmarkUseCustomCertificate", false;
+    // The Quven item of this application (D-228). The key is a read-only integration key.
+    homepage_quven_enabled: Flag = "homepageQuvenEnabled", false;
+    homepage_quven_auth: TextNumber<u32> = "homepageQuvenAuth", 1;
+    homepage_quven_refresh: TextNumber<u64> = "homepageQuvenRefresh", 10_000;
+    homepage_quven_streams: Flag = "homepageQuvenStreams", true;
+    homepage_quven_statistics: Flag = "homepageQuvenStatistics", true;
+    quven_url: Text = "quvenURL", String::new();
+    quven_token: Secret = "quvenToken", String::new();
+    quven_disable_cert_check: Flag = "quvenDisableCertCheck", false;
+    quven_use_custom_certificate: Flag = "quvenUseCustomCertificate", false;
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1371,7 +1382,8 @@ mod tests {
     /// chart settings of the Netdata item on its v3 API, the place name and the AQI
     /// scale of the weather item on Open-Meteo (D-202), and the API key of qBittorrent
     /// (D-212), and those of the `GeoMetrikks` item (D-215), the layout of the
-    /// bookmark plugin (D-226), and those of the Shelfmark item (D-227).
+    /// bookmark plugin (D-226), and those of the Shelfmark item (D-227) and of the Quven
+    /// item (D-228).
     fn own_plugin_settings() -> Vec<(&'static str, Value)> {
         let mut own = vec![
             ("PLEXLIBRARIES-enabled", json!(false)),
@@ -1426,6 +1438,16 @@ mod tests {
             ("shelfmarkToken", json!("")),
             ("shelfmarkDisableCertCheck", json!(false)),
             ("shelfmarkUseCustomCertificate", json!(false)),
+            ("homepageOrderquven", json!("52")),
+            ("homepageQuvenEnabled", json!(false)),
+            ("homepageQuvenAuth", json!("1")),
+            ("homepageQuvenRefresh", json!("10000")),
+            ("homepageQuvenStreams", json!(true)),
+            ("homepageQuvenStatistics", json!(true)),
+            ("quvenURL", json!("")),
+            ("quvenToken", json!("")),
+            ("quvenDisableCertCheck", json!(false)),
+            ("quvenUseCustomCertificate", json!(false)),
         ];
         for chart in 1..=7 {
             for name in [
@@ -1686,6 +1708,17 @@ mod tests {
             "the value of `BOOKMARK-layout` is not valid: expected one of rows, columns, found \"grid\""
         );
         assert_eq!(settings.bookmark_layout, BookmarkLayout::Columns);
+    }
+
+    #[test]
+    fn quven_key_is_a_secret() {
+        // The read-only integration key of Quven (D-228).
+        assert!(Settings::is_secret("quvenToken"));
+        assert!(!Settings::is_secret("quvenURL"));
+        let defaults = Settings::defaults();
+        assert_eq!(defaults.homepage_quven_refresh, 10_000);
+        assert!(defaults.homepage_quven_streams && defaults.homepage_quven_statistics);
+        assert_eq!(defaults.homepage_orderquven, 52);
     }
 
     #[test]

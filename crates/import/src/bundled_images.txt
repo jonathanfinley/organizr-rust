@@ -162,6 +162,7 @@ plugins/images/tabs/pydio.png
 plugins/images/tabs/pyload.png
 plugins/images/tabs/qBittorrent.png
 plugins/images/tabs/qnap.png
+plugins/images/tabs/quven.png
 plugins/images/tabs/rTorrent.png
 plugins/images/tabs/radarr.png
 plugins/images/tabs/radarr4k.png

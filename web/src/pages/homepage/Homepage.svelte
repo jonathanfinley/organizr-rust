@@ -32,6 +32,7 @@
   import PromPage from './PromPage.svelte';
   import Nzbget from './Nzbget.svelte';
   import Qbittorrent from './Qbittorrent.svelte';
+  import Quven from './Quven.svelte';
   import Rtorrent from './Rtorrent.svelte';
   import Sabnzbd from './Sabnzbd.svelte';
   import Shelfmark from './Shelfmark.svelte';
@@ -89,6 +90,7 @@
     'donate',
     'embylivetv',
     'jellystat',
+    'quven',
     'bookmarks',
   ]);
 
@@ -230,6 +232,8 @@
           <EmbyLiveTv options={liveTvOptions(item.options)} />
         {:else if item.kind === 'jellystat'}
           <JellyStat options={jellyStatOptions(item.options)} />
+        {:else if item.kind === 'quven'}
+          <Quven />
         {:else if item.kind === 'weather'}
           <Weather title={typeof item.options?.title === 'string' ? item.options.title : ''} />
         {/if}

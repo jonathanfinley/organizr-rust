@@ -1254,6 +1254,13 @@
     outline: 2px solid var(--color-primary);
   }
 
+  /* The icon of the kind of a stream of Quven, in a box of the theme (D-228). */
+  [data-layout='modern'] .org-stream-kind {
+    border-radius: var(--radius-field);
+    background: var(--color-base-300);
+    color: var(--color-primary);
+  }
+
   [data-layout='modern'] .org-stream-progress {
     height: 6px;
     background: var(--color-base-300);

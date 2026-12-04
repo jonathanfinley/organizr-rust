@@ -37,6 +37,7 @@ pub mod plex;
 pub mod plex_server;
 pub mod probe;
 pub mod prompage;
+pub mod quven;
 pub mod releases;
 pub mod scrape;
 pub mod seerr;

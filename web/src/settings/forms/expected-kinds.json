@@ -1081,5 +1081,16 @@
     "homepageShelfmarkRefresh": "select",
     "homepageShelfmarkShowType": "switch",
     "homepageShelfmarkCombine": "switch"
+  },
+  "homepage-quven": {
+    "homepageQuvenEnabled": "switch",
+    "homepageQuvenAuth": "select",
+    "quvenURL": "text",
+    "quvenToken": "secret",
+    "quvenDisableCertCheck": "switch",
+    "quvenUseCustomCertificate": "switch",
+    "homepageQuvenStreams": "switch",
+    "homepageQuvenStatistics": "switch",
+    "homepageQuvenRefresh": "select"
   }
 }

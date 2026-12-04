@@ -348,6 +348,7 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
             "/homepage/shelfmark/activity",
             &get(homepage::shelfmark::activity),
         )?
+        .route("/homepage/quven/data", &get(homepage::quven::data))?
         .route("/homepage/octoprint/data", &get(homepage::octoprint::data))?
         .route("/homepage/unifi/data", &get(homepage::unifi::data))?
         .route(
@@ -541,6 +542,7 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         .route("/test/jellystat", &post(connection_tests::test_jellystat))?
         .route("/test/geometrikks", &post(connection_tests::test_geometrikks))?
         .route("/test/shelfmark", &post(connection_tests::test_shelfmark))?
+        .route("/test/quven", &post(connection_tests::test_quven))?
         .route("/test/iframe", &post(more_tests::test_iframe))?
         .route("/test/path", &post(more_tests::test_path))?
         .route("/test/folder", &post(more_tests::test_folder))?

@@ -32,7 +32,7 @@ The command reads your settings: the Plex token of the owner, the id of the Plex
 
 | Group | Applications |
 |---|---|
-| Media servers | Plex, Emby, Jellyfin, Tautulli and JellyStat; Emby live TV, when its item is on |
+| Media servers | Plex, Emby, Jellyfin, Tautulli, JellyStat and Quven; Emby live TV, when its item is on |
 | Requests | Seerr and Ombi |
 | Calendars | Sonarr, Radarr, Lidarr, SickRage, CouchPotato and Trakt |
 | Download clients | SABnzbd, qBittorrent, Deluge, rTorrent, uTorrent, JDownloader and Shelfmark |

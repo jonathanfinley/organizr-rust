@@ -27,6 +27,7 @@ pub mod ombi;
 pub mod pihole;
 pub mod plex;
 pub mod prompage;
+pub mod quven;
 pub mod request_search;
 pub mod seerr;
 pub mod shelfmark;
@@ -193,6 +194,7 @@ fn item_of(key: &'static str) -> Option<(Item, Permissions)> {
         "homepageOrderNetronome" => ("netronome", netronome::permissions()),
         "homepageOrderGeoMetrikks" => ("geometrikks", geometrikks::permissions()),
         "homepageOrdershelfmark" => ("shelfmark", shelfmark::permissions()),
+        "homepageOrderquven" => ("quven", quven::permissions()),
         "homepageOrderOctoprint" => ("octoprint", octoprint::permissions()),
         "homepageOrderunifi" => ("unifi", unifi::permissions()),
         "homepageOrderPromPage" => ("prompage", prompage::permissions()),

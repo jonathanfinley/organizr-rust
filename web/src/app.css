@@ -4339,6 +4339,19 @@
     background: var(--color-base-200);
   }
 
+  /* The icon of the kind of a stream of Quven, which shows no posters (D-228). */
+  .org-stream-kind {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    background: var(--color-neutral);
+    color: var(--color-info);
+    font-size: 24px;
+  }
+
   .org-stream-progress {
     display: block;
     width: 100%;

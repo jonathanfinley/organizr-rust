@@ -40,6 +40,7 @@ import { PI_HOLE } from './homepage/pi-hole';
 import { ADGUARDHOME } from './homepage/adguardhome';
 import { PLEX } from './homepage/plex';
 import { QBITTORRENT } from './homepage/qbittorrent';
+import { QUVEN } from './homepage/quven';
 import { RADARR } from './homepage/radarr';
 import { RTORRENT } from './homepage/rtorrent';
 import { SABNZBD } from './homepage/sabnzbd';
@@ -105,6 +106,7 @@ export const HOMEPAGE_ITEMS: HomepageItemForm[] = [
   ADGUARDHOME,
   PLEX,
   QBITTORRENT,
+  QUVEN,
   RADARR,
   RTORRENT,
   SABNZBD,
