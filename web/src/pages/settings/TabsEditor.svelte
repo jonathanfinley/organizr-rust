@@ -2,7 +2,8 @@
   // The table of all tabs, with the ways to add, change, order and delete them.
   import Picture from '../../components/Picture.svelte';
   import { api, failureText } from '../../lib/api';
-  import { asSwitch, inMenuOrder, placesAfterMove } from '../../lib/editor';
+  import { asSwitch, inMenuOrder, placesAfterDrop, placesAfterMove } from '../../lib/editor';
+  import { ROW_ID, RowDrag } from '../../lib/rowDrag.svelte';
   import type { EditorData, Tab } from '../../lib/types';
   import TabDialog from './TabDialog.svelte';
 
@@ -28,6 +29,11 @@
   ] as const;
 
   const tabs = $derived(inMenuOrder(data.tabs));
+
+  /** The drag of a row by its grip (issue #14). */
+  const drag = new RowDrag(() => drop());
+  /** The rows as the table shows them: in the new order while one is dragged. */
+  const rows = $derived(drag.shown(tabs));
 
   // The dialog: closed, open for a new tab, or open for a tab that is changed.
   let dialog = $state<{ tab: Tab | null } | null>(null);
@@ -90,6 +96,15 @@
     }
   }
 
+  /** Saves the order at the drop of a dragged row, as the arrow buttons do. */
+  function drop() {
+    const dropped = drag.end(tabs);
+    const places = dropped && placesAfterDrop(tabs, dropped.from, dropped.to);
+    if (places) {
+      void run(() => api('PUT', 'tabs', places), 'The order is changed.');
+    }
+  }
+
   function remove(tab: Tab) {
     if (confirm(`Delete the tab ${tab.name}?`)) {
       void run(() => api('DELETE', `tabs/${tab.id}`), 'The tab is deleted.');
@@ -102,6 +117,18 @@
     <span>{error}</span>
   </div>
 {/if}
+
+{#snippet grip(id: number, name: string)}
+  <!-- Mouse and touch only: the arrow buttons beside it order the rows from the keyboard. -->
+  <span
+    class="org-row-grip"
+    title={`Drag ${name} to another place`}
+    aria-hidden="true"
+    onpointerdown={(event) => drag.start(event, id)}
+  >
+    <i class="oi-simpleline icon-options-vertical"></i>
+  </span>
+{/snippet}
 
 <section class="org-panel" aria-labelledby="tab-editor-title">
   <div class="org-panel-heading">
@@ -135,9 +162,10 @@
         </tr>
       </thead>
       <tbody>
-        {#each tabs as tab, index (tab.id)}
-          <tr>
+        {#each rows as tab, index (tab.id)}
+          <tr {...{ [ROW_ID]: tab.id }} class:org-row-dragged={drag.dragged === tab.id}>
             <td class="whitespace-nowrap">
+              {@render grip(tab.id, tab.name)}
               <span class="org-order">
                 <button
                   aria-label={`Move ${tab.name} up`}

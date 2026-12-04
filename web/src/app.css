@@ -2270,6 +2270,37 @@
     opacity: 0.2;
   }
 
+  /* The grip of a row of the Tab and Categories editors, PHP's three dots with its grab
+     cursor (issue #14). It takes the pointer, so a touch on it drags instead of scrolling. */
+  .org-row-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 36px;
+    margin-right: 4px;
+    vertical-align: middle;
+    border-radius: 4px;
+    cursor: grab;
+    opacity: 0.7;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .org-row-grip:hover {
+    background: color-mix(in oklab, currentColor 12%, transparent);
+    opacity: 1;
+  }
+
+  .org-row-dragged,
+  .org-row-dragged .org-row-grip {
+    cursor: grabbing;
+  }
+
+  .org-row-dragged > * {
+    background: color-mix(in oklab, var(--color-info) 18%, transparent);
+  }
+
   /* A settings form, drawn as PHP draws one: the sections as tabs down the left, the fields
      in two columns with their labels above them. */
   .org-form-body {

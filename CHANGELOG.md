@@ -14,6 +14,10 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 - The mail plugin is named **E-mail** in **Settings › Plugins**, with a card picture of its own, and its entry in `GET /plugins` credits Organizr Rust. It sends with its own code, not the PHPMailer library that PHP Organizr names. The settings keys (`PHPMAILER-…`) stay, so imports and scripts keep working (D-223).
 
+### Fixed
+
+- The rows of **Settings › Tab Editor › Tabs** can be dragged into their order again, as in PHP Organizr: each row has a grip with three dots, and the drop saves the order at once. The Categories editor works the same way, and the arrow buttons stay for the keyboard (D-224, issue #14).
+
 ## 0.1.0 (2026-12-03)
 
 The first release. Images: `ghcr.io/tronyx/organizr-rust:0.1.0` and `ghcr.io/tronyx/organizr-rust:latest`.

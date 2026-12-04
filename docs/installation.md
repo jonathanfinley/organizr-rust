@@ -180,6 +180,8 @@ A tab is an application in Organizr's menu, for example Sonarr. Here's how to ad
 4. Select **Test the tab**. Organizr tells you whether the page can show inside Organizr. If it can't, set **Opens** to **In a new window**, or see [A tab in a frame](reverse-proxy.md#-a-tab-in-a-frame).
 5. Select **Save**. The tab shows up in the menu.
 
+To change the order of the menu, drag a row of the table by its grip, the three dots at its left, to another place, or move it with the arrows beside the grip. The new order is saved at once. **Settings › Tab Editor › Categories** orders the categories the same way.
+
 A tab with a full address is the simple way. A tab with only a path, such as `/sonarr/`, needs a matching location in your reverse proxy; see [Tabs](reverse-proxy.md#-tabs).
 
 ## 📁 The data folder

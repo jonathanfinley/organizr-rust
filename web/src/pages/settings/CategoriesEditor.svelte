@@ -2,7 +2,8 @@
   // The table of all categories, with the ways to add, change, order and delete them.
   import Picture from '../../components/Picture.svelte';
   import { api } from '../../lib/api';
-  import { inMenuOrder, placesAfterMove } from '../../lib/editor';
+  import { inMenuOrder, placesAfterDrop, placesAfterMove } from '../../lib/editor';
+  import { ROW_ID, RowDrag } from '../../lib/rowDrag.svelte';
   import type { Category, EditorData } from '../../lib/types';
   import CategoryDialog from './CategoryDialog.svelte';
 
@@ -16,6 +17,11 @@
   } = $props();
 
   const categories = $derived(inMenuOrder(data.categories));
+
+  /** The drag of a row by its grip (issue #14). */
+  const drag = new RowDrag(() => drop());
+  /** The rows as the table shows them: in the new order while one is dragged. */
+  const rows = $derived(drag.shown(categories));
 
   // The dialog: closed, open for a new category, or open for one that is changed.
   let dialog = $state<{ category: Category | null } | null>(null);
@@ -51,6 +57,15 @@
     }
   }
 
+  /** Saves the order at the drop of a dragged row, as the arrow buttons do. */
+  function drop() {
+    const dropped = drag.end(categories);
+    const places = dropped && placesAfterDrop(categories, dropped.from, dropped.to);
+    if (places) {
+      void run(() => api('PUT', 'categories', places), 'The order is changed.');
+    }
+  }
+
   function remove(category: Category) {
     if (confirm(`Delete the category ${category.category}?`)) {
       void run(() => api('DELETE', `categories/${category.id}`), 'The category is deleted.');
@@ -63,6 +78,18 @@
     <span>{error}</span>
   </div>
 {/if}
+
+{#snippet grip(id: number, name: string)}
+  <!-- Mouse and touch only: the arrow buttons beside it order the rows from the keyboard. -->
+  <span
+    class="org-row-grip"
+    title={`Drag ${name} to another place`}
+    aria-hidden="true"
+    onpointerdown={(event) => drag.start(event, id)}
+  >
+    <i class="oi-simpleline icon-options-vertical"></i>
+  </span>
+{/snippet}
 
 <section class="org-panel" aria-labelledby="category-editor-title">
   <div class="org-panel-heading">
@@ -89,10 +116,11 @@
         </tr>
       </thead>
       <tbody>
-        {#each categories as category, index (category.id)}
-          <tr>
+        {#each rows as category, index (category.id)}
+          <tr {...{ [ROW_ID]: category.id }} class:org-row-dragged={drag.dragged === category.id}>
             <td class="whitespace-nowrap">
               <span class="flex items-center gap-2">
+                {@render grip(category.id, category.category)}
                 <span class="org-order">
                   <button
                     aria-label={`Move ${category.category} up`}

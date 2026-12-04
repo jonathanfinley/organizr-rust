@@ -145,6 +145,15 @@ function rowOf(name: string): HTMLElement {
   return row;
 }
 
+/** The grip of the row of `name`, by which the row is dragged (issue #14). */
+function gripOf(name: string): HTMLElement {
+  const grip = rowOf(name).querySelector<HTMLElement>('.org-row-grip');
+  if (!grip) {
+    throw new Error(`The row of ${name} has no grip`);
+  }
+  return grip;
+}
+
 describe('Settings, tabs', () => {
   it('lists the tabs in the order of the menu, with their category and groups', async () => {
     await show('tabs');
@@ -220,6 +229,72 @@ describe('Settings, tabs', () => {
         ],
       ]),
     );
+  });
+
+  it('drags a tab by its grip onto another row and sends every place (issue #14)', async () => {
+    const sent = await show('tabs', { 'PUT tabs': {} });
+    const grip = gripOf('Sonarr');
+    // The test page has no layout, so the row under the pointer is named here.
+    document.elementFromPoint = vi.fn(() => rowOf('Settings'));
+
+    await fireEvent.pointerDown(grip, { pointerType: 'mouse', pointerId: 1, button: 0 });
+    await fireEvent.pointerMove(grip, { pointerType: 'mouse', pointerId: 1 });
+    await fireEvent.pointerUp(grip, { pointerType: 'mouse', pointerId: 1 });
+
+    await waitFor(() =>
+      expect(changes(sent)).toEqual([
+        [
+          'PUT tabs',
+          [
+            { id: 4, order: 1 },
+            { id: 1, order: 2 },
+            { id: 3, order: 3 },
+          ],
+        ],
+      ]),
+    );
+    Reflect.deleteProperty(document, 'elementFromPoint');
+  });
+
+  it('keeps the place of a dragged tab while the pointer is over the moved row itself', async () => {
+    const sent = await show('tabs', { 'PUT tabs': {} });
+    const grip = gripOf('Sonarr');
+    const under = vi.fn(() => rowOf('Settings'));
+    document.elementFromPoint = under;
+
+    await fireEvent.pointerDown(grip, { pointerType: 'mouse', pointerId: 1, button: 0 });
+    await fireEvent.pointerMove(grip, { pointerType: 'mouse', pointerId: 1 });
+    // Sonarr now shows first, under the pointer.
+    under.mockImplementation(() => rowOf('Sonarr'));
+    await fireEvent.pointerMove(grip, { pointerType: 'mouse', pointerId: 1 });
+    await fireEvent.pointerUp(grip, { pointerType: 'mouse', pointerId: 1 });
+
+    await waitFor(() =>
+      expect(changes(sent)).toEqual([
+        [
+          'PUT tabs',
+          [
+            { id: 4, order: 1 },
+            { id: 1, order: 2 },
+            { id: 3, order: 3 },
+          ],
+        ],
+      ]),
+    );
+    Reflect.deleteProperty(document, 'elementFromPoint');
+  });
+
+  it('sends nothing for a tab dropped on its own row', async () => {
+    const sent = await show('tabs', { 'PUT tabs': {} });
+    const grip = gripOf('Plex');
+    document.elementFromPoint = vi.fn(() => rowOf('Plex'));
+
+    await fireEvent.pointerDown(grip, { pointerType: 'mouse', pointerId: 1, button: 0 });
+    await fireEvent.pointerMove(grip, { pointerType: 'mouse', pointerId: 1 });
+    await fireEvent.pointerUp(grip, { pointerType: 'mouse', pointerId: 1 });
+
+    expect(changes(sent)).toEqual([]);
+    Reflect.deleteProperty(document, 'elementFromPoint');
   });
 
   it('deletes a tab only after the user said yes', async () => {
@@ -400,6 +475,29 @@ describe('Settings, categories', () => {
         ],
       ],
     ]);
+  });
+
+  it('drags a category by its grip onto another row and sends every place', async () => {
+    const sent = await show('categories', { 'PUT categories': {} });
+    const grip = gripOf('Media');
+    document.elementFromPoint = vi.fn(() => rowOf('Unsorted'));
+
+    await fireEvent.pointerDown(grip, { pointerType: 'mouse', pointerId: 1, button: 0 });
+    await fireEvent.pointerMove(grip, { pointerType: 'mouse', pointerId: 1 });
+    await fireEvent.pointerUp(grip, { pointerType: 'mouse', pointerId: 1 });
+
+    await waitFor(() =>
+      expect(changes(sent)).toEqual([
+        [
+          'PUT categories',
+          [
+            { id: 2, order: 1 },
+            { id: 1, order: 2 },
+          ],
+        ],
+      ]),
+    );
+    Reflect.deleteProperty(document, 'elementFromPoint');
   });
 
   it('shows why the server did not delete a category', async () => {

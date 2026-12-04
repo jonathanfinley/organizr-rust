@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { asSwitch, changedFields, inMenuOrder, isFixedGroup, placesAfterMove } from './editor';
+import {
+  asSwitch,
+  changedFields,
+  inMenuOrder,
+  isFixedGroup,
+  placesAfterDrop,
+  placesAfterMove,
+} from './editor';
 
 describe('inMenuOrder', () => {
   it('sorts by place, and by id for the same place', () => {
@@ -41,6 +48,38 @@ describe('placesAfterMove', () => {
     expect(placesAfterMove(items, 0, -1)).toBeNull();
     expect(placesAfterMove(items, 2, 1)).toBeNull();
     expect(placesAfterMove([], 0, 1)).toBeNull();
+  });
+});
+
+describe('placesAfterDrop', () => {
+  const items = [
+    { id: 10, order: 2 },
+    { id: 11, order: 2 },
+    { id: 12, order: 9 },
+    { id: 13, order: 9 },
+  ];
+
+  it('puts a dragged record at the place of the record it was dropped on', () => {
+    // Up: the last one before the first, the others move down one place.
+    expect(placesAfterDrop(items, 3, 0)).toEqual([
+      { id: 13, order: 1 },
+      { id: 10, order: 2 },
+      { id: 11, order: 3 },
+      { id: 12, order: 4 },
+    ]);
+    // Down: the first one after the third.
+    expect(placesAfterDrop(items, 0, 2)).toEqual([
+      { id: 11, order: 1 },
+      { id: 12, order: 2 },
+      { id: 10, order: 3 },
+      { id: 13, order: 4 },
+    ]);
+  });
+
+  it('gives nothing for a drop on its own place or outside the list', () => {
+    expect(placesAfterDrop(items, 1, 1)).toBeNull();
+    expect(placesAfterDrop(items, -1, 0)).toBeNull();
+    expect(placesAfterDrop(items, 0, 4)).toBeNull();
   });
 });
 

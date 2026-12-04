@@ -29,6 +29,22 @@ export function placesAfterMove(items: Placed[], index: number, step: -1 | 1): P
   return order.map((item, place) => ({ id: item.id, order: place + 1 }));
 }
 
+/**
+ * The places of all records after the one at `from` was dragged onto the one at `to`: it
+ * takes that place, and the records between move one place toward where it was. The
+ * places are numbered from 1. Returns `null` for a drop on its own place or outside the
+ * list (issue #14).
+ */
+export function placesAfterDrop(items: Placed[], from: number, to: number): Placed[] | null {
+  const moved = items[from];
+  if (!moved || from === to || to < 0 || to >= items.length) {
+    return null;
+  }
+  const order = items.filter((_, index) => index !== from);
+  order.splice(to, 0, moved);
+  return order.map((item, place) => ({ id: item.id, order: place + 1 }));
+}
+
 /** A switch as the API takes it. */
 export function asSwitch(on: boolean): 0 | 1 {
   return on ? 1 : 0;
