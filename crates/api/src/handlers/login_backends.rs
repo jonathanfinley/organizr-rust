@@ -1,5 +1,6 @@
 //! The back ends of the `authBackend` setting that check a password with a server of
-//! the Admin: `ldap`, `ftp`, `emby_local`, `emby_connect`, `emby_all` and `jellyfin`.
+//! the Admin: `ldap`, `ftp`, `emby_local`, `emby_connect`, `emby_all`, `jellyfin` and
+//! `silo` (D-228).
 //! Plex is in [`super::external_login`].
 //!
 //! Also the two LDAP tests of the settings page: `POST /test/ldap` and
@@ -20,6 +21,7 @@ use organizr_integrations::emby::EmbyError;
 use organizr_integrations::ftp::{self, FtpServer};
 use organizr_integrations::ldap::{self, Directory, Login};
 use organizr_integrations::media_login;
+use organizr_integrations::silo;
 use organizr_integrations::tls::{self, TlsError};
 use organizr_settings::Settings;
 use serde_json::Value;
@@ -44,6 +46,8 @@ pub const EMBY_CONNECT: &str = "emby_connect";
 pub const EMBY_ALL: &str = "emby_all";
 /// The back end that checks with the Jellyfin server of the settings.
 pub const JELLYFIN: &str = "jellyfin";
+/// The back end that checks with the Silo server of the settings (D-228).
+pub const SILO: &str = "silo";
 
 /// How long an LDAP server has for the connection and for each step, as in PHP.
 const LDAP_TIME: Duration = Duration::from_secs(5);
@@ -53,7 +57,16 @@ const FTP_TIME: Duration = Duration::from_secs(20);
 
 /// Whether the back end is one of this module.
 pub fn is_password_backend(backend: &str) -> bool {
-    [LDAP, FTP, EMBY_LOCAL, EMBY_CONNECT, EMBY_ALL, JELLYFIN].contains(&backend)
+    [
+        LDAP,
+        FTP,
+        EMBY_LOCAL,
+        EMBY_CONNECT,
+        EMBY_ALL,
+        JELLYFIN,
+        SILO,
+    ]
+    .contains(&backend)
 }
 
 /// The name that goes to the back end and that the account gets. PHP writes it in
@@ -165,6 +178,15 @@ pub async fn check(
             )
             .then(|| plain(String::new()))
         }
+        // Silo may allow anyone to sign up, with any free name (D-228). Like an Emby
+        // Connect login (D-127), only an administrator of Silo opens an Admin or Co-Admin
+        // account.
+        SILO => by_silo(state, settings, &typed, password)
+            .await
+            .map(|checked| Vouched {
+                open: !checked.is_admin,
+                ..plain(checked.email)
+            }),
         EMBY_LOCAL => by_emby(state, settings, &typed, password)
             .await
             .then(|| plain(String::new())),
@@ -186,6 +208,58 @@ fn answer(service: &str, result: Result<bool, EmbyError>) -> bool {
         tracing::warn!(%error, service, "a login could not be checked");
         false
     })
+}
+
+/// Checks with the Silo server of the settings (D-228): the e-mail address of the
+/// account, possibly empty, and whether it is an administrator of Silo, when Silo took
+/// the login with the user name of the account.
+async fn by_silo(
+    state: &AppState,
+    settings: &Settings,
+    name: &str,
+    password: &str,
+) -> Option<silo::Checked> {
+    let http = state.outbound()?;
+    let url = service_url(&settings.silo_url);
+    if url.is_empty() {
+        return None;
+    }
+    match silo::check_password(http, &url, name, password).await {
+        // Silo also takes the e-mail address of an account, which could be the address of
+        // another Organizr account. The Organizr account is found by the name that was
+        // typed, so that name must be the user name at Silo.
+        Ok(Some(checked)) if checked.username.to_lowercase() != name => {
+            tracing::warn!(
+                "Silo took the login with a name that is not the user name of its account; the login does not count"
+            );
+            None
+        }
+        Ok(Some(checked)) => {
+            // Organizr finds the account by user name or e-mail address. A Silo user name
+            // that is an address must not open another account that has it as its address.
+            if name.contains('@') {
+                match state.database().users().find_by_login(name).await {
+                    Ok(Some(user)) if user.username.to_lowercase() != name => {
+                        tracing::warn!(
+                            "a Silo user name is the e-mail address of another Organizr account; the login does not count"
+                        );
+                        return None;
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        tracing::warn!(%error, "the account of a Silo login could not be looked up");
+                        return None;
+                    }
+                }
+            }
+            Some(checked)
+        }
+        Ok(None) => None,
+        Err(error) => {
+            tracing::warn!(%error, service = "Silo", "a login could not be checked");
+            None
+        }
+    }
 }
 
 async fn by_emby(state: &AppState, settings: &Settings, name: &str, password: &str) -> bool {

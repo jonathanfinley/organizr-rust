@@ -11,6 +11,9 @@
 //! The lists of the catalog answer for one profile, named in `X-Profile-Id`: this
 //! module uses the primary profile of the account, which an account key may act as
 //! without its PIN.
+//!
+//! [`sign_in`] and [`sign_out`] open and close a login session with a name and a
+//! password, for the login back end `silo` (D-228).
 
 use std::time::Duration;
 
@@ -40,6 +43,55 @@ const RECENT_LIMIT: u32 = 50;
 
 /// The two pictures of an item that the homepage shows: the poster, and the wide picture.
 pub const PICTURE_TYPES: [&str; 2] = ["Primary", "Backdrop"];
+
+/// How long a login or a log-out may take.
+const SIGN_IN_TIME: Duration = Duration::from_secs(10);
+
+/// The device of a login session that Organizr opens, as Silo lists it among the
+/// sessions of the account: its id and its name.
+#[derive(Debug, Clone, Copy)]
+pub struct Device {
+    /// A stable id of the device (`X-Silo-Device-Id`).
+    pub id: &'static str,
+    /// The name of the device (`X-Silo-Device-Name`).
+    pub name: &'static str,
+}
+
+/// The device of the login check of the back end `silo`, whose session ends at once.
+pub const CHECK_DEVICE: Device = Device {
+    id: "organizr-auth",
+    name: "Organizr Auth",
+};
+
+/// A login session that Silo opened.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Session {
+    /// The access token, short-lived.
+    pub access_token: String,
+    /// The refresh token, with which the web client of Silo starts.
+    pub refresh_token: String,
+    /// The e-mail address of the account, or nothing when Silo has a placeholder.
+    pub email: String,
+    /// The user name of the account, which a login with its e-mail address does not
+    /// name.
+    pub username: String,
+    /// Whether the account is an administrator of Silo (`role` `admin`).
+    pub is_admin: bool,
+    /// Whether the password is a temporary one that the account must change first
+    /// (`password_change_required`).
+    pub temporary_password: bool,
+}
+
+impl std::fmt::Debug for Session {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The tokens are secrets.
+        f.debug_struct("Session")
+            .field("email", &self.email)
+            .field("is_admin", &self.is_admin)
+            .field("temporary_password", &self.temporary_password)
+            .finish_non_exhaustive()
+    }
+}
 
 /// Why the server gave no answer.
 #[derive(Debug, thiserror::Error)]
@@ -294,6 +346,157 @@ impl Server<'_> {
             .await
             .map_err(|error| SiloError::Unreachable(without_address(error)))
     }
+}
+
+/// The e-mail address of a Silo account, or nothing for the placeholder that Silo gives
+/// an account without one (`<name>@plugin-<id>.invalid`).
+pub fn real_email(email: &str) -> String {
+    let email = email.trim();
+    let is_real = email.contains('@') && !email.to_ascii_lowercase().ends_with(".invalid");
+    if is_real {
+        email.to_owned()
+    } else {
+        String::new()
+    }
+}
+
+/// Opens a login session at the Silo server at `url` (complete, without a slash at the
+/// end) with a name and a password: `POST /api/v2/auth/login`.
+///
+/// `Ok(None)` when Silo refused the name or the password, or the account may not log in
+/// with a password: 401 and 403. An error for any other answer that is no success (a
+/// proxy's 404, a 429, a 5xx), when Silo could not be reached, or when it sent no
+/// tokens: the password may still be right. The request checks the certificate of the
+/// server whatever the settings of the homepage item say, because it carries a
+/// password, as the login of Jellyfin does.
+pub async fn sign_in(
+    http: &Outbound,
+    url: &str,
+    (username, password): (&str, &str),
+    device: Device,
+) -> Result<Option<Session>, SiloError> {
+    let address = format!("{url}/api/v2/auth/login");
+    let response = http
+        .keyed_client_for(&address)
+        .post(&address)
+        .timeout(SIGN_IN_TIME)
+        .header("X-Silo-Device-Id", device.id)
+        .header("X-Silo-Device-Name", device.name)
+        .json(&json!({"username": username, "password": password}))
+        .send()
+        .await
+        .map_err(|error| SiloError::Unreachable(without_address(error)))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+        tracing::info!(%status, "Silo refused the login");
+        return Ok(None);
+    }
+    if !status.is_success() {
+        return Err(SiloError::Unreachable(format!(
+            "the server answered the login with {status}"
+        )));
+    }
+    let answer: Value = response
+        .json()
+        .await
+        .map_err(|error| SiloError::Unreachable(without_address(error)))?;
+    let token = |name: &str| {
+        answer
+            .get(name)
+            .and_then(Value::as_str)
+            .filter(|token| !token.is_empty())
+            .map(str::to_owned)
+    };
+    let (Some(access_token), Some(refresh_token)) = (token("access_token"), token("refresh_token"))
+    else {
+        return Err(SiloError::Unreachable(
+            "the server sent no tokens for the login".to_owned(),
+        ));
+    };
+    let email = answer
+        .pointer("/user/email")
+        .and_then(Value::as_str)
+        .map_or_else(String::new, real_email);
+    let Some(account_name) = answer
+        .pointer("/user/username")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+    else {
+        return Err(SiloError::Unreachable(
+            "the server named no account for the login".to_owned(),
+        ));
+    };
+    let is_admin = answer.pointer("/user/role").and_then(Value::as_str) == Some("admin");
+    let temporary_password =
+        answer.pointer("/user/password_change_required") == Some(&Value::Bool(true));
+    Ok(Some(Session {
+        access_token,
+        refresh_token,
+        email,
+        username: account_name.to_owned(),
+        is_admin,
+        temporary_password,
+    }))
+}
+
+/// Ends the login session of an access token: `POST /api/v2/auth/logout`. Whether Silo
+/// ended it.
+pub async fn sign_out(http: &Outbound, url: &str, access_token: &str) -> Result<bool, SiloError> {
+    let address = format!("{url}/api/v2/auth/logout");
+    let response = http
+        .keyed_client_for(&address)
+        .post(&address)
+        .timeout(SIGN_IN_TIME)
+        .bearer_auth(access_token)
+        .send()
+        .await
+        .map_err(|error| SiloError::Unreachable(without_address(error)))?;
+    Ok(response.status().is_success())
+}
+
+/// An account of Silo that took a name and a password.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checked {
+    /// The user name of the account at Silo.
+    pub username: String,
+    /// The e-mail address of the account, possibly empty.
+    pub email: String,
+    /// Whether the account is an administrator of Silo.
+    pub is_admin: bool,
+}
+
+/// Checks a name and a password with the Silo server at `url`, for the login back end
+/// `silo`: a login, and a log-out of that session at once. The login counts only when
+/// the log-out succeeds, as for Jellyfin, so Organizr keeps no session of Silo open.
+///
+/// A temporary password, which the account must change in Silo first, does not count:
+/// it would become the Organizr password and keep working there after Silo replaced it.
+pub async fn check_password(
+    http: &Outbound,
+    url: &str,
+    username: &str,
+    password: &str,
+) -> Result<Option<Checked>, SiloError> {
+    let Some(session) = sign_in(http, url, (username, password), CHECK_DEVICE).await? else {
+        return Ok(None);
+    };
+    if !sign_out(http, url, &session.access_token).await? {
+        tracing::warn!(
+            "Silo took the login, but did not end the session; the login does not count"
+        );
+        return Ok(None);
+    }
+    if session.temporary_password {
+        tracing::info!(
+            "Silo took a temporary password, which must be changed in Silo first; the login does not count"
+        );
+        return Ok(None);
+    }
+    Ok(Some(Checked {
+        username: session.username,
+        email: session.email,
+        is_admin: session.is_admin,
+    }))
 }
 
 /// The signed path of a picture in the details of an item: the poster for `Primary`,

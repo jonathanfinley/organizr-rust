@@ -1223,14 +1223,89 @@ fn silo_api(headers: &HeaderMap, uri: &axum::http::Uri) -> Response {
     axum::Json(body).into_response()
 }
 
+/// The accounts of the stand-in for Silo that may log in: the name, the password, the
+/// role, and whether the password is temporary. `sticky` logs in, but its session cannot
+/// be logged out. `admin` has two passwords: one of an ordinary account that took the
+/// name of the Organizr Admin, and one of an administrator of Silo.
+pub const SILO_ACCOUNTS: [(&str, &str, &str, bool); 6] = [
+    ("robin", "robin-silo-password", "user", false),
+    ("carol@example.com", "carol-silo-password", "user", false),
+    ("sticky", "sticky-silo-password", "user", false),
+    ("admin", "impostor-silo-password", "user", false),
+    ("admin", "real-admin-silo-password", "admin", false),
+    ("temp", "temp-silo-password", "user", true),
+];
+
+/// `POST /api/v2/auth/login` of the stand-in for Silo. `busy` gets 429, and `lost` the
+/// 404 of a proxy that has no such route.
+async fn silo_login(axum::Json(body): axum::Json<Value>) -> Response {
+    let field = |name: &str| body.get(name).and_then(Value::as_str).unwrap_or_default();
+    let name = field("username").to_lowercase();
+    let password = field("password");
+    match name.as_str() {
+        "busy" => {
+            return (
+                StatusCode::TOO_MANY_REQUESTS,
+                axum::Json(json!({"status": 429})),
+            )
+                .into_response();
+        }
+        "lost" => return (StatusCode::NOT_FOUND, "no such route").into_response(),
+        _ => {}
+    }
+    // Silo also takes the e-mail address of an account in place of its name.
+    let by_email = (name == "robin@example.com").then_some("robin");
+    let Some((account, _, role, temporary)) = SILO_ACCOUNTS.iter().find(|(known, secret, _, _)| {
+        (*known == name || Some(*known) == by_email) && *secret == password
+    }) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            axum::Json(json!({"title": "invalid_credentials", "status": 401})),
+        )
+            .into_response();
+    };
+    let name = (*account).to_owned();
+    let email = if name == "robin" {
+        "robin@example.com".to_owned()
+    } else {
+        format!("{name}@plugin-1.invalid")
+    };
+    axum::Json(json!({
+        "access_token": format!("silo-access-{name}"),
+        "refresh_token": format!("silo-refresh-{name}"),
+        "expires_in": 900,
+        "user": {
+            "id": name, "username": name, "email": email, "role": role,
+            "password_change_required": temporary,
+        },
+    }))
+    .into_response()
+}
+
+/// `POST /api/v2/auth/logout` of the stand-in for Silo: it ends the session of a token
+/// that it gave, but for the one of `sticky`.
+async fn silo_logout(headers: HeaderMap) -> StatusCode {
+    match headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    {
+        Some("Bearer silo-access-sticky") => StatusCode::INTERNAL_SERVER_ERROR,
+        Some(token) if token.starts_with("Bearer silo-access-") => StatusCode::NO_CONTENT,
+        _ => StatusCode::UNAUTHORIZED,
+    }
+}
+
 /// A stand-in for a Silo server: three sessions, two profiles, three items that were
-/// added, one film to look at, and its poster at a signed path. The key comes as a
-/// bearer token.
+/// added, one film to look at, its poster at a signed path, and logins and log-outs.
+/// The key comes as a bearer token.
 pub async fn silo() -> StandIn {
     StandIn::start(
-        Router::new().fallback(|headers: HeaderMap, uri: axum::http::Uri| {
-            std::future::ready(silo_api(&headers, &uri))
-        }),
+        Router::new()
+            .route("/api/v2/auth/login", axum::routing::post(silo_login))
+            .route("/api/v2/auth/logout", axum::routing::post(silo_logout))
+            .fallback(|headers: HeaderMap, uri: axum::http::Uri| {
+                std::future::ready(silo_api(&headers, &uri))
+            }),
     )
     .await
 }

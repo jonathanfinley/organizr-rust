@@ -28,6 +28,7 @@
     "embyToken": "secret",
     "jellyfinURL": "text",
     "jellyfinToken": "secret",
+    "siloURL": "text",
     "oidcEnabled": "switch",
     "oidcAutoRedirect": "switch",
     "oidcAutoRedirectProvider": "select",
