@@ -6,7 +6,22 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
-Nothing yet.
+## 0.1.1 (2026-12-03)
+
+Images: `ghcr.io/tronyx/organizr-rust:0.1.1` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.1.1` and `tronyx/organizr-rust:latest`.
+
+### Added
+
+- The images are also published on Docker Hub as `tronyx/organizr-rust`, with the same tags as on GHCR. The README is the image's overview there, and the `dockerhub-description` workflow keeps it in step with `main`.
+
+### Changed
+
+- The mail plugin is named **E-mail** in **Settings › Plugins**, with a card picture of its own, and its entry in `GET /plugins` credits Organizr Rust. It sends with its own code, not the PHPMailer library that PHP Organizr names. The settings keys (`PHPMAILER-…`) stay, so imports and scripts keep working (D-223).
+
+### Fixed
+
+- The rows of **Settings › Tab Editor › Tabs** can be dragged into their order again, as in PHP Organizr: each row has a grip with three dots, and the drop saves the order at once. The Categories editor works the same way. The up and down arrow buttons are gone: from the keyboard, the Up and Down keys on the grip move the row (D-224, issue #14).
+- **Settings › Tab Editor › Tabs** looks and works more like PHP Organizr. It has a line between the rows and a darker column for the grips. Pointing at a tab's name shows its address. A tab that belongs to a homepage item, such as Sonarr or Plex, has a small house button beside its name that opens the item's settings. The Categories editor gets the lines and the grip column too, and its `#` heading now sits over the pictures. The tables of **Manage Groups** and **Active Tokens** get PHP's row lines as well.
 
 ## 0.1.0 (2026-12-03)
 

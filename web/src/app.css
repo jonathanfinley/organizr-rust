@@ -2197,7 +2197,8 @@
     color: var(--color-error-content);
   }
 
-  /* A table of PHP Organizr: headings in capitals, white text, rows without lines. */
+  /* A table of PHP Organizr: headings in capitals, white text, and the faint line of
+     Bootstrap's .table above each row and under the headings. */
   .org-table {
     width: 100%;
     border-collapse: collapse;
@@ -2208,6 +2209,14 @@
     padding: 8px;
     color: #ffffff;
     vertical-align: middle;
+  }
+
+  .org-table:not(.org-table-grid, .org-table-striped) :is(th, td) {
+    border-top: 1px solid rgb(120 130 140 / 0.13);
+  }
+
+  .org-table:not(.org-table-grid, .org-table-striped) thead th {
+    border-bottom: 1px solid rgb(120 130 140 / 0.13);
   }
 
   .org-table thead th {
@@ -2256,18 +2265,104 @@
     accent-color: var(--color-info);
   }
 
-  .org-order {
+  /* The grip of a row of the Tab and Categories editors, PHP's three dots with its grab
+     cursor (issue #14). It takes the pointer, so a touch on it drags instead of scrolling,
+     and from the keyboard its Up and Down keys move the row. */
+  .org-row-grip {
     display: inline-flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 36px;
+    margin-right: 4px;
+    vertical-align: middle;
+    border-radius: 4px;
+    cursor: grab;
+    opacity: 0.7;
+    touch-action: none;
+    user-select: none;
   }
 
-  .org-order button {
-    line-height: 1;
-    opacity: 0.8;
+  .org-row-grip:hover,
+  .org-row-grip:focus-visible {
+    background: color-mix(in oklab, currentColor 12%, transparent);
+    opacity: 1;
   }
 
-  .org-order button:disabled {
-    opacity: 0.2;
+  .org-row-grip:focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
+  }
+
+  /* The column of the grips, darker than the row, as PHP's .sort-tabs-handle. */
+  .org-table td.org-row-grip-cell {
+    width: 35px;
+    padding: 0 0 0 5px;
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  /* The address of a tab, shown beside its name while the pointer is on the name: PHP's
+     tooltip, placed at the right. It sits where it would be in the line. */
+  .org-tab-address {
+    position: absolute;
+    z-index: 10;
+    margin: -2px 0 0 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--color-info);
+    color: var(--color-info-content);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .org-tab-address::before {
+    position: absolute;
+    top: 50%;
+    left: -5px;
+    border-block: 5px solid transparent;
+    border-right: 5px solid var(--color-info);
+    content: '';
+    translate: 0 -50%;
+  }
+
+  .org-tab-name:hover + .org-tab-address {
+    visibility: visible;
+  }
+
+  /* The button of a tab's homepage item: PHP's small round dark label with a house, on
+     the line of the name. */
+  .org-tab-homepage {
+    margin-left: 10px;
+    padding: 3px 12px;
+    border-radius: 9999px;
+    background: #131313;
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .org-tab-homepage:hover,
+  .org-tab-homepage:focus-visible {
+    background: var(--color-info);
+    color: var(--color-info-content);
+  }
+
+  .org-tab-homepage:focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
+  }
+
+  .org-row-dragged,
+  .org-row-dragged .org-row-grip {
+    cursor: grabbing;
+  }
+
+  .org-row-dragged > * {
+    background: color-mix(in oklab, var(--color-info) 18%, transparent);
   }
 
   /* A settings form, drawn as PHP draws one: the sections as tabs down the left, the fields

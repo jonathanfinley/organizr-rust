@@ -34,7 +34,7 @@ These show on a settings page, but changing them does nothing.
 | System Settings › Logs | `includeDatabaseQueriesInDebug`, `slackLogLevel` |
 | Plugins › Settings | `externalPluginMarketplaceRepos`, `githubAccessToken`, `checkForPluginUpdate` (this version has its own marketplace setting, see [Extensions](extensions.md)) |
 | Customize › Marketplace Settings | `externalThemeMarketplaceRepos`, `checkForThemeUpdate` |
-| PHP Mailer plugin | `PHPMAILER-debugTesting`, and the custom templates 1 to 4: `PHPMAILER-emailTemplateCustom-include-One` to `-Four`, each with its `Name` and `Subject` (12 settings) |
+| E-mail plugin (PHP Mailer in PHP) | `PHPMAILER-debugTesting`, and the custom templates 1 to 4: `PHPMAILER-emailTemplateCustom-include-One` to `-Four`, each with its `Name` and `Subject` (12 settings) |
 
 ## 🛠️ Shown on a page, and PHP features that aren't built yet (10)
 

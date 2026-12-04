@@ -27,10 +27,10 @@ The folder `web/public/plugins/images` holds 218 files:
 | `groups/` | 22 | Pictures for groups of users |
 | `homepage/` | 7 | Stand-in pictures of the homepage, such as "Poster coming soon" (`no-list.png`) |
 | `organizr/` | 8 | Logos of Organizr |
-| `plugins/` | 7 | The card pictures of the seven built-in plugins: Bookmark, Chat, Health Checks, Invites, PHP Mailer, Plex Libraries and Speed Test |
+| `plugins/` | 7 | The card pictures of the seven built-in plugins: Bookmark, Chat, Health Checks, Invites, E-mail, Plex Libraries and Speed Test |
 | `bookmark.png`, `default_user.png`, `login-register.jpg` | 3 | The bookmark picture, the picture of a user without one, and the default wallpaper of the login page and the lock screen |
 
-All of them but two come from Organizr 2.1.5000. The six plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)).
+All of them but three come from Organizr 2.1.5000. Five plugin pictures of the PHP plugins and the three loose files were copied from its `plugins/images` and plugin folders. `plugins/plexLibraries.png` is a copy of `tabs/plex.png`, because PHP has no built-in Plex Libraries plugin (D-121 in [the deviations](deviations.md)). `plugins/php-mailer.png`, a blue envelope, was drawn for this project, because the PHP card shows the logo of the PHPMailer library, which this project doesn't use (D-223).
 
 The two exceptions are `tabs/netronome.png` and `tabs/geometrikks.png`. Neither is offered as a tab picture. `tabs/netronome.png` is the logo of [Netronome](https://github.com/autobrr/netronome) for the Netronome homepage item (its tile in the Homepage Order and its card in the settings). It comes from the [dashboard icons of homarr-labs](https://github.com/homarr-labs/dashboard-icons), which are published under the Apache License 2.0 (D-128). `tabs/geometrikks.png` is the icon of [GeoMetrikks](https://github.com/GilbN/geometrikks) for the GeoMetrikks homepage item, used in the same two places. It comes from GeoMetrikks, which is published under the MIT License, Copyright (c) 2026 GilbN (D-215).
 

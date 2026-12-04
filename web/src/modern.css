@@ -481,6 +481,35 @@
     background: color-mix(in oklab, var(--color-base-300) 55%, transparent);
   }
 
+  [data-layout='modern'] .org-table td.org-row-grip-cell {
+    background: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+  }
+
+  [data-layout='modern'] .org-tab-homepage {
+    background: var(--color-base-300);
+    color: var(--color-base-content);
+  }
+
+  /* The modern table keeps only its line under each row. */
+  [data-layout='modern'] .org-table :is(th, td),
+  [data-layout='modern'] .org-table thead th {
+    border-top: 0;
+  }
+
+  [data-layout='modern'] .org-tab-address {
+    border-radius: var(--radius-field);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+
+  [data-layout='modern'] .org-tab-address::before {
+    border-right-color: var(--color-primary);
+  }
+
+  [data-layout='modern'] .org-tab-name:hover + .org-tab-address {
+    visibility: visible;
+  }
+
   [data-layout='modern'] .org-table-grid thead th {
     font-size: 12px;
   }
@@ -541,7 +570,7 @@
     }
   }
 
-  [data-layout='modern'] .org-order button:focus-visible {
+  [data-layout='modern'] .org-row-grip:focus-visible {
     outline: 2px solid var(--color-primary);
     border-radius: var(--radius-selector);
   }

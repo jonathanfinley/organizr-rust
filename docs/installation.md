@@ -12,7 +12,7 @@ This page gets Organizr running in Docker, walks you through the set-up wizard, 
 - 🐳 Docker with Docker Compose.
 - 🚪 A free port for the web interface. The examples use `8080`.
 - 🗄 A database. SQLite needs nothing: it's a file in the data folder. Want PostgreSQL? You need a PostgreSQL server with an empty database; the set-up wizard connects to it. [Choosing a database](choosing-a-database.md) helps you choose.
-- 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`.
+- 💻 An `amd64` or `arm64` machine. The image is `ghcr.io/tronyx/organizr-rust`, also on Docker Hub as `tronyx/organizr-rust`.
 
 The tag `latest` holds the newest release. The tag `develop` holds the newest state, ahead of the release, and it can change at any time. [Configuration](configuration.md#-image-tags-and-architectures) lists the tags.
 
@@ -179,6 +179,10 @@ A tab is an application in Organizr's menu, for example Sonarr. Here's how to ad
 
 4. Select **Test the tab**. Organizr tells you whether the page can show inside Organizr. If it can't, set **Opens** to **In a new window**, or see [A tab in a frame](reverse-proxy.md#-a-tab-in-a-frame).
 5. Select **Save**. The tab shows up in the menu.
+
+To change the order of the menu, drag a row of the table by its grip, the three dots at its left, to another place. From the keyboard, move to the grip with Tab and press the Up or Down arrow key. The new order is saved at once. **Settings › Tab Editor › Categories** orders the categories the same way.
+
+Point at the name of a tab in the table to see its address. A tab that belongs to a homepage item, such as Sonarr or Plex, has a small house button beside its name. It opens the settings of that homepage item.
 
 A tab with a full address is the simple way. A tab with only a path, such as `/sonarr/`, needs a matching location in your reverse proxy; see [Tabs](reverse-proxy.md#-tabs).
 

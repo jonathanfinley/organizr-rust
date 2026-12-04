@@ -24,7 +24,7 @@ New here? Read [Installation](installation.md), then [Reverse proxy](reverse-pro
 | [🧪 Tests of the settings](settings-tests.md) | The test buttons in the settings, and what their answers mean |
 | [🎨 Appearance](appearance.md) | Layouts, themes, colors, the look each person picks, custom JavaScript and the page icons |
 | [🖌️ Custom CSS](custom-css.md) | The CSS variables and classes to use, and how to change CSS written for PHP |
-| [✉️ E-mail](email.md) | The SMTP server (the PHP Mailer plugin), the e-mails Organizr sends, and password recovery |
+| [✉️ E-mail](email.md) | The SMTP server (the E-mail plugin), the e-mails Organizr sends, and password recovery |
 | [💾 Backups](backups.md) | Make, download and restore a backup, also on a schedule |
 
 ## 🔐 Logging in
@@ -56,7 +56,7 @@ New here? Read [Installation](installation.md), then [Reverse proxy](reverse-pro
 | [🎟️ Invites](invites-plugin.md) | Give someone access to your Plex server with a code |
 | [📚 Plex Libraries](plex-libraries-plugin.md) | See and switch the Plex libraries that each shared account sees |
 | [⚡ Speed test](speed-test-plugin.md) | Measure the connection between a browser and Organizr |
-| [✉️ E-mail](email.md) | The PHP Mailer plugin, for password recovery and other e-mails |
+| [✉️ E-mail](email.md) | The E-mail plugin, for password recovery and other e-mails |
 | [🧩 Extensions](extensions.md) | Add-ons by other authors, which run in a sandbox |
 
 ## 🔩 Running the server
