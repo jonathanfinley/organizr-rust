@@ -210,7 +210,10 @@ export const SIGN_IN: FormPage = {
         { key: 'jellyfinToken', kind: 'secret', label: 'Jellyfin Token', shownWhen: 'jellyfin' },
         {
           key: 'siloURL',
-          adminChanges: [{ key: 'authBackend', values: ['silo'] }],
+          adminChanges: [
+            { key: 'authBackend', values: ['silo'] },
+            { key: 'ssoSilo', values: [true] },
+          ],
           kind: 'text',
           label: 'Silo URL',
           help: 'Please make sure to use local IP address and port - You also may use local dns name too. Silo checks the password; its certificate must be trusted.',

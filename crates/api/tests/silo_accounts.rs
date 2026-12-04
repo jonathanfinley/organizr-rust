@@ -1,4 +1,5 @@
-//! The login back end `silo` (D-228), against a stand-in for Silo.
+//! The accounts of Silo: the login back end `silo` (D-228) and single sign-on to the web
+//! client of Silo (D-229), against a stand-in for Silo.
 
 #![allow(
     clippy::expect_used,
@@ -61,6 +62,24 @@ fn backend_settings(url: &str, more: &[(&'static str, Value)]) -> Vec<(&'static 
     ];
     settings.extend(more.iter().cloned());
     settings
+}
+
+/// The whole `Set-Cookie` text of a cookie that an answer sets.
+fn cookie<'a>(answer: &'a Answer, name: &str) -> Option<&'a str> {
+    answer
+        .cookies
+        .iter()
+        .map(String::as_str)
+        .find(|cookie| cookie.starts_with(&format!("{name}=")))
+}
+
+/// How many logins the stand-in for Silo got.
+fn logins(server: &organizr_testkit::services::StandIn) -> usize {
+    server
+        .seen()
+        .iter()
+        .filter(|seen| seen.path == "/api/v2/auth/login")
+        .count()
 }
 
 #[tokio::test]
@@ -192,6 +211,133 @@ async fn a_silo_name_that_is_the_address_of_another_account_does_not_open_it() {
             password::verify("the organizr password", &dave.password_hash),
             PasswordCheck::Correct { .. }
         ));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn single_sign_on_hands_the_refresh_token_of_silo_to_the_browser() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let app = installed_app_with(
+            database,
+            &backend_settings(
+                &server.url(),
+                &[("ssoSilo", json!(true)), ("rememberMeDays", json!("365"))],
+            ),
+        );
+
+        let answer = log_in(&app, "robin", "robin-silo-password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        let handed = cookie(&answer, "silo_refresh_token").expect("the cookie of Silo");
+        // Only the cookie of the wide domain, which the script on Silo's host deletes: a
+        // copy for Organizr's host alone would stay readable there.
+        let copies = answer
+            .cookies
+            .iter()
+            .filter(|cookie| cookie.starts_with("silo_refresh_token="))
+            .count();
+        assert_eq!(copies, 1, "{:?}", answer.cookies);
+        assert!(handed.contains("domain=.example.com"), "{handed}");
+        assert!(
+            handed.starts_with("silo_refresh_token=silo-refresh-robin;"),
+            "{handed}"
+        );
+        // A script on the pages of Silo copies it, so it is not HttpOnly.
+        assert!(!handed.contains("HttpOnly"), "{handed}");
+        // It lasts as long as the login, but never past the 30 days of a Silo token.
+        let expires = handed
+            .split("; ")
+            .find_map(|part| part.strip_prefix("expires="))
+            .expect("an end");
+        let expires = jiff::fmt::strtime::parse("%a, %d-%b-%Y %H:%M:%S GMT", expires)
+            .and_then(|parsed| parsed.to_datetime())
+            .expect("a date");
+        let expires = jiff::tz::Offset::UTC.to_timestamp(expires).expect("a time");
+        let days = (expires.as_second() - jiff::Timestamp::now().as_second()) / 86_400;
+        assert!((29..=30).contains(&days), "{days} days: {handed}");
+        // The check of the back end, its log-out, and the session of single sign-on.
+        let paths: Vec<String> = server.seen().into_iter().map(|seen| seen.path).collect();
+        assert_eq!(
+            paths,
+            [
+                "/api/v2/auth/login",
+                "/api/v2/auth/logout",
+                "/api/v2/auth/login"
+            ]
+        );
+        assert_eq!(
+            server.seen()[2].header("x-silo-device-name"),
+            Some("Organizr SSO")
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_refused_single_sign_on_is_not_tried_again_with_the_same_password() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        // Organizr checks its own passwords; robin's is not the one of Silo.
+        let app = installed_app_with(
+            database,
+            &[
+                ("ssoSilo", json!(true)),
+                ("siloURL", json!(server.url())),
+                ("loginAttempts", json!(NO_LOGIN_LIMIT)),
+            ],
+        );
+        seed::logged_in(database, &app, "robin", 4).await;
+        assert_eq!(logins(&server), 1);
+
+        let again = log_in(&app, "robin", seed::USER_PASSWORD).await;
+        assert_eq!(again.status, StatusCode::OK, "{}", again.body);
+        assert!(cookie(&again, "silo_refresh_token").is_none());
+        // Silo was not asked again, so the name keeps its sign-in attempts there.
+        assert_eq!(logins(&server), 1);
+
+        // Another user is still asked.
+        seed::logged_in(database, &app, "pat", 4).await;
+        assert_eq!(logins(&server), 2);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_answer_that_is_no_refusal_sets_no_single_sign_on_mark() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let app = installed_app_with(
+            database,
+            &[
+                ("ssoSilo", json!(true)),
+                ("siloURL", json!(server.url())),
+                ("loginAttempts", json!(NO_LOGIN_LIMIT)),
+            ],
+        );
+        // A proxy answers 404 for the login of `lost`: Silo never judged the password.
+        seed::logged_in(database, &app, "lost", 4).await;
+        let again = log_in(&app, "lost", seed::USER_PASSWORD).await;
+        assert_eq!(again.status, StatusCode::OK, "{}", again.body);
+        assert_eq!(logins(&server), 2, "Silo is asked again");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn no_single_sign_on_to_silo_when_the_switch_is_off() {
+    on_each_engine(async |database| {
+        seed::installed(database).await;
+        let server = homepage_services::silo().await;
+        let app = installed_app_with(database, &backend_settings(&server.url(), &[]));
+        let answer = log_in(&app, "robin", "robin-silo-password").await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+        assert!(cookie(&answer, "silo_refresh_token").is_none());
+        // Only the check of the back end.
+        assert_eq!(logins(&server), 1);
     })
     .await;
 }

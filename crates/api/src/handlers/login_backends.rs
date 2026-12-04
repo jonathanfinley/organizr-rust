@@ -212,7 +212,8 @@ fn answer(service: &str, result: Result<bool, EmbyError>) -> bool {
 
 /// Checks with the Silo server of the settings (D-228): the e-mail address of the
 /// account, possibly empty, and whether it is an administrator of Silo, when Silo took
-/// the login with the user name of the account.
+/// the login with the user name of the account. Silo just took the password, so a
+/// refusal of its single sign-on for this name no longer holds (D-229).
 async fn by_silo(
     state: &AppState,
     settings: &Settings,
@@ -252,6 +253,7 @@ async fn by_silo(
                     }
                 }
             }
+            state.silo_refusals().clear(name);
             Some(checked)
         }
         Ok(None) => None,

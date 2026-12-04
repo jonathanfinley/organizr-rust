@@ -165,6 +165,7 @@ It's the same address as for [the homepage](homepage.md#-silo). Use the local ad
 - Each login spends one of the ten sign-in attempts that Silo allows a user name, as a login in Silo itself would.
 - An account that signs in to Silo only through OpenID Connect or LDAP has no Silo password, so it can't log in to Organizr this way.
 - Organizr always checks Silo's certificate here, because the request carries a password. A Silo with a self-signed certificate works on the homepage, but its certificate must be trusted by the system for the login.
+- With [single sign-on to Silo](single-sign-on.md#-silo) on, the same login also opens a Silo session for the browser.
 
 ## 📜 Logs
 

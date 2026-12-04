@@ -48,7 +48,10 @@ export const SILO: HomepageItemForm = {
         entries: [
           {
             key: 'siloURL',
-            adminChanges: [{ key: 'authBackend', values: ['silo'] }],
+            adminChanges: [
+              { key: 'authBackend', values: ['silo'] },
+              { key: 'ssoSilo', values: [true] },
+            ],
             kind: 'text',
             label: 'URL',
             help: 'Please make sure to use local IP address and port - You also may use local dns name too.',

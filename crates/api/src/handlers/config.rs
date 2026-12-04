@@ -228,15 +228,16 @@ fn is_mail_delivery(key: &str) -> bool {
 /// Whether a login trusts a setting that is open to a Co-Admin otherwise: the address of
 /// the Emby or Jellyfin server that may vouch for an Admin, and the local network that
 /// needs no second factor (D-132), and the address that single sign-on sends the password
-/// of a login to (D-135), and the Silo server that checks that password (D-228). A login
-/// through Emby Connect opens no Admin account (D-127), so it does not count.
+/// of a login to (D-135), and the Silo server that checks or receives that password
+/// (D-228, D-229). A login through Emby Connect opens no Admin account (D-127), so it does
+/// not count.
 fn is_trusted_by_a_login(key: &str, settings: &Settings) -> bool {
     let backend = settings.auth_backend.as_str();
     match key {
         "embyURL" => [login_backends::EMBY_LOCAL, login_backends::EMBY_ALL].contains(&backend),
         "jellyfinURL" => backend == login_backends::JELLYFIN || settings.sso_jellyfin,
         "jellyfinSSOURL" => settings.sso_jellyfin,
-        "siloURL" => backend == login_backends::SILO,
+        "siloURL" => backend == login_backends::SILO || settings.sso_silo,
         "localIPList" => settings.ignore_tfa_local,
         "ombiURL" => settings.sso_ombi,
         "seerrURL" => settings.sso_seerr,

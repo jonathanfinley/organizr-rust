@@ -766,7 +766,8 @@ fn own_item_settings(replay: Replay, case: &str, data: &str) -> Replay {
     silo_settings(geometrikks_settings(replay, case, data), case, data)
 }
 
-/// The settings of the Silo item, which this application has and PHP does not (D-227).
+/// The settings of the Silo item (D-227) and of single sign-on to Silo (D-229), which this
+/// application has and PHP does not.
 fn silo_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
     for (key, value) in [
         ("homepageOrdersilonowplaying", json!("51")),
@@ -785,7 +786,8 @@ fn silo_settings(mut replay: Replay, case: &str, data: &str) -> Replay {
     ] {
         replay = replay.deviation_adds_in_order("D-227", case, data, key, value);
     }
-    replay
+    // The switch of single sign-on to Silo (D-229).
+    replay.deviation_adds_in_order("D-229", case, data, "ssoSilo", json!(false))
 }
 
 /// The settings of the `GeoMetrikks` item, which this application has and PHP does not

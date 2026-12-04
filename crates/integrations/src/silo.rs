@@ -13,7 +13,7 @@
 //! without its PIN.
 //!
 //! [`sign_in`] and [`sign_out`] open and close a login session with a name and a
-//! password, for the login back end `silo` (D-228).
+//! password, for the login back end `silo` (D-228) and its single sign-on (D-229).
 
 use std::time::Duration;
 
@@ -61,6 +61,12 @@ pub struct Device {
 pub const CHECK_DEVICE: Device = Device {
     id: "organizr-auth",
     name: "Organizr Auth",
+};
+
+/// The device of a session of single sign-on, which the browser keeps.
+pub const SSO_DEVICE: Device = Device {
+    id: "organizr-sso",
+    name: "Organizr SSO",
 };
 
 /// A login session that Silo opened.

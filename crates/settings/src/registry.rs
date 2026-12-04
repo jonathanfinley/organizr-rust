@@ -899,6 +899,7 @@ settings! {
     homepage_silo_recent: Flag = "homepageSiloRecent", false;
     homepage_silo_recent_auth: TextNumber<u32> = "homepageSiloRecentAuth", 1;
     homepage_silo_link: Text = "homepageSiloLink", "http://hostname:port/item/{id}".to_owned();
+    sso_silo: Flag = "ssoSilo", false;
     homepage_netdata_enabled: Flag = "homepageNetdataEnabled", false;
     homepage_netdata_refresh: TextNumber<u64> = "homepageNetdataRefresh", 10_000;
     homepage_netdata_auth: TextNumber<u32> = "homepageNetdataAuth", 1;
@@ -1423,6 +1424,7 @@ mod tests {
             ("homepageSiloRecent", json!(false)),
             ("homepageSiloRecentAuth", json!("1")),
             ("homepageSiloLink", json!("http://hostname:port/item/{id}")),
+            ("ssoSilo", json!(false)),
             ("allowedHosts", json!("")),
             ("trustedProxies", json!("")),
             ("importNotice", json!("")),
