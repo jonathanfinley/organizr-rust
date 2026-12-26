@@ -9,6 +9,7 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 ### Added
 
 - A new homepage item, **Radarr Recommendations**: a row of posters with the films that Radarr recommends from your library. Click a poster for the details. People in the **Minimum Group to Add or Exclude** can add a film with **Add to Radarr**, which asks first, or take it off the list with **Exclude**. Switch it on in the new **Recommendations** section of the Radarr settings, where you also pick the install, the root folder, the quality profile and whether Radarr searches for an added film, and change the title of the row. PHP Organizr has no such item (issue #51, D-252).
+- Two variables keep the PostgreSQL password out of the environment and the data folder, for example in a Docker or Compose secret: `ORGANIZR_DATABASE_PASSWORD_FILE` reads only the password from a file and puts it into a database URL without one, and `ORGANIZR_DATABASE_URL_FILE` reads the whole URL from a file. `move-to-postgres` and the other commands read them too. See [Choosing a database](docs/choosing-a-database.md#-keep-the-password-in-a-docker-secret) (issue #53, D-46).
 
 ### Changed
 

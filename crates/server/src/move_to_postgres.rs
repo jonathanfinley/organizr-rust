@@ -44,12 +44,14 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         );
     }
 
-    let url = match args.storage.database_url() {
+    let url = match args.storage.database_url()? {
         Some(url) if url.starts_with("postgres://") || url.starts_with("postgresql://") => url,
-        _ => bail!("ORGANIZR_DATABASE_URL must name the PostgreSQL database to copy into"),
+        _ => bail!(
+            "ORGANIZR_DATABASE_URL or ORGANIZR_DATABASE_URL_FILE must name the PostgreSQL database to copy into"
+        ),
     };
     // The URL can hold a password, so it is not put into an error.
-    let target = Database::connect(url)
+    let target = Database::connect(&url)
         .await
         .context("cannot open the PostgreSQL database")?;
 
@@ -123,6 +125,8 @@ mod tests {
         all.extend_from_slice(arguments);
         let matches = Cli::command()
             .mut_arg("database_url", |arg| arg.env(None::<&str>))
+            .mut_arg("database_url_file", |arg| arg.env(None::<&str>))
+            .mut_arg("database_password_file", |arg| arg.env(None::<&str>))
             .try_get_matches_from(all)
             .expect("the arguments parse");
         Cli::from_arg_matches(&matches)
@@ -215,16 +219,25 @@ mod tests {
         let directory = tempfile::tempdir().expect("a temporary directory");
         let source = seeded_source(directory.path()).await;
         let from = source.display().to_string();
+        let url_file = directory.path().join("organizr_db_url");
+        std::fs::write(&url_file, "sqlite:x.db\n").expect("the file is written");
+        let url_file = url_file.display().to_string();
         for arguments in [
             vec!["--from", from.as_str()],
             vec!["--from", from.as_str(), "--database-url", "sqlite:x.db"],
+            vec![
+                "--from",
+                from.as_str(),
+                "--database-url-file",
+                url_file.as_str(),
+            ],
         ] {
             let error = run(args_without_environment(&arguments))
                 .await
                 .expect_err("the target is refused");
             assert_eq!(
                 error.to_string(),
-                "ORGANIZR_DATABASE_URL must name the PostgreSQL database to copy into"
+                "ORGANIZR_DATABASE_URL or ORGANIZR_DATABASE_URL_FILE must name the PostgreSQL database to copy into"
             );
         }
     }

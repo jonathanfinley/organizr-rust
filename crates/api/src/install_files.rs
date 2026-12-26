@@ -5,6 +5,7 @@
 //! Both files are for the user that runs the server alone (mode `0600` on Unix), as the
 //! key file is. The URL holds the password of the database, and the code opens the wizard.
 
+use std::fmt::Write as _;
 use std::fs::OpenOptions;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
@@ -37,6 +38,20 @@ pub fn read_database_url(data_dir: &Path) -> io::Result<Option<String>> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// Each byte that is not a letter, a digit or `-._~` as `%XX`, as a URL needs it in a
+/// user, a password or a database name.
+pub fn url_encoded(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
 }
 
 /// Writes `text` to `file` for its owner alone, replacing what was there. The text goes to

@@ -26,14 +26,17 @@ Organizr picks the database when it starts. The first of these that it finds win
 | Order | Source | Database |
 | --- | --- | --- |
 | 1 | `ORGANIZR_DATABASE_URL` (or `--database-url`) | The database that the URL names: `postgres://...` or `postgresql://...` for a PostgreSQL server, `sqlite:<file>` for that SQLite file |
-| 2 | `database.url` in the data folder | The PostgreSQL database that you chose in the [set-up wizard](#-the-wizard-chooses-the-database). The log then says `the database is the one that the set-up wizard chose (database.url)` |
-| 3 | Neither | SQLite, in the file `organizr.db` in the data folder. In the container, that's the volume `/config` |
+| 2 | `ORGANIZR_DATABASE_URL_FILE` (or `--database-url-file`) | The database that the URL in that file names. See [Keep the password in a Docker secret](#-keep-the-password-in-a-docker-secret) |
+| 3 | `database.url` in the data folder | The PostgreSQL database that you chose in the [set-up wizard](#-the-wizard-chooses-the-database). The log then says `the database is the one that the set-up wizard chose (database.url)` |
+| 4 | None of these | SQLite, in the file `organizr.db` in the data folder. In the container, that's the volume `/config` |
 
-The commands that open the database (`import`, `check`, `restore` and `reset-second-factor`) pick it the same way, so they follow the wizard's choice too. `move-to-postgres` is the exception: it always needs `ORGANIZR_DATABASE_URL`, because that names where the copy goes.
+The commands that open the database (`import`, `check`, `restore` and `reset-second-factor`) pick it the same way, so they follow the wizard's choice too. `move-to-postgres` is the exception: it always needs `ORGANIZR_DATABASE_URL` or `ORGANIZR_DATABASE_URL_FILE`, because that names where the copy goes.
+
+`ORGANIZR_DATABASE_PASSWORD_FILE` doesn't choose the database. It adds the password to the URL that the steps above found, so that URL must name a PostgreSQL user and no password.
 
 Organizr creates and updates its tables when it starts. With PostgreSQL, the database in the URL must exist, and its user must be allowed to create tables in it. The official `postgres` image does both for you with `POSTGRES_USER` and `POSTGRES_DB`.
 
-The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`). The wizard's `database.url` holds the password too; Organizr writes it readable only by the server (mode `0600`), like `secret.key`.
+The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`), or [in a Docker secret](#-keep-the-password-in-a-docker-secret). The wizard's `database.url` holds the password too; Organizr writes it readable only by the server (mode `0600`), like `secret.key`.
 
 ## 🪶 Use SQLite
 
@@ -110,6 +113,44 @@ volumes:
 Organizr connects once when it starts. The health check with `condition: service_healthy` makes it wait until PostgreSQL is ready, and `restart: unless-stopped` brings it back if the database was slow anyway.
 
 Keep the volume `organizr-data` on `/config` with PostgreSQL too: it holds `secret.key` and the uploaded pictures.
+
+### 🔐 Keep the password in a Docker secret
+
+A Docker or Compose secret keeps the password out of `docker inspect` and out of the data folder. Organizr reads it from a file, the way the `postgres` image reads `POSTGRES_PASSWORD_FILE`:
+
+- `ORGANIZR_DATABASE_PASSWORD_FILE`: a file that holds only the password. Give the rest in `ORGANIZR_DATABASE_URL` without a password, so the host, the user and the database name stay readable in `compose.yaml`.
+- `ORGANIZR_DATABASE_URL_FILE`: a file that holds the whole URL.
+
+With the password file, the example above becomes:
+
+```yaml
+services:
+  organizr:
+    environment:
+      ORGANIZR_DATABASE_URL: postgres://organizr@database:5432/organizr
+      ORGANIZR_DATABASE_PASSWORD_FILE: /run/secrets/database_password
+    secrets:
+      - database_password
+
+  database:
+    environment:
+      POSTGRES_USER: organizr
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+      POSTGRES_DB: organizr
+    secrets:
+      - database_password
+
+secrets:
+  database_password:
+    file: ./database_password
+```
+
+1. Put the password in the file `database_password` next to `compose.yaml`, readable only by you (`chmod 600 database_password`). A line end after it is ignored; spaces are kept.
+2. Start the stack with `docker compose up -d`. If the file doesn't exist, Compose refuses to start the containers.
+
+Organizr writes the password into the URL with its special characters encoded, so `@`, `:` or `/` in it are fine. A file that's missing or empty stops Organizr at start with a message that names the file. A URL that already holds a password, together with the password file, stops it too, because it's unclear which one to use.
+
+`ORGANIZR_DATABASE_URL` wins over `ORGANIZR_DATABASE_URL_FILE` when both are set. `move-to-postgres` and the other commands read the same variables, so the password never has to go into the environment.
 
 The project tests with PostgreSQL 18, as in the example.
 

@@ -145,7 +145,8 @@
     {:else if current.fromEnvironment}
       <p>
         The server stores its data in <strong>{NAMES[current.engine]}</strong>. The variable
-        <code>ORGANIZR_DATABASE_URL</code> chose it, so the wizard cannot change it.
+        <code>ORGANIZR_DATABASE_URL</code> or <code>ORGANIZR_DATABASE_URL_FILE</code> chose it, so the
+        wizard cannot change it.
       </p>
     {:else if current.engine === 'postgresql'}
       <p>

@@ -52,7 +52,7 @@ pub struct UploadedBackup {
 #[derive(Debug, Default)]
 pub struct WizardWork {
     pub(crate) restart: Arc<Restart>,
-    /// Whether `ORGANIZR_DATABASE_URL` chose the database, so the wizard cannot.
+    /// Whether `ORGANIZR_DATABASE_URL` or `ORGANIZR_DATABASE_URL_FILE` chose the database, so the wizard cannot.
     pub(crate) database_from_environment: AtomicBool,
     /// The backup that the next import reads. One at a time: the lock also keeps two
     /// uploads or imports from running at once.

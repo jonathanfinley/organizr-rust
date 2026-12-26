@@ -131,7 +131,7 @@ For **PostgreSQL**, fill in the connection. The database must exist already, and
 
 Changed your mind before the set-up is done? The database step then shows **Use SQLite instead**, which forgets the PostgreSQL choice and restarts the same way.
 
-When `ORGANIZR_DATABASE_URL` is set, the step only shows the database in use: the variable chose it, so the wizard can't change it. [Choosing a database](choosing-a-database.md#-the-wizard-chooses-the-database) has the details, the error messages, and how the restart works.
+When `ORGANIZR_DATABASE_URL` or `ORGANIZR_DATABASE_URL_FILE` is set, the step only shows the database in use: the variable chose it, so the wizard can't change it. [Choosing a database](choosing-a-database.md#-the-wizard-chooses-the-database) has the details, the error messages, and how the restart works.
 
 ### 👤 The Admin account
 
