@@ -396,6 +396,20 @@ fn write_entry(
     result
 }
 
+/// Removes the files that `SQLite` kept next to the old database `file`: they do not fit
+/// the new one.
+fn remove_files_beside(file: &Path) -> io::Result<()> {
+    for suffix in ["-wal", "-shm"] {
+        let mut beside = file.as_os_str().to_owned();
+        beside.push(suffix);
+        match std::fs::remove_file(PathBuf::from(beside)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// How an archive is restored.
 #[derive(Debug, Clone, Copy)]
 pub struct RestoreOptions<'a> {
@@ -508,17 +522,7 @@ fn restore_with(
             let Some(file) = database_file else {
                 continue;
             };
-            // What SQLite kept next to the old database does not fit the new one.
-            for suffix in ["-wal", "-shm"] {
-                let mut beside = file.as_os_str().to_owned();
-                beside.push(suffix);
-                match std::fs::remove_file(PathBuf::from(beside)) {
-                    Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                        return Err(error.into());
-                    }
-                    _ => {}
-                }
-            }
+            remove_files_beside(file)?;
             restored.database = true;
             file.to_owned()
         } else if stays_out(&name) {
