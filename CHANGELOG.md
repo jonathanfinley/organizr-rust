@@ -18,6 +18,7 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 ### Fixed
 
 - The notice that a new version is out stays closed once you close it, until a newer version comes out. It came back each time the page loaded (issue #52).
+- A backup holds the PostgreSQL database URL that the set-up wizard chose without its password, so whoever can download a backup, a Co-Admin too, can no longer read the password of the database from it. A restore puts the URL back only when the data folder has none, and then says how to give the password (issue #53, D-253).
 - The settings window of a homepage item shows the name of the item once, in the bar with **Save**, as PHP Organizr does. It showed the name twice.
 
 ## 0.2.9 (2026-12-23)

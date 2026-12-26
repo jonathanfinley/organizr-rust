@@ -36,7 +36,7 @@ The commands that open the database (`import`, `check`, `restore` and `reset-sec
 
 Organizr creates and updates its tables when it starts. With PostgreSQL, the database in the URL must exist, and its user must be allowed to create tables in it. The official `postgres` image does both for you with `POSTGRES_USER` and `POSTGRES_DB`.
 
-The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`), or [in a Docker secret](#-keep-the-password-in-a-docker-secret). The wizard's `database.url` holds the password too; Organizr writes it readable only by the server (mode `0600`), like `secret.key`.
+The URL holds a password, and anyone who can run `docker inspect` can read it. Keep it out of files you share or commit: put it in a `.env` file next to `compose.yaml`, readable only by you (`chmod 600 .env`), or [in a Docker secret](#-keep-the-password-in-a-docker-secret). The wizard's `database.url` holds the password too; Organizr writes it readable only by the server (mode `0600`), like `secret.key`. A [backup](backups.md) holds `database.url` without the password.
 
 ## 🪶 Use SQLite
 

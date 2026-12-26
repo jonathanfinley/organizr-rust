@@ -12,6 +12,7 @@ Organizr can back up your install to one zip file, on demand or on a schedule, a
 | The SQLite database | ✅ Yes, as a copy that is whole even while the server runs |
 | A PostgreSQL database | ❌ No. Save it with `pg_dump` (see [With PostgreSQL](#-with-postgresql)) |
 | The key for stored secrets, the file `secret.key`, or the file that `ORGANIZR_SECRET_KEY_FILE` names when it's in the data folder | ❌ No, never (D-147) |
+| The database URL that the [set-up wizard](choosing-a-database.md#-the-wizard-chooses-the-database) chose, the file `database.url` | ✅ Yes, but without the password (D-253) |
 | The picture cache and older backups | ❌ No |
 
 The passwords and tokens of your other services are sealed in the database with `secret.key`. Because the backup never holds the key, someone who gets a backup can't read them. But neither can a restored install without the key: those secrets are lost, and users with a [second factor](second-factor.md) can't log in. [Secrets](secrets.md#-if-the-key-is-lost-or-wrong) explains what to do then.
@@ -204,6 +205,7 @@ These commands work the same in Bash, PowerShell and the Windows command prompt,
 The restore also takes the same database options as `organizr serve` (for example `--database-url`).
 
 - A file of the data folder that's also in the backup is replaced. A file that's only in the data folder stays.
+- `database.url` comes back from a backup only when the data folder has none. The one that's there stays, with its password. A `database.url` from a backup has no password, so the command then says to give it with `ORGANIZR_DATABASE_PASSWORD_FILE` (see [Keep the password in a Docker secret](choosing-a-database.md#-keep-the-password-in-a-docker-secret)) or to set `ORGANIZR_DATABASE_URL`.
 - A SQLite backup restored on a PostgreSQL install puts back the files only. The command skips the database and says so ("this install does not keep its database in a file").
 - A backup from an older version of Organizr works with a newer version: the server brings the database up to date when it starts.
 - A backup from a newer version does **not** work with an older version. So to go back to an older image after an update, you need the backup you made **before** the update.

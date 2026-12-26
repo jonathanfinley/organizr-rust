@@ -40,6 +40,26 @@ pub fn read_database_url(data_dir: &Path) -> io::Result<Option<String>> {
     }
 }
 
+/// `url` without the password after its user: `postgres://user:password@host/database`
+/// becomes `postgres://user@host/database`. Another URL is given back as it is.
+pub fn without_password(url: &str) -> String {
+    let Some((scheme, rest)) = ["postgres://", "postgresql://"]
+        .iter()
+        .find_map(|scheme| url.strip_prefix(scheme).map(|rest| (*scheme, rest)))
+    else {
+        return url.to_owned();
+    };
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(authority_end);
+    match authority.rsplit_once('@') {
+        Some((user_and_password, host)) => match user_and_password.split_once(':') {
+            Some((user, _password)) => format!("{scheme}{user}@{host}{tail}"),
+            None => url.to_owned(),
+        },
+        None => url.to_owned(),
+    }
+}
+
 /// Each byte that is not a letter, a digit or `-._~` as `%XX`, as a URL needs it in a
 /// user, a password or a database name.
 pub fn url_encoded(text: &str) -> String {
@@ -139,6 +159,26 @@ fn remove_if_there(file: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn password_is_taken_out_of_a_database_url() {
+        assert_eq!(
+            without_password("postgres://organizr:s3cr%40t@database:5432/organizr?sslmode=require"),
+            "postgres://organizr@database:5432/organizr?sslmode=require"
+        );
+        assert_eq!(
+            without_password("postgresql://organizr:x@database"),
+            "postgresql://organizr@database"
+        );
+        // A URL without a password, and one that is no PostgreSQL URL, stay as they are.
+        for url in [
+            "postgres://organizr@database/organizr",
+            "postgres://database/organizr",
+            "sqlite:/config/organizr.db",
+        ] {
+            assert_eq!(without_password(url), url);
+        }
+    }
 
     #[test]
     fn database_url_is_written_read_and_removed() {
