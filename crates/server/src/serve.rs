@@ -1,5 +1,7 @@
 //! The `serve` command: opens the database, loads the settings and serves the API.
 
+use std::ffi::OsString;
+use std::io::IsTerminal as _;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -408,6 +410,12 @@ fn warnings_without_a_proxy(
     warnings
 }
 
+/// Whether the log lines get color: only on a terminal, and only when `NO_COLOR` is unset
+/// or empty (<https://no-color.org/>). `docker logs` and log collectors get plain text.
+pub fn use_color(is_terminal: bool, no_color: Option<OsString>) -> bool {
+    is_terminal && no_color.is_none_or(|value| value.is_empty())
+}
+
 /// How long the server waits at the end for the last lines of the log file.
 const LAST_LINES: Duration = Duration::from_secs(2);
 
@@ -421,6 +429,10 @@ fn start_logging(data_dir: &Path) -> FileLog {
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::fmt::layer()
+                .with_ansi(use_color(
+                    std::io::stdout().is_terminal(),
+                    std::env::var_os("NO_COLOR"),
+                ))
                 .with_filter(filter.and(filter_fn(crate::log_file::may_reach_the_output))),
         )
         .with(file_layer.with_filter(filter_fn(crate::log_file::may_reach_the_file)))
@@ -564,7 +576,19 @@ mod tests {
 
     use clap::Parser;
 
-    use super::{Args, default_database_url, prepare_data_dir, warnings_without_a_proxy};
+    use super::{
+        Args, default_database_url, prepare_data_dir, use_color, warnings_without_a_proxy,
+    };
+
+    #[test]
+    fn the_log_has_color_only_on_a_terminal_without_no_color() {
+        use std::ffi::OsString;
+        assert!(use_color(true, None));
+        assert!(use_color(true, Some(OsString::new())));
+        assert!(!use_color(true, Some(OsString::from("1"))));
+        assert!(!use_color(false, None));
+        assert!(!use_color(false, Some(OsString::from("1"))));
+    }
 
     /// The options of `organizr serve`, as a command of their own.
     #[derive(Debug, Parser)]
