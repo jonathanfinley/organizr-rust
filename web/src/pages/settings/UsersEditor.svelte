@@ -192,7 +192,7 @@
   </section>
 {:else}
   {#snippet sortable(key: UserSortKey, label: string, className: string)}
-    {@const state = sortState(key)}
+    {const state = $derived(sortState(key))}
     <th scope="col" class={className || undefined} aria-sort={state}>
       <button class="org-sort-button" onclick={() => sortBy(key)}>
         {label}

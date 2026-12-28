@@ -315,7 +315,7 @@
 {/if}
 
 {#if asking}
-  {@const row = asking}
+  {const row = $derived(asking)}
   <Dialog title="Approve the extension {row.name}" onclose={() => (asking = null)}>
     <p class="mt-2 text-sm">
       Approve an extension only when you trust its author. The approval is for this file. When the

@@ -91,6 +91,79 @@ export const RADARR: HomepageItemForm = {
         ],
       },
       {
+        id: 'recommendations',
+        title: 'Recommendations',
+        entries: [
+          { key: 'homepageRadarrRecommendationsEnabled', kind: 'switch', label: 'Enable' },
+          {
+            key: 'homepageRadarrRecommendationsAuth',
+            kind: 'select',
+            label: 'Minimum Authentication',
+            source: 'groups',
+          },
+          {
+            key: 'homepageRadarrRecommendationsActionAuth',
+            kind: 'select',
+            label: 'Minimum Group to Add or Exclude',
+            source: 'groups',
+          },
+          {
+            key: 'homepageRadarrRecommendationsInstall',
+            kind: 'select',
+            label: 'Install',
+            help: 'Save the Radarr URLs first.',
+            source: 'setting-values',
+            sourceArg: 'radarrURL',
+            choices: [{ label: 'First install', value: '' }],
+          },
+          {
+            key: 'homepageRadarrRecommendationsLimit',
+            kind: 'number',
+            label: 'Number of Films',
+            min: 1,
+            max: 100,
+          },
+          {
+            key: 'homepageRadarrRecommendationsRefresh',
+            kind: 'select',
+            label: 'Refresh Seconds',
+            // One minute and up: the server keeps no copy of the list, so every open
+            // homepage asks Radarr each time (D-252).
+            choices: [
+              { label: '60 [1 Minute]', value: '60000' },
+              { label: '300 [5 Minutes]', value: '300000' },
+              { label: '600 [10 Minutes]', value: '600000' },
+              { label: '900 [15 Minutes]', value: '900000' },
+              { label: '1800 [30 Minutes]', value: '1800000' },
+              { label: '3600 [1 Hour]', value: '3600000' },
+            ],
+          },
+          {
+            key: 'homepageRadarrRecommendationsRootFolder',
+            kind: 'select',
+            label: 'Root Folder',
+            help: 'Lists the root folders of the saved install.',
+            source: 'radarr-root-folders',
+            choices: [{ label: "Radarr's first", value: '' }],
+          },
+          {
+            key: 'homepageRadarrRecommendationsQualityProfile',
+            kind: 'select',
+            label: 'Quality Profile',
+            help: 'Lists the quality profiles of the saved install.',
+            source: 'radarr-quality-profiles',
+            choices: [{ label: "Radarr's first", value: '' }],
+          },
+          { key: 'homepageRadarrRecommendationsSearch', kind: 'switch', label: 'Search on Add' },
+          {
+            key: 'homepageRadarrRecommendationsHeader',
+            kind: 'text',
+            label: 'Title',
+            help: 'Sets the title of this homepage module',
+          },
+        ],
+      },
+      {
         id: 'calendar',
         title: 'Calendar',
         entries: [

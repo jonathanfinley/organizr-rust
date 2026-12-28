@@ -201,13 +201,12 @@
           {#each weeks as week (week[0]?.day)}
             <tr>
               {#each week as day (day.day)}
-                {@const events = byDay.get(day.day) ?? []}
+                {const events = $derived(byDay.get(day.day) ?? [])}
                 <td
-                  class="h-24 p-1"
-                  class:org-today={day.day === now}
+                  class={['h-24 p-1', { 'org-today': day.day === now }]}
                   aria-current={day.day === now ? 'date' : undefined}
                 >
-                  <div class="text-right text-xs" class:org-calendar-other={!day.inMonth}>
+                  <div class={['text-right text-xs', { 'org-calendar-other': !day.inMonth }]}>
                     {day.number}
                   </div>
                   {#each events.slice(0, options.limit) as event (event.id)}
@@ -243,7 +242,7 @@
         <thead>
           <tr>
             {#each columns as day (day)}
-              <th scope="col" class:org-today={day === now}>
+              <th scope="col" class={{ 'org-today': day === now }}>
                 {shortDay(day, locale)}
               </th>
             {/each}
@@ -253,8 +252,7 @@
           <tr>
             {#each columns as day (day)}
               <td
-                class="h-40"
-                class:org-today={day === now}
+                class={['h-40', { 'org-today': day === now }]}
                 aria-current={day === now ? 'date' : undefined}
               >
                 {#each byDay.get(day) ?? [] as event (event.id)}
@@ -317,8 +315,8 @@
 {/if}
 
 {#if open}
-  {@const event = open}
-  {@const picture = pictureOf(event)}
+  {const event = $derived(open)}
+  {const picture = $derived(pictureOf(event))}
   <Dialog title={event.details.topTitle} onclose={() => (open = null)}>
     {#if event.details.bottomTitle}
       <p class="opacity-70">{event.details.bottomTitle}</p>

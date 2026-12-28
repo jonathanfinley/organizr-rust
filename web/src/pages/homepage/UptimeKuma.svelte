@@ -35,7 +35,7 @@
     {/if}
     <ul translate="no" class="org-cards" aria-label={options?.title || 'Uptime Kuma'}>
       {#each monitors as monitor, index (index)}
-        {@const link = linkOf(monitor)}
+        {const link = $derived(linkOf(monitor))}
         <li class="org-card {monitor.status ? 'org-tone-success' : 'org-tone-error'}">
           <div class="org-card-row">
             <span class="flex min-w-0 flex-1 items-baseline gap-3">

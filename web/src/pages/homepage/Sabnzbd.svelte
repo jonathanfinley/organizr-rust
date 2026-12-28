@@ -111,9 +111,9 @@
             </thead>
             <tbody translate="no">
               {#each slots as slot (slot.nzo_id)}
-                {@const percent = Math.floor(Number(slot.percentage) || 0)}
-                {@const paused = slot.status === 'Paused'}
-                {@const name = slot.filename ?? ''}
+                {const percent = $derived(Math.floor(Number(slot.percentage) || 0))}
+                {const paused = $derived(slot.status === 'Paused')}
+                {const name = $derived(slot.filename ?? '')}
                 <tr>
                   <td class="org-queue-name">{name}</td>
                   <td class="org-wide">{slot.status ?? ''}</td>

@@ -232,6 +232,14 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         .route("/homepage/tautulli/data", &get(homepage::tautulli::data))?
         .route("/homepage/tautulli/names", &get(homepage::plex::names))?
         .route("/homepage/tautulli/libraries", &get(library_lists::tautulli))?
+        .route(
+            "/homepage/radarr/root-folders",
+            &get(library_lists::radarr_root_folders),
+        )?
+        .route(
+            "/homepage/radarr/quality-profiles",
+            &get(library_lists::radarr_quality_profiles),
+        )?
         .route("/homepage/plex/libraries", &get(library_lists::plex_homepage))?
         .route("/homepage/plex/streams", &get(homepage::plex::streams))?
         .route("/homepage/plex/recent", &get(homepage::plex::recent))?
@@ -315,6 +323,18 @@ pub fn router(state: AppState) -> Result<Router, RoutePatternError> {
         )?
         .route("/homepage/sonarr/queue", &get(homepage::arr::sonarr_queue))?
         .route("/homepage/radarr/queue", &get(homepage::arr::radarr_queue))?
+        .route(
+            "/homepage/radarr/recommendations",
+            &get(homepage::radarr_recommendations::list),
+        )?
+        .route(
+            "/homepage/radarr/recommendations/{tmdbId}/add",
+            &post(homepage::radarr_recommendations::add),
+        )?
+        .route(
+            "/homepage/radarr/recommendations/{tmdbId}/exclude",
+            &post(homepage::radarr_recommendations::exclude),
+        )?
         .route(
             "/homepage/sabnzbd/queue",
             &get(homepage::downloaders::sabnzbd_queue),

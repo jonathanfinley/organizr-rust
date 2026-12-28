@@ -6,7 +6,7 @@ import { api } from './api';
 /** The answer of `GET wizard/database`. */
 export interface DatabaseState {
   engine: 'sqlite' | 'postgresql';
-  /** Whether `ORGANIZR_DATABASE_URL` chose the database, so the wizard cannot. */
+  /** Whether `ORGANIZR_DATABASE_URL` or `ORGANIZR_DATABASE_URL_FILE` chose the database, so the wizard cannot. */
   fromEnvironment: boolean;
   /** Whether the wizard chose a database earlier. */
   chosenInWizard: boolean;

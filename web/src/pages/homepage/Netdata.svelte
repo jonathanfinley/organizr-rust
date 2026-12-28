@@ -136,7 +136,7 @@
   {/if}
   <div class="org-netdata" role="group" aria-label="Netdata">
     {#each charts as chart (chart.number)}
-      {@const title = chart.title || `Chart ${chart.number}`}
+      {const title = $derived(chart.title || `Chart ${chart.number}`)}
       {#if chart.error}
         <figure
           class="{shownOn(chart)} org-netdata-chart org-netdata-error"
@@ -147,8 +147,8 @@
           <p>{chart.error}</p>
         </figure>
       {:else}
-        {@const kind = kindOf(chart)}
-        {@const part = partOf(chart.percent)}
+        {const kind = $derived(kindOf(chart))}
+        {const part = $derived(partOf(chart.percent))}
         <figure
           class="{shownOn(chart)} org-netdata-chart {KIND_CLASS[kind]}"
           style:width="{widthOf(chart)}px"

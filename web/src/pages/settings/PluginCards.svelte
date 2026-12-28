@@ -169,7 +169,7 @@
 </section>
 
 {#if open}
-  {@const form = FORMS[open.name]}
+  {const form = $derived(FORMS[open.name])}
   <Dialog title={`${open.name} Settings`} wide onclose={() => (open = null)}>
     {#if form}
       {#key form.id}

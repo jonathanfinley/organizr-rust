@@ -71,8 +71,7 @@
         <label class="label" for="register-password-again">Password, once more</label>
         <input
           id="register-password-again"
-          class="input w-full"
-          class:input-error={passwordsDiffer}
+          class={['input w-full', { 'input-error': passwordsDiffer }]}
           type="password"
           bind:value={passwordAgain}
           required

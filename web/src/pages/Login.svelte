@@ -177,7 +177,7 @@
       : 'org-login-form org-login-box'}
     onsubmit={logIn}
   >
-    <div class="card-body" class:p-0={!minimal}>
+    <div class={['card-body', { 'p-0': !minimal }]}>
       {#if !minimal}
         <!-- PHP shows the logo or the title in its panel on phones only. -->
         <div class="org-login-box-logo text-center">
@@ -193,7 +193,7 @@
           {/if}
         </div>
       {/if}
-      <h1 class="card-title" class:sr-only={!minimal}>Log in</h1>
+      <h1 class={['card-title', { 'sr-only': !minimal }]}>Log in</h1>
       <fieldset class="fieldset">
         {#if needsCode}
           <!-- The second step stands on its own, as in PHP: the first step worked, and only
@@ -220,7 +220,7 @@
             Enter the six digits that the app shows now.
           </p>
         {:else}
-          <label class="label" class:sr-only={!minimal} for="login-username">
+          <label class={['label', { 'sr-only': !minimal }]} for="login-username">
             User name or e-mail address
           </label>
           <input
@@ -231,7 +231,7 @@
             required={tokenOfPlex === null}
             autocomplete="username"
           />
-          <label class="label" class:sr-only={!minimal} for="login-password">Password</label>
+          <label class={['label', { 'sr-only': !minimal }]} for="login-password">Password</label>
           <input
             id="login-password"
             placeholder={minimal ? undefined : 'Password'}
@@ -255,7 +255,10 @@
       {/if}
 
       <div class="card-actions">
-        <button class="btn btn-primary w-full" class:org-login-button={!minimal} disabled={busy}>
+        <button
+          class={['btn btn-primary w-full', { 'org-login-button': !minimal }]}
+          disabled={busy}
+        >
           {#if busy}<span class="loading loading-spinner loading-sm"></span>{/if}
           Log in
         </button>

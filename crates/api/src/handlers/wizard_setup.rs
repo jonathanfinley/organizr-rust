@@ -5,7 +5,6 @@
 //! install has a user. The one exception is the download of the key file right after an
 //! import, which needs the token that the import answered with instead.
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -115,19 +114,6 @@ struct PostgresForm {
     encryption: Encryption,
 }
 
-/// Each byte that is not a letter, a digit or `-._~` as `%XX`, as a URL needs it.
-fn encoded(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
-            out.push(char::from(byte));
-        } else {
-            let _ = write!(out, "%{byte:02X}");
-        }
-    }
-    out
-}
-
 impl PostgresForm {
     /// Reads the form, or says what is missing.
     fn read(data: &ApiData) -> Result<Self, String> {
@@ -191,10 +177,10 @@ impl PostgresForm {
         };
         format!(
             "postgres://{}:{}@{host}:{}/{}?sslmode={mode}",
-            encoded(&self.user),
-            encoded(&self.password),
+            install_files::url_encoded(&self.user),
+            install_files::url_encoded(&self.password),
             self.port,
-            encoded(&self.database),
+            install_files::url_encoded(&self.database),
         )
     }
 }
@@ -282,7 +268,7 @@ fn cannot_choose(state: &AppState) -> Option<Response> {
     if state.database_from_environment() {
         return Some(refused(
             StatusCode::CONFLICT,
-            "ORGANIZR_DATABASE_URL chooses the database of this server, so the wizard cannot",
+            "ORGANIZR_DATABASE_URL or ORGANIZR_DATABASE_URL_FILE chooses the database of this server, so the wizard cannot",
         ));
     }
     if state.data_folder().is_none() {

@@ -103,7 +103,7 @@
       {:else}
         <ul class="org-search-results" aria-label="Results in {SERVICE_NAMES[service]}">
           {#each results.items as result, index (index)}
-            {@const picture = posterAddress(result.imageURL)}
+            {const picture = $derived(posterAddress(result.imageURL))}
             <li>
               <button type="button" onclick={() => (chosen = result)}>
                 <img src={picture} alt="" loading="lazy" onerror={showNoPoster} />

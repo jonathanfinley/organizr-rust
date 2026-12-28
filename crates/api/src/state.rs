@@ -419,7 +419,7 @@ impl AppState {
         self
     }
 
-    /// Whether `ORGANIZR_DATABASE_URL` chose the database, so the set-up wizard cannot.
+    /// Whether `ORGANIZR_DATABASE_URL` or `ORGANIZR_DATABASE_URL_FILE` chose the database, so the set-up wizard cannot.
     pub fn database_from_environment(&self) -> bool {
         self.wizard
             .database_from_environment

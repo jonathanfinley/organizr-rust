@@ -14,6 +14,8 @@ Each variable is also an option of `organizr serve`. The option wins when you gi
 | --- | --- | --- | --- |
 | `ORGANIZR_DATA_DIR` | `--data-dir` | `/config` in the image, `data` outside it | The data folder. See [The data folder](#-the-data-folder) |
 | `ORGANIZR_DATABASE_URL` | `--database-url` | The database the set-up wizard chose (`database.url`), else the SQLite file `organizr.db` in the data folder | The database: `sqlite:<file>` or `postgres://<user>:<password>@<host>:<port>/<database>` (`postgresql://` works too). See [Choosing a database](choosing-a-database.md) |
+| `ORGANIZR_DATABASE_URL_FILE` | `--database-url-file` | Not set | The file that holds the database URL, for example a Docker secret. Used when `ORGANIZR_DATABASE_URL` isn't set. See [Keep the password in a Docker secret](choosing-a-database.md#-keep-the-password-in-a-docker-secret) |
+| `ORGANIZR_DATABASE_PASSWORD_FILE` | `--database-password-file` | Not set | The file that holds only the PostgreSQL password, for example a Docker secret. Organizr puts it into a database URL that names a user and no password, such as `postgres://organizr@database:5432/organizr` |
 | `ORGANIZR_LISTEN` | `--listen` | `0.0.0.0:8080` | The address and port the server listens on. The health check reads it too |
 | `ORGANIZR_TRUSTED_PROXIES` | `--trusted-proxies` | Empty: the setting **Trusted Proxies** counts | Your reverse proxies, separated by commas. See [Reverse proxy](reverse-proxy.md) |
 | `ORGANIZR_ALLOWED_HOSTS` | `--allowed-hosts` | Empty: the setting **Allowed Hosts** counts | The host names you reach Organizr at, separated by commas, with a port where it matters, for example `organizr.example.com,192.168.1.10:8080`. A service address that is only a path, such as `/sonarr`, then works on those hosts. See [Homepage](homepage.md#-use-an-address-organizr-can-reach) |
@@ -38,7 +40,7 @@ Some of these variables are sensitive. Keep these in mind:
 | `ORGANIZR_TRUSTED_PROXIES` | Every address in the list can claim to be any client. Trust only your proxy, as narrowly as you can. Never a whole Docker range (`172.16.0.0/12`) or your home network while port 8080 is published |
 | `ORGANIZR_ALLOWED_HOSTS` | Organizr sends the keys of your services to a path-only address on the host of the request when that host is listed. List only names that lead to your own Organizr, never a wildcard you don't control |
 | `ORGANIZR_SECRET_KEY` | Anyone who can run `docker inspect` can read it, and it ends up in compose files and shell history. Prefer `ORGANIZR_SECRET_KEY_FILE` with a Docker secret (see [Secrets](secrets.md)) |
-| `ORGANIZR_DATABASE_URL` | Holds the database password. Keep the compose file (or the `.env` file that holds it) readable only by you: `chmod 600 .env` |
+| `ORGANIZR_DATABASE_URL` | Holds the database password, and anyone who can run `docker inspect` can read it. Keep the compose file (or the `.env` file that holds it) readable only by you: `chmod 600 .env`. Or keep the password out of the environment with `ORGANIZR_DATABASE_PASSWORD_FILE` or `ORGANIZR_DATABASE_URL_FILE` and a Docker secret |
 | `ORGANIZR_EXTENSION_MARKETPLACE` | Decides whose list of extensions your Admins are offered. Point it only at a list you trust |
 | `ORGANIZR_CUSTOM_JS` | The script runs in the session of every person who opens Organizr, guests on the login page too. A script that the Admin stores can read what every user sees |
 | `ORGANIZR_SESSION_COOKIE_HOST_ONLY` | Off, every host of your domain gets the login cookie, so an application there can read it. Turn it on when you use no forward auth for other hosts |
@@ -73,7 +75,7 @@ The image runs `organizr serve` by default. The other commands run in a one-off 
 
 ### 📑 Options of each command
 
-`serve`, `import`, `move-to-postgres`, `check`, `restore` and `reset-second-factor` share the storage options: `--data-dir`, `--database-url`, `--secret-key` and `--secret-key-file`. They read the same environment variables as `serve`, so inside the container you rarely need them.
+`serve`, `import`, `move-to-postgres`, `check`, `restore` and `reset-second-factor` share the storage options: `--data-dir`, `--database-url`, `--database-url-file`, `--database-password-file`, `--secret-key` and `--secret-key-file`. They read the same environment variables as `serve`, so inside the container you rarely need them.
 
 | Command | Option | What it does |
 | --- | --- | --- |

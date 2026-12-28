@@ -130,7 +130,7 @@
           </thead>
           <tbody translate="no">
             {#each history as done, index (index)}
-              {@const name = done.Name ?? done.NZBName ?? ''}
+              {const name = $derived(done.Name ?? done.NZBName ?? '')}
               <tr>
                 <td class="org-queue-name">{name}</td>
                 <td class="org-wide">{statusText(done.Status)}</td>

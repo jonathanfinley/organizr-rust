@@ -6,6 +6,26 @@ Each release gets an entry here, dated, with its version. Changes waiting on `de
 
 ## Unreleased
 
+## 0.3.0 (2026-12-28)
+
+Images: `ghcr.io/tronyx/organizr-rust:0.3.0` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.3.0` and `tronyx/organizr-rust:latest`.
+
+### Added
+
+- A new homepage item, **Radarr Recommendations**: a row of posters with the films that Radarr recommends from your library. Click a poster for the details. People in the **Minimum Group to Add or Exclude** can add a film with **Add to Radarr**, which asks first, or take it off the list with **Exclude**. Switch it on in the new **Recommendations** section of the Radarr settings, where you also pick the install, the root folder, the quality profile and whether Radarr searches for an added film, and change the title of the row. PHP Organizr has no such item (issue #51, D-252).
+- Two variables keep the PostgreSQL password out of the environment and the data folder, for example in a Docker or Compose secret: `ORGANIZR_DATABASE_PASSWORD_FILE` reads only the password from a file and puts it into a database URL without one, and `ORGANIZR_DATABASE_URL_FILE` reads the whole URL from a file. `move-to-postgres` and the other commands read them too. See [Choosing a database](docs/choosing-a-database.md#-keep-the-password-in-a-docker-secret) (issue #53, D-46).
+
+### Changed
+
+- The `develop` image is built and published on each push to `develop` that changes the image, not only on request.
+
+### Fixed
+
+- The log on the standard output has color only when it is a terminal. `docker logs` and log collectors such as Loki or Dozzle got color codes in every line, so a search for a field such as `engine="PostgreSQL"` found nothing. `NO_COLOR` turns color off on a terminal too (issue #54).
+- The notice that a new version is out stays closed once you close it, until a newer version comes out. It came back each time the page loaded (issue #52).
+- A backup holds the PostgreSQL database URL that the set-up wizard chose without its password, so whoever can download a backup, a Co-Admin too, can no longer read the password of the database from it. A restore puts the URL back only when the data folder has none, and then says how to give the password (issue #53, D-253).
+- The settings window of a homepage item shows the name of the item once, in the bar with **Save**, as PHP Organizr does. It showed the name twice.
+
 ## 0.2.9 (2026-12-23)
 
 Images: `ghcr.io/tronyx/organizr-rust:0.2.9` and `ghcr.io/tronyx/organizr-rust:latest`, also on Docker Hub as `tronyx/organizr-rust:0.2.9` and `tronyx/organizr-rust:latest`.

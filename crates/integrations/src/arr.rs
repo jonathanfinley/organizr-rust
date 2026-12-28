@@ -11,10 +11,16 @@ use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use serde_json::{Map, Value, json};
 
-use crate::http::Outbound;
+use crate::http::{Outbound, body_within};
 
 /// The picture of an event that has none.
 pub const NO_PICTURE: &str = "/plugins/images/homepage/no-np.png";
+
+/// The most characters of a text of an application that an error holds.
+const SHOWN: usize = 300;
+
+/// The most bytes of a refusal that are read.
+const REFUSAL_LIMIT: usize = 64 * 1024;
 
 /// One of the three applications.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +54,77 @@ pub enum ArrError {
     /// The answer is not JSON.
     #[error("the answer cannot be read: {0}")]
     Unreadable(#[source] reqwest::Error),
+    /// The application refused what was sent to it. The text is the one that the
+    /// application gives, or empty when it gives none.
+    #[error("the application refused the request with the status {0}: {1}")]
+    Refused(u16, String),
+}
+
+/// Why an application refused a request: the first message of its list of errors,
+/// else its single message, else nothing.
+fn refusal(body: &[u8]) -> String {
+    let body: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+    let message = match &body {
+        Value::Array(errors) => errors
+            .first()
+            .map_or("", |error| text(&error["errorMessage"])),
+        other => text(&other["message"]),
+    };
+    message.chars().take(SHOWN).collect()
+}
+
+/// A film that Radarr recommends.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recommendation {
+    /// The id of the film at The Movie Database.
+    pub tmdb_id: u64,
+    /// The title.
+    pub title: String,
+    /// The year of the film, or 0 without one.
+    pub year: i64,
+    /// The length in minutes, or 0 without one.
+    pub runtime: i64,
+    /// The rating, as the calendar shows it, or 0 without one.
+    pub rating: f64,
+    /// The genres.
+    pub genres: Vec<String>,
+    /// What the film is about.
+    pub overview: String,
+    /// The address of the poster on the internet.
+    pub poster: Option<String>,
+}
+
+impl Recommendation {
+    /// The film of an entry of Radarr's list. An entry without an id is no film. The
+    /// poster is the one of the pictures of the entry, else the one that the entry
+    /// names itself.
+    fn of(entry: &Value) -> Option<Self> {
+        let tmdb_id = entry["tmdbId"].as_u64().filter(|id| *id > 0)?;
+        let poster = entry["images"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|image| text(&image["coverType"]) == "poster")
+            .map(|image| text(&image["remoteUrl"]))
+            .chain([text(&entry["remotePoster"])])
+            .find(|address| !address.is_empty())
+            .map(str::to_owned);
+        Some(Self {
+            tmdb_id,
+            title: text(&entry["title"]).to_owned(),
+            year: entry["year"].as_i64().unwrap_or(0),
+            runtime: entry["runtime"].as_i64().unwrap_or(0),
+            rating: radarr_rating(&entry["ratings"]).as_f64().unwrap_or(0.0),
+            genres: entry["genres"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|genre| genre.as_str().map(str::to_owned))
+                .collect(),
+            overview: text(&entry["overview"]).to_owned(),
+            poster,
+        })
+    }
 }
 
 /// One install of an application, and how it is asked.
@@ -66,17 +143,22 @@ pub struct Install<'a> {
 }
 
 impl Install<'_> {
+    /// The address of a path of the API.
+    fn address(&self, path: &str) -> String {
+        format!(
+            "{}/api/{}/{path}",
+            self.url.trim_end_matches('/'),
+            self.kind.api()
+        )
+    }
+
     async fn get(
         &self,
         http: &Outbound,
         path: &str,
         query: &[(&str, &str)],
     ) -> Result<Value, ArrError> {
-        let url = format!(
-            "{}/api/{}/{path}",
-            self.url.trim_end_matches('/'),
-            self.kind.api()
-        );
+        let url = self.address(path);
         let response = http
             .keyed_client(&url, self.never_check_certificate)
             .get(&url)
@@ -90,6 +172,103 @@ impl Install<'_> {
             return Err(ArrError::Status(response.status().as_u16()));
         }
         response.json().await.map_err(ArrError::Unreadable)
+    }
+
+    /// Sends JSON to the application. An answer that is no success is a refusal,
+    /// with the reason that the application gives.
+    ///
+    /// The client follows no redirect, so a redirect is a refusal too. A client that
+    /// follows one asks the new address with GET and without the body, and the list
+    /// that the application then answers with would look like a success.
+    async fn post(&self, http: &Outbound, path: &str, body: &Value) -> Result<(), ArrError> {
+        let url = self.address(path);
+        let response = http
+            .direct_client(&url, self.never_check_certificate)
+            .post(&url)
+            .header("X-Api-Key", self.key)
+            .json(body)
+            .timeout(self.timeout.unwrap_or(Duration::from_secs(30)))
+            .send()
+            .await
+            .map_err(ArrError::Unreachable)?;
+        let status = response.status();
+        if status.is_success() {
+            return Ok(());
+        }
+        let reason = body_within(response, REFUSAL_LIMIT)
+            .await
+            .ok()
+            .flatten()
+            .map_or_else(String::new, |body| refusal(&body));
+        Err(ArrError::Refused(status.as_u16(), reason))
+    }
+
+    /// The films that Radarr recommends, in its order, without the films that it has
+    /// and the ones that are excluded from its lists.
+    pub async fn recommendations(&self, http: &Outbound) -> Result<Vec<Recommendation>, ArrError> {
+        let query = [("includeRecommendations", "true")];
+        let entries = self.get(http, "importlist/movie", &query).await?;
+        Ok(entries
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| {
+                is_true(&entry["isRecommendation"])
+                    && !is_true(&entry["isExisting"])
+                    && !is_true(&entry["isExcluded"])
+            })
+            .filter_map(Recommendation::of)
+            .collect())
+    }
+
+    /// What Radarr knows about the film of an id of The Movie Database, in the form
+    /// that it takes back to add the film.
+    pub async fn lookup_tmdb(&self, http: &Outbound, tmdb_id: u64) -> Result<Value, ArrError> {
+        let id = tmdb_id.to_string();
+        self.get(http, "movie/lookup/tmdb", &[("tmdbId", &id)])
+            .await
+    }
+
+    /// The paths of the folders that the application stores its media in.
+    pub async fn root_folders(&self, http: &Outbound) -> Result<Vec<String>, ArrError> {
+        let folders = self.get(http, "rootfolder", &[]).await?;
+        Ok(folders
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|folder| folder["path"].as_str().map(str::to_owned))
+            .collect())
+    }
+
+    /// The quality profiles: the id and the name of each.
+    pub async fn quality_profiles(&self, http: &Outbound) -> Result<Vec<(u64, String)>, ArrError> {
+        let profiles = self.get(http, "qualityprofile", &[]).await?;
+        Ok(profiles
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|profile| {
+                Some((profile["id"].as_u64()?, text(&profile["name"]).to_owned()))
+            })
+            .collect())
+    }
+
+    /// Adds a film to Radarr. `movie` is the film as [`Self::lookup_tmdb`] gives it,
+    /// with the choices of the add.
+    pub async fn add_movie(&self, http: &Outbound, movie: Value) -> Result<(), ArrError> {
+        self.post(http, "movie", &movie).await
+    }
+
+    /// Excludes a film from the lists of Radarr, so Radarr recommends it no more.
+    pub async fn add_exclusion(
+        &self,
+        http: &Outbound,
+        tmdb_id: u64,
+        title: &str,
+        year: i64,
+    ) -> Result<(), ArrError> {
+        let exclusion = json!({"tmdbId": tmdb_id, "movieTitle": title, "movieYear": year});
+        self.post(http, "exclusions", &exclusion).await
     }
 
     /// The entries of the calendar from `start` to `end`, which are dates such as
@@ -645,4 +824,79 @@ pub fn lidarr_events(
         out.events.push(Value::Object(event));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Recommendation, SHOWN, refusal};
+
+    fn poster(entry: &serde_json::Value) -> Option<String> {
+        Recommendation::of(entry).and_then(|film| film.poster)
+    }
+
+    #[test]
+    fn poster_comes_from_the_pictures_first() {
+        let entry = json!({
+            "tmdbId": 603,
+            "images": [
+                {"coverType": "fanart", "remoteUrl": "https://art.example.net/fanart.jpg"},
+                {"coverType": "poster", "remoteUrl": "https://art.example.net/poster.jpg"},
+            ],
+            "remotePoster": "https://art.example.net/other.jpg",
+        });
+        assert_eq!(
+            poster(&entry).as_deref(),
+            Some("https://art.example.net/poster.jpg")
+        );
+    }
+
+    #[test]
+    fn poster_falls_back_to_the_one_of_the_entry() {
+        let named = "https://art.example.net/other.jpg";
+        for images in [
+            json!(null),
+            json!([]),
+            json!([{"coverType": "fanart", "remoteUrl": "https://art.example.net/fanart.jpg"}]),
+            json!([{"coverType": "poster", "remoteUrl": ""}]),
+            json!([{"coverType": "poster"}]),
+        ] {
+            let entry = json!({"tmdbId": 603, "images": images, "remotePoster": named});
+            assert_eq!(poster(&entry).as_deref(), Some(named), "{entry}");
+        }
+        assert_eq!(poster(&json!({"tmdbId": 603})), None);
+        assert_eq!(poster(&json!({"tmdbId": 603, "remotePoster": ""})), None);
+    }
+
+    #[test]
+    fn refusal_prefers_the_first_error_message() {
+        let body = json!([
+            {"propertyName": "TmdbId", "errorMessage": "This movie has already been added"},
+            {"errorMessage": "Another reason"},
+        ]);
+        assert_eq!(
+            refusal(body.to_string().as_bytes()),
+            "This movie has already been added"
+        );
+    }
+
+    #[test]
+    fn refusal_falls_back_to_the_message() {
+        let body = json!({"message": "Unauthorized", "errorMessage": "not this one"});
+        assert_eq!(refusal(body.to_string().as_bytes()), "Unauthorized");
+        assert_eq!(refusal(b"[]"), "");
+        assert_eq!(refusal(b"{}"), "");
+        assert_eq!(refusal(b"<html>no JSON</html>"), "");
+    }
+
+    #[test]
+    fn refusal_is_cut_to_what_is_shown() {
+        let long = "é".repeat(SHOWN + 50);
+        for body in [json!([{"errorMessage": long}]), json!({"message": long})] {
+            let reason = refusal(body.to_string().as_bytes());
+            assert_eq!(reason.chars().count(), 300);
+            assert!(long.starts_with(&reason));
+        }
+    }
 }

@@ -125,7 +125,7 @@
       {#each menu as entry (entry.name)}
         <a
           role="tab"
-          class:org-current={entry.name === group.name}
+          class={{ 'org-current': entry.name === group.name }}
           aria-selected={entry.name === group.name}
           href={PAGES[entry.pages[0].page]}
         >
@@ -147,7 +147,7 @@
         {#each shownPages as entry (entry.section)}
           <a
             role="tab"
-            class:org-current={entry.section === section}
+            class={{ 'org-current': entry.section === section }}
             aria-selected={entry.section === section}
             href={PAGES[entry.page]}
           >

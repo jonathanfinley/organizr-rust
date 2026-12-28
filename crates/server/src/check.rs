@@ -6,6 +6,7 @@
 //! prints no token, no password, no address and no name of an account.
 
 use std::fmt;
+use std::io::IsTerminal as _;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -82,6 +83,10 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
+        .with_ansi(crate::serve::use_color(
+            std::io::stderr().is_terminal(),
+            std::env::var_os("NO_COLOR"),
+        ))
         .init();
 
     let database = open_database(&args.storage).await?;

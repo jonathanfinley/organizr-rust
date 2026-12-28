@@ -32,8 +32,7 @@
      Organizr issue #2089). -->
 {#each loaded as tab (`${tab.id}:${frames.loads[tab.id] ?? 0}`)}
   <iframe
-    class="absolute inset-0 size-full border-0"
-    class:org-frame-away={tab.id !== shown}
+    class={['absolute inset-0 size-full border-0', { 'org-frame-away': tab.id !== shown }]}
     src={frames.addresses[tab.id] ?? tabAddress(tab)}
     title={tab.name}
     allow={session.frameAllow}

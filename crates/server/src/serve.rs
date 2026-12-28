@@ -1,10 +1,12 @@
 //! The `serve` command: opens the database, loads the settings and serves the API.
 
+use std::ffi::OsString;
+use std::io::IsTerminal as _;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use anyhow::Context;
+use anyhow::{Context, bail};
 use organizr_api::allowed_hosts::AllowedHosts;
 use organizr_api::client::TrustedProxies;
 use organizr_api::install_files;
@@ -19,6 +21,7 @@ use tracing_subscriber::layer::SubscriberExt as _;
 use tracing_subscriber::util::SubscriberInitExt as _;
 use tracing_subscriber::{EnvFilter, Layer as _};
 
+use crate::database_url;
 use crate::log_file::FileLog;
 
 /// The options of `organizr serve`. Each one can also be set in the environment.
@@ -90,6 +93,16 @@ pub struct StorageArgs {
     #[arg(long, env = "ORGANIZR_DATABASE_URL", hide_env_values = true)]
     database_url: Option<String>,
 
+    /// The file that holds the database URL, such as a Docker or Compose secret. Used
+    /// when no database URL is given.
+    #[arg(long, env = "ORGANIZR_DATABASE_URL_FILE")]
+    database_url_file: Option<PathBuf>,
+
+    /// The file that holds the password of the PostgreSQL database, such as a Docker or
+    /// Compose secret. It goes into a database URL that names a user and no password.
+    #[arg(long, env = "ORGANIZR_DATABASE_PASSWORD_FILE")]
+    database_password_file: Option<PathBuf>,
+
     /// The key that protects the stored secrets: 64 hex digits. Without it, the
     /// application uses the key file.
     #[arg(long, env = "ORGANIZR_SECRET_KEY", hide_env_values = true)]
@@ -108,24 +121,55 @@ impl StorageArgs {
         &self.data_dir
     }
 
-    /// The database URL, when one was given in `ORGANIZR_DATABASE_URL` or `--database-url`.
-    pub fn database_url(&self) -> Option<&str> {
-        self.database_url.as_deref()
+    /// Whether the database was given (`ORGANIZR_DATABASE_URL` or
+    /// `ORGANIZR_DATABASE_URL_FILE`), so the set-up wizard cannot choose it. A password
+    /// file alone does not choose the database.
+    pub fn database_from_environment(&self) -> bool {
+        self.database_url.is_some() || self.database_url_file.is_some()
+    }
+
+    /// The database URL that was given: `ORGANIZR_DATABASE_URL` or `--database-url`, else
+    /// the file of `ORGANIZR_DATABASE_URL_FILE`, with the password of
+    /// `ORGANIZR_DATABASE_PASSWORD_FILE` when that is set. None when no URL was given.
+    pub fn database_url(&self) -> anyhow::Result<Option<String>> {
+        let url = match (&self.database_url, &self.database_url_file) {
+            (Some(url), _) => url.clone(),
+            (None, Some(file)) => database_url::read_url_file(file)?,
+            (None, None) => return Ok(None),
+        };
+        self.with_password_file(url).map(Some)
     }
 
     /// The database URL of the install: the one that was given, else the one that the
     /// set-up wizard stored in the data folder (D-211), else none (the SQLite file of the
     /// data folder).
     pub fn chosen_database_url(&self) -> anyhow::Result<Option<String>> {
-        if let Some(url) = &self.database_url {
-            return Ok(Some(url.clone()));
+        if self.database_from_environment() {
+            return self.database_url();
         }
-        install_files::read_database_url(&self.data_dir).with_context(|| {
+        let stored = install_files::read_database_url(&self.data_dir).with_context(|| {
             format!(
                 "cannot read {}",
                 install_files::database_url_file(&self.data_dir).display()
             )
-        })
+        })?;
+        match stored {
+            Some(url) => self.with_password_file(url).map(Some),
+            None if self.database_password_file.is_some() => bail!(
+                "ORGANIZR_DATABASE_PASSWORD_FILE needs a PostgreSQL database URL: set ORGANIZR_DATABASE_URL or ORGANIZR_DATABASE_URL_FILE"
+            ),
+            None => Ok(None),
+        }
+    }
+
+    /// `url` with the password of `ORGANIZR_DATABASE_PASSWORD_FILE`, when that is set.
+    fn with_password_file(&self, url: String) -> anyhow::Result<String> {
+        match &self.database_password_file {
+            Some(file) => {
+                database_url::with_password(&url, &database_url::read_password_file(file)?)
+            }
+            None => Ok(url),
+        }
     }
 
     /// The file that holds the key for the stored secrets.
@@ -224,7 +268,7 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         .with_picture_cache(args.storage.data_dir.join("cache"))
         .with_data_folder(args.storage.data_dir.clone())
         .with_key_file(args.storage.key_file())
-        .with_database_from_environment(args.storage.database_url().is_some())
+        .with_database_from_environment(args.storage.database_from_environment())
         .with_custom_js(args.custom_js)
         .with_session_cookie_host_only(args.session_cookie_host_only);
     log_start_notes(&state, &args);
@@ -366,6 +410,12 @@ fn warnings_without_a_proxy(
     warnings
 }
 
+/// Whether the log lines get color: only on a terminal, and only when `NO_COLOR` is unset
+/// or empty (<https://no-color.org/>). `docker logs` and log collectors get plain text.
+pub fn use_color(is_terminal: bool, no_color: Option<OsString>) -> bool {
+    is_terminal && no_color.is_none_or(|value| value.is_empty())
+}
+
 /// How long the server waits at the end for the last lines of the log file.
 const LAST_LINES: Duration = Duration::from_secs(2);
 
@@ -379,6 +429,10 @@ fn start_logging(data_dir: &Path) -> FileLog {
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::fmt::layer()
+                .with_ansi(use_color(
+                    std::io::stdout().is_terminal(),
+                    std::env::var_os("NO_COLOR"),
+                ))
                 .with_filter(filter.and(filter_fn(crate::log_file::may_reach_the_output))),
         )
         .with(file_layer.with_filter(filter_fn(crate::log_file::may_reach_the_file)))
@@ -424,7 +478,7 @@ pub fn prepare_data_dir(data_dir: &Path) -> anyhow::Result<()> {
 
 /// Opens the database and brings its schema up to date.
 pub async fn open_database(args: &StorageArgs) -> anyhow::Result<Database> {
-    let chosen_by_wizard = args.database_url.is_none();
+    let chosen_by_wizard = !args.database_from_environment();
     let url = if let Some(url) = args.chosen_database_url()? {
         if chosen_by_wizard {
             tracing::info!(
@@ -522,7 +576,19 @@ mod tests {
 
     use clap::Parser;
 
-    use super::{Args, default_database_url, prepare_data_dir, warnings_without_a_proxy};
+    use super::{
+        Args, default_database_url, prepare_data_dir, use_color, warnings_without_a_proxy,
+    };
+
+    #[test]
+    fn the_log_has_color_only_on_a_terminal_without_no_color() {
+        use std::ffi::OsString;
+        assert!(use_color(true, None));
+        assert!(use_color(true, Some(OsString::new())));
+        assert!(!use_color(true, Some(OsString::from("1"))));
+        assert!(!use_color(false, None));
+        assert!(!use_color(false, Some(OsString::from("1"))));
+    }
 
     /// The options of `organizr serve`, as a command of their own.
     #[derive(Debug, Parser)]
@@ -580,6 +646,159 @@ mod tests {
             reminder(&["serve", "--secret-key", &"0".repeat(64)])
                 .starts_with("Keep a copy of the key in ORGANIZR_SECRET_KEY ")
         );
+    }
+
+    /// The storage options of `words`, with the data folder `data`.
+    fn storage(data: &Path, words: &[&str]) -> super::StorageArgs {
+        let mut all = vec!["serve", "--data-dir", data.to_str().expect("a path")];
+        all.extend_from_slice(words);
+        Serve::try_parse_from(all)
+            .unwrap_or_else(|error| panic!("{error}"))
+            .args
+            .storage
+    }
+
+    #[test]
+    fn database_url_can_come_from_a_file() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let file = dir.path().join("organizr_db_url");
+        std::fs::write(&file, "postgres://organizr:secret@database:5432/organizr\n").unwrap();
+        let args = storage(dir.path(), &["--database-url-file", file.to_str().unwrap()]);
+
+        assert!(args.database_from_environment());
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://organizr:secret@database:5432/organizr")
+        );
+        assert_eq!(
+            args.database_url().unwrap().as_deref(),
+            Some("postgres://organizr:secret@database:5432/organizr")
+        );
+    }
+
+    #[test]
+    fn database_url_variable_wins_over_the_url_file_and_the_wizard() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let file = dir.path().join("organizr_db_url");
+        std::fs::write(&file, "postgres://from-file@database/organizr").unwrap();
+        std::fs::write(
+            dir.path().join("database.url"),
+            "postgres://from-wizard@database/organizr",
+        )
+        .unwrap();
+
+        let args = storage(
+            dir.path(),
+            &[
+                "--database-url",
+                "postgres://from-variable@database/organizr",
+                "--database-url-file",
+                file.to_str().unwrap(),
+            ],
+        );
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://from-variable@database/organizr")
+        );
+        let args = storage(dir.path(), &["--database-url-file", file.to_str().unwrap()]);
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://from-file@database/organizr")
+        );
+        let args = storage(dir.path(), &[]);
+        assert!(!args.database_from_environment());
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://from-wizard@database/organizr")
+        );
+    }
+
+    #[test]
+    fn database_url_file_that_cannot_be_read_stops_the_start() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let missing = dir.path().join("missing");
+        let args = storage(
+            dir.path(),
+            &["--database-url-file", missing.to_str().unwrap()],
+        );
+        let error = format!("{:#}", args.chosen_database_url().unwrap_err());
+        assert!(
+            error.contains("cannot read the database URL file"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn database_password_can_come_from_a_file() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let password = dir.path().join("organizr_db_password");
+        std::fs::write(&password, "p@ss word\n").unwrap();
+        let args = storage(
+            dir.path(),
+            &[
+                "--database-url",
+                "postgres://organizr@database:5432/organizr",
+                "--database-password-file",
+                password.to_str().unwrap(),
+            ],
+        );
+        let expected = "postgres://organizr:p%40ss%20word@database:5432/organizr";
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some(expected)
+        );
+        assert_eq!(args.database_url().unwrap().as_deref(), Some(expected));
+
+        // It goes with the URL file and with the URL of the wizard too.
+        let url = dir.path().join("organizr_db_url");
+        std::fs::write(&url, "postgres://organizr@database/organizr").unwrap();
+        let args = storage(
+            dir.path(),
+            &[
+                "--database-url-file",
+                url.to_str().unwrap(),
+                "--database-password-file",
+                password.to_str().unwrap(),
+            ],
+        );
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://organizr:p%40ss%20word@database/organizr")
+        );
+        std::fs::write(
+            dir.path().join("database.url"),
+            "postgres://organizr@database/wizard",
+        )
+        .unwrap();
+        let args = storage(
+            dir.path(),
+            &["--database-password-file", password.to_str().unwrap()],
+        );
+        assert!(
+            !args.database_from_environment(),
+            "a password alone does not choose the database"
+        );
+        assert_eq!(
+            args.chosen_database_url().unwrap().as_deref(),
+            Some("postgres://organizr:p%40ss%20word@database/wizard")
+        );
+    }
+
+    #[test]
+    fn database_password_file_without_a_postgres_url_stops_the_start() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let password = dir.path().join("organizr_db_password");
+        std::fs::write(&password, "secret-password").unwrap();
+        let args = storage(
+            dir.path(),
+            &["--database-password-file", password.to_str().unwrap()],
+        );
+        let error = format!("{:#}", args.chosen_database_url().unwrap_err());
+        assert!(
+            error.contains("ORGANIZR_DATABASE_PASSWORD_FILE needs"),
+            "{error}"
+        );
+        assert!(!error.contains("secret-password"), "{error}");
     }
 
     #[test]

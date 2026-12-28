@@ -90,8 +90,10 @@
       </h2>
       <ul class="org-cards" aria-label="Active {name} Streams">
         {#each items as stream, index (index)}
-          {@const picture = renewed[stream.uid] ?? pictureAddress(stream.nowPlayingImageURL)}
-          {@const link = linkOf(stream)}
+          {const picture = $derived(
+            renewed[stream.uid] ?? pictureAddress(stream.nowPlayingImageURL),
+          )}
+          {const link = $derived(linkOf(stream))}
           <li class="org-stream" title={streamText(stream)}>
             <div class="org-stream-picture">
               {#if picture}
@@ -181,7 +183,7 @@
       </ul>
     {/if}
     {#if playing}
-      {@const lines = streamLines(playing)}
+      {const lines = $derived(streamLines(playing))}
       <Dialog title={playing.sessionType} onclose={() => (playing = null)}>
         <p class="text-sm opacity-70">
           <i class="oi oi-materialize mdi-network-upload" aria-hidden="true"></i>

@@ -110,7 +110,7 @@ jobs:
       # architecture, so a finding that a new image removed is closed there.
       - name: File the findings in the Security tab
         if: steps.pull.outputs.found == 'true' && steps.visibility.outputs.private == 'false'
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ runner.temp }}/trivy.sarif
           category: trivy-${{ matrix.architecture }}

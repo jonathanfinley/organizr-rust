@@ -191,12 +191,16 @@ The **Layout** column says where a class exists: **Both** for both layouts, **Mo
 | `.org-weather-wet` | Both | A chance of rain above 0 % in the next hours, in blue |
 | `.org-weather-high` / `.org-weather-low` | Both | The high (warm) and the low (cool) of a day |
 | `.org-weather-pollen-low`, `-moderate`, `-high` | Both | The pollen level, from green to red |
-| `.org-posters` | Both | A row of posters that scrolls sideways: recently added and playlists of Plex, Emby and Jellyfin, the requests of Seerr and Ombi, and the most watched of JellyStat |
+| `.org-posters` | Both | A row of posters that scrolls sideways: recently added and playlists of Plex, Emby and Jellyfin, the requests of Seerr and Ombi, the most watched of JellyStat, and the recommendations of Radarr |
 | `.org-poster` | Both | One poster in such a row |
 | `.org-poster-picture` | Both | The picture of a poster of Plex, Emby, Jellyfin or JellyStat |
 | `.org-poster-music` | Both | On `.org-poster` for music: the square cover in the middle of the poster |
 | `.org-poster-shade`, `.org-poster-shade-top`, `.org-poster-shade-bottom` | Both | The darkened copies of an album cover above and below it |
 | `.org-poster-corner` | Both | The colored corner of a request poster. Its color, `--org-state`, says how far the request is |
+| `.org-recommendation` | Both | On `.org-poster` in the row of the Radarr recommendations: one film that Radarr recommends |
+| `.org-recommendation-card` | Both | The plain card with the title, for a film without a poster |
+| `.org-recommendation-name` | Both | The title of the film below its poster. The `span` inside it is the year |
+| `.org-recommendation-exclude` | Both | The small round × in the corner of a poster that excludes the film |
 | `.org-row-buttons` | Both | The arrow and filter buttons beside the title of a row of posters |
 | `.org-row-menu` | Both | The filter menu that the filter button opens |
 | `.org-caret` | Both | The small arrow on the filter button |
@@ -239,7 +243,7 @@ Each item also has the attribute `data-item` with the item's key, for example `d
 
 The Seerr item was named Overseerr before (D-225 in [the deviations](deviations.md)). It still has the class `org-item-overseerr` next to `org-item-seerr`, so old custom CSS keeps working. Its `data-item` is now `homepageOrderseerr`.
 
-The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `geometrikks`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `quven`, `radarrqueue`, `rtorrent`, `sabnzbd`, `seerr`, `shelfmark`, `silorecent`, `silostreams`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
+The kinds of items: `adguard`, `bookmarks`, `calendar`, `customhtml`, `deluge`, `donate`, `downloader`, `embylivetv`, `embyrecent`, `embystreams`, `geometrikks`, `healthchecks`, `jackett`, `jdownloader`, `jellyfinrecent`, `jellyfinstreams`, `jellystat`, `monitorr`, `netdata`, `netronome`, `nzbget`, `octoprint`, `ombi`, `pihole`, `plexplaylists`, `plexrecent`, `plexstreams`, `prompage`, `prowlarr`, `qbittorrent`, `quven`, `radarrqueue`, `radarrrecommendations`, `rtorrent`, `sabnzbd`, `seerr`, `shelfmark`, `silorecent`, `silostreams`, `sonarrqueue`, `speedtest`, `tautulli`, `transmission`, `unifi`, `uptimekuma`, `utorrent` and `weather`.
 
 ### 📅 Calendar
 

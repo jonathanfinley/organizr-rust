@@ -187,8 +187,7 @@
       <button type="button" class="btn btn-sm" onclick={() => void load()}>Reload</button>
       <button
         type="button"
-        class="btn btn-sm"
-        class:btn-primary={live}
+        class={['btn btn-sm', { 'btn-primary': live }]}
         aria-pressed={live}
         onclick={() => (live = !live)}
       >

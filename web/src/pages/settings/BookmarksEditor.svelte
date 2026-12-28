@@ -364,7 +364,7 @@
           {#each shownBookmarks as bookmark, index (bookmark.id)}
             <tr
               {...{ [ROW_ID]: bookmark.id }}
-              class:org-row-dragged={bookmarkDrag.dragged === bookmark.id}
+              class={{ 'org-row-dragged': bookmarkDrag.dragged === bookmark.id }}
             >
               <td class="w-8 p-0">
                 {@render grip(

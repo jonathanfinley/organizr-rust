@@ -197,8 +197,8 @@
       </thead>
       <tbody>
         {#each rows as tab, index (tab.id)}
-          {@const homepage = itemOf(tab)}
-          <tr {...{ [ROW_ID]: tab.id }} class:org-row-dragged={drag.dragged === tab.id}>
+          {const homepage = $derived(itemOf(tab))}
+          <tr {...{ [ROW_ID]: tab.id }} class={{ 'org-row-dragged': drag.dragged === tab.id }}>
             <td class="org-row-grip-cell">
               {@render grip(tab.id, tab.name, index)}
             </td>
@@ -322,7 +322,7 @@
 </section>
 
 {#if item}
-  <Dialog title={item.name} onclose={() => (item = null)}>
+  <Dialog title={item.name} hideTitle onclose={() => (item = null)}>
     {#key item.id}
       <SettingsForm page={item.page} {ondone} />
     {/key}

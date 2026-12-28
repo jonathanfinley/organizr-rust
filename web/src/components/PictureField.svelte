@@ -37,7 +37,7 @@
 
 {#if choosing}
   <!-- The chooser has a form of its own, so it stands outside the form of this field. -->
-  <div use:portal>
+  <div {@attach portal}>
     <PictureChooser
       onpick={(picked) => {
         value = picked;

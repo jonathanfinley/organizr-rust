@@ -97,8 +97,7 @@
     <button
       type="button"
       role="tab"
-      class="tab"
-      class:tab-active={view === 'pictures'}
+      class={['tab', { 'tab-active': view === 'pictures' }]}
       aria-selected={view === 'pictures'}
       onclick={() => ((view = 'pictures'), (search = ''))}
     >
@@ -107,8 +106,7 @@
     <button
       type="button"
       role="tab"
-      class="tab"
-      class:tab-active={view === 'icons'}
+      class={['tab', { 'tab-active': view === 'icons' }]}
       aria-selected={view === 'icons'}
       onclick={showIcons}
     >
@@ -117,8 +115,7 @@
     <button
       type="button"
       role="tab"
-      class="tab"
-      class:tab-active={view === 'upload'}
+      class={['tab', { 'tab-active': view === 'upload' }]}
       aria-selected={view === 'upload'}
       onclick={() => (view = 'upload')}
     >

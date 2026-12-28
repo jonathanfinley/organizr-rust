@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::install_files;
+
 /// The name of the folder of the backups in the data folder.
 pub const FOLDER: &str = "backups";
 
@@ -292,6 +294,18 @@ pub fn write_archive(target: &Path, source: Source<'_>, manifest: &Manifest) -> 
         if stays_out(&relative) || relative == MANIFEST_FILE {
             continue;
         }
+        // The database URL that the set-up wizard chose goes in without its password, which
+        // anyone who can download a backup could otherwise use to open the database (D-253).
+        if relative == install_files::DATABASE_URL_FILE {
+            let text = std::fs::read_to_string(&file)?;
+            let url = format!("{}\n", install_files::without_password(text.trim()));
+            archive
+                .start_file(relative, entry_options(url.len() as u64, SystemTime::now()))
+                .map_err(other)?;
+            archive.write_all(url.as_bytes())?;
+            count += 1;
+            continue;
+        }
         let mut opened = File::open(&file)?;
         let metadata = opened.metadata()?;
         let changed = metadata.modified().unwrap_or_else(|_| SystemTime::now());
@@ -382,6 +396,20 @@ fn write_entry(
     result
 }
 
+/// Removes the files that `SQLite` kept next to the old database `file`: they do not fit
+/// the new one.
+fn remove_files_beside(file: &Path) -> io::Result<()> {
+    for suffix in ["-wal", "-shm"] {
+        let mut beside = file.as_os_str().to_owned();
+        beside.push(suffix);
+        match std::fs::remove_file(PathBuf::from(beside)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// How an archive is restored.
 #[derive(Debug, Clone, Copy)]
 pub struct RestoreOptions<'a> {
@@ -403,6 +431,9 @@ pub struct Restored {
     pub files: usize,
     /// Whether the database was restored.
     pub database: bool,
+    /// Whether the data folder got the database URL of the backup, which a backup holds
+    /// without its password (D-253).
+    pub database_url: bool,
 }
 
 fn not_a_backup(error: impl std::fmt::Display) -> RestoreError {
@@ -475,6 +506,7 @@ fn restore_with(
         manifest,
         files: 0,
         database: false,
+        database_url: false,
     };
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(not_a_backup)?;
@@ -490,21 +522,21 @@ fn restore_with(
             let Some(file) = database_file else {
                 continue;
             };
-            // What SQLite kept next to the old database does not fit the new one.
-            for suffix in ["-wal", "-shm"] {
-                let mut beside = file.as_os_str().to_owned();
-                beside.push(suffix);
-                match std::fs::remove_file(PathBuf::from(beside)) {
-                    Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                        return Err(error.into());
-                    }
-                    _ => {}
-                }
-            }
+            remove_files_beside(file)?;
             restored.database = true;
             file.to_owned()
         } else if stays_out(&name) {
             continue;
+        } else if name == install_files::DATABASE_URL_FILE {
+            // The database URL of the data folder is kept: the one in a backup has no
+            // password, and it can be older (D-253).
+            let target = options.data_dir.join(&relative);
+            if target.exists() {
+                continue;
+            }
+            restored.files += 1;
+            restored.database_url = true;
+            target
         } else {
             restored.files += 1;
             options.data_dir.join(&relative)
@@ -514,6 +546,11 @@ fn restore_with(
         }
         let size = entry.size();
         write_entry(&mut entry, size, &name, &target)?;
+        #[cfg(unix)]
+        if name == install_files::DATABASE_URL_FILE {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600))?;
+        }
     }
     Ok(restored)
 }
@@ -693,6 +730,91 @@ mod tests {
         assert_eq!(
             entries_of(&target),
             [MANIFEST_FILE, "db/live.db.txt", "userTabs/logo.png"]
+        );
+    }
+
+    /// The text of the entry `name` of an archive.
+    fn entry_text(target: &Path, name: &str) -> String {
+        let mut archive = ZipArchive::new(File::open(target).expect("the archive opens"))
+            .expect("the archive is a zip file");
+        let mut text = String::new();
+        archive
+            .by_name(name)
+            .expect("the entry is there")
+            .read_to_string(&mut text)
+            .expect("the entry is text");
+        text
+    }
+
+    /// An archive of a data folder whose `database.url` holds a password.
+    fn archive_with_a_database_url(folder: &Path) -> PathBuf {
+        let data = folder.join("data");
+        write(&data.join("userTabs/logo.png"), "a picture");
+        write(
+            &data.join("database.url"),
+            "postgres://organizr:s3cr%40t@database:5432/organizr?sslmode=require\n",
+        );
+        let target = folder.join("backup.zip");
+        let source = Source {
+            data_dir: &data,
+            database_copy: None,
+            left_out: &[],
+            key_file: None,
+            database_file: None,
+        };
+        let manifest = Manifest::new("1.2.3", String::new(), false, false);
+        write_archive(&target, source, &manifest).expect("the archive is written");
+        target
+    }
+
+    #[test]
+    fn database_url_goes_into_a_backup_without_its_password() {
+        let folder = tempfile::tempdir().expect("a temporary folder can be made");
+        let target = archive_with_a_database_url(folder.path());
+        let text = entry_text(&target, "database.url");
+        assert_eq!(
+            text,
+            "postgres://organizr@database:5432/organizr?sslmode=require\n"
+        );
+        assert!(!text.contains("s3cr"), "{text}");
+    }
+
+    #[test]
+    fn restore_puts_back_a_missing_database_url_and_keeps_one_that_is_there() {
+        let folder = tempfile::tempdir().expect("a temporary folder can be made");
+        let target = archive_with_a_database_url(folder.path());
+
+        // On an empty data folder, the URL without the password comes back.
+        let new = folder.path().join("new");
+        let options = RestoreOptions {
+            data_dir: &new,
+            database_file: None,
+            overwrite: false,
+        };
+        let restored = restore(&target, options).expect("the archive is restored");
+        assert!(restored.database_url);
+        assert_eq!(
+            read(&new.join("database.url")).as_deref(),
+            Some("postgres://organizr@database:5432/organizr?sslmode=require\n")
+        );
+
+        // A data folder that has its own keeps it, password and all.
+        let kept = folder.path().join("kept");
+        write(
+            &kept.join("database.url"),
+            "postgres://organizr:current@database/organizr",
+        );
+        let options = RestoreOptions {
+            data_dir: &kept,
+            database_file: None,
+            overwrite: true,
+        };
+        let restored = restore(&target, options).expect("the archive is restored");
+        assert!(!restored.database_url);
+        assert_eq!(restored.files, 1);
+        assert_eq!(
+            read(&kept.join("database.url")).as_deref(),
+            Some("postgres://organizr:current@database/organizr")
         );
     }
 

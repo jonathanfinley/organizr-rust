@@ -52,8 +52,8 @@
 
 <!-- `push` moves the dot to the end of the row; a modern row with the new-window icon has that icon do it. -->
 {#snippet status(tab: MenuTab, push: boolean)}
-  {@const answer = pingStatus(tab, pings)}
-  {@const time = times ? pingTime(tab, pings) : null}
+  {const answer = $derived(pingStatus(tab, pings))}
+  {const time = $derived(times ? pingTime(tab, pings) : null)}
   {#if time !== null && !icons}
     <small class={['org-label', og && 'org-wide']}>{time}</small>
   {/if}

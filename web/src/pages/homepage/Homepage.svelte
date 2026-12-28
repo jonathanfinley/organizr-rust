@@ -26,6 +26,7 @@
   import Netdata from './Netdata.svelte';
   import Netronome from './Netronome.svelte';
   import Octoprint from './Octoprint.svelte';
+  import RadarrRecommendations from './RadarrRecommendations.svelte';
   import Seerr from './Seerr.svelte';
   import Pihole from './Pihole.svelte';
   import Plex from './Plex.svelte';
@@ -55,6 +56,7 @@
     'calendar',
     'sonarrqueue',
     'radarrqueue',
+    'radarrrecommendations',
     'sabnzbd',
     'qbittorrent',
     'nzbget',
@@ -148,8 +150,7 @@
     {#each items as item (item.key)}
       <!-- The Seerr item keeps the class of its old name, Overseerr, for custom CSS (D-225). -->
       <section
-        class="org-item org-item-{item.kind}"
-        class:org-item-overseerr={item.kind === 'seerr'}
+        class={[`org-item org-item-${item.kind}`, { 'org-item-overseerr': item.kind === 'seerr' }]}
         data-item={item.key}
       >
         {#if item.kind === 'customhtml'}
@@ -168,6 +169,8 @@
           <ArrQueue application="sonarr" />
         {:else if item.kind === 'radarrqueue'}
           <ArrQueue application="radarr" />
+        {:else if item.kind === 'radarrrecommendations'}
+          <RadarrRecommendations />
         {:else if item.kind === 'sabnzbd'}
           <Sabnzbd />
         {:else if item.kind === 'qbittorrent'}

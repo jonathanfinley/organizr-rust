@@ -93,7 +93,7 @@
 </script>
 
 {#snippet avatar(gravatar: string, name: string)}
-  {@const address = pictureAddress(gravatar, name)}
+  {const address = $derived(pictureAddress(gravatar, name))}
   {#if address}
     <img class="size-8 shrink-0 rounded-full" src={address} alt="" referrerpolicy="no-referrer" />
   {:else}

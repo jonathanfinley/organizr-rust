@@ -40,8 +40,8 @@
   {/if}
   <ul translate="no" class="org-cards" aria-label={options?.title || 'PromPage'}>
     {#each services as service, index (index)}
-      {@const up = service.status === true}
-      {@const uptime = uptimeOf(service)}
+      {const up = $derived(service.status === true)}
+      {const uptime = $derived(uptimeOf(service))}
       <li class="org-card" style:--org-state={up ? 'var(--color-success)' : 'var(--color-error)'}>
         <div class="org-card-row">
           <span class="flex min-w-0 flex-1 items-baseline gap-3">
