@@ -130,7 +130,10 @@
       </thead>
       <tbody>
         {#each rows as category, index (category.id)}
-          <tr {...{ [ROW_ID]: category.id }} class:org-row-dragged={drag.dragged === category.id}>
+          <tr
+            {...{ [ROW_ID]: category.id }}
+            class={{ 'org-row-dragged': drag.dragged === category.id }}
+          >
             <td class="org-row-grip-cell">
               {@render grip(category.id, category.category, index)}
             </td>

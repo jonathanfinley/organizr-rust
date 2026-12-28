@@ -265,7 +265,7 @@
 </script>
 
 {#snippet sortable(key: SortKey, label: string)}
-  {@const state = sortState(key)}
+  {const state = $derived(sortState(key))}
   <th scope="col" aria-sort={state}>
     <button type="button" class="org-sort-button" onclick={() => sortBy(key)}>
       {label}

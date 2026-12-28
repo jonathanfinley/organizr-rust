@@ -27,7 +27,7 @@
 <div class="org-combined">
   <div class="org-tabs" role="tablist" aria-label="Downloaders">
     {#each shown as member (member)}
-      {@const about = DOWNLOADERS[member]}
+      {const about = $derived(DOWNLOADERS[member])}
       <button
         type="button"
         role="tab"

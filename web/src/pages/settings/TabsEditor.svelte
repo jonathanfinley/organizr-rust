@@ -197,8 +197,8 @@
       </thead>
       <tbody>
         {#each rows as tab, index (tab.id)}
-          {@const homepage = itemOf(tab)}
-          <tr {...{ [ROW_ID]: tab.id }} class:org-row-dragged={drag.dragged === tab.id}>
+          {const homepage = $derived(itemOf(tab))}
+          <tr {...{ [ROW_ID]: tab.id }} class={{ 'org-row-dragged': drag.dragged === tab.id }}>
             <td class="org-row-grip-cell">
               {@render grip(tab.id, tab.name, index)}
             </td>

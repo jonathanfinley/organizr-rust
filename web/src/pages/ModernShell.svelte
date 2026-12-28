@@ -299,7 +299,7 @@
               <Tooltip.Content>Menu</Tooltip.Content>
             </Tooltip.Root>
           {:else if showMenu}
-            {@const label = pinned ? 'Unpin the menu' : 'Pin the menu open'}
+            {const label = $derived(pinned ? 'Unpin the menu' : 'Pin the menu open')}
             <Tooltip.Root>
               <Tooltip.Trigger>
                 {#snippet child({ props })}

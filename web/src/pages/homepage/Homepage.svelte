@@ -150,8 +150,7 @@
     {#each items as item (item.key)}
       <!-- The Seerr item keeps the class of its old name, Overseerr, for custom CSS (D-225). -->
       <section
-        class="org-item org-item-{item.kind}"
-        class:org-item-overseerr={item.kind === 'seerr'}
+        class={[`org-item org-item-${item.kind}`, { 'org-item-overseerr': item.kind === 'seerr' }]}
         data-item={item.key}
       >
         {#if item.kind === 'customhtml'}

@@ -214,8 +214,7 @@
         <label class="label" for="password-again">Password, once more</label>
         <input
           id="password-again"
-          class="input w-full"
-          class:input-error={passwordsDiffer}
+          class={['input w-full', { 'input-error': passwordsDiffer }]}
           type="password"
           bind:value={passwordAgain}
           required
@@ -223,7 +222,7 @@
           aria-invalid={passwordsDiffer}
           aria-describedby="password-again-hint"
         />
-        <p id="password-again-hint" class="label text-error" class:invisible={!passwordsDiffer}>
+        <p id="password-again-hint" class={['label text-error', { invisible: !passwordsDiffer }]}>
           The two passwords are not the same.
         </p>
       </fieldset>

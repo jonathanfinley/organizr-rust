@@ -134,8 +134,8 @@
     buttons={canRequest ? searchButton : undefined}
   >
     {#each shown as request (request.request_id)}
-      {@const picture = posterAddress(request.poster)}
-      {@const state = STATES[stateOf(request)]}
+      {const picture = $derived(posterAddress(request.poster))}
+      {const state = $derived(STATES[stateOf(request)])}
       <li class="org-poster">
         <button
           type="button"
@@ -164,8 +164,8 @@
 {/if}
 
 {#if open}
-  {@const request = open}
-  {@const picture = pictureAddress(request.background)}
+  {const request = $derived(open)}
+  {const picture = $derived(pictureAddress(request.background))}
   <Dialog title={request.title ?? 'Request'} onclose={() => (open = null)}>
     {#if picture}
       <img class="my-2 max-h-64 w-full rounded object-cover" src={picture} alt="" />

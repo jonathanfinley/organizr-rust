@@ -160,7 +160,7 @@
           </thead>
           <tbody>
             {#each rows as row, index (index)}
-              {@const what = row.name || `service ${index + 1}`}
+              {const what = $derived(row.name || `service ${index + 1}`)}
               <tr>
                 <td>
                   <input

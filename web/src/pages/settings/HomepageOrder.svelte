@@ -127,14 +127,15 @@
     {/if}
     {#if config}
       <h3 class="mb-4 text-lg">Drag Homepage Items to Order Them</h3>
-      <ol class="org-order-tiles" class:org-dragging={dragged !== null}>
+      <ol class={['org-order-tiles', { 'org-dragging': dragged !== null }]}>
         {#each order as key, index (key)}
-          {@const tile = ORDER_TILES[key]}
+          {const tile = $derived(ORDER_TILES[key])}
           <li
             data-order-key={key}
-            class="org-order-tile {tile?.color ?? 'bg-info'}"
-            class:org-faded={!isOn(key)}
-            class:org-dragged={dragged === key}
+            class={[
+              `org-order-tile ${tile?.color ?? 'bg-info'}`,
+              { 'org-faded': !isOn(key), 'org-dragged': dragged === key },
+            ]}
             style:background-image={tile?.image ? `url('${tile.image}')` : undefined}
             onpointerdown={(event) => startDrag(event, key)}
             onpointermove={drag}

@@ -189,7 +189,7 @@
       </div>
       <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {#each LISTS as list, index (list.title)}
-          {@const entries = row.tops[index] ?? []}
+          {const entries = $derived(row.tops[index] ?? [])}
           <section
             class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3"
             aria-label={list.title}

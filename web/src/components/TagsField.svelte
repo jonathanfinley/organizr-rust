@@ -138,7 +138,7 @@
   }
 </script>
 
-<div class="org-form-control org-tags" class:org-tags-hidden={hidden}>
+<div class={['org-form-control org-tags', { 'org-tags-hidden': hidden }]}>
   <ul class="contents" translate="no">
     {#each values as value, index (value)}
       <li class="org-tag">
@@ -199,7 +199,7 @@
           id={`${id}-choice-${index}`}
           role="option"
           aria-selected={index === active}
-          class:org-tags-active={index === active}
+          class={{ 'org-tags-active': index === active }}
           onmousedown={(event) => event.preventDefault()}
           onclick={() => pick(choice)}
         >

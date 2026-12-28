@@ -67,7 +67,7 @@
 
 <PosterRow {title} {label} filters={byKind && kinds.length > 0 ? kindFilters : undefined}>
   {#each listed as item, index (index)}
-    {@const picture = posterAddress(item.imageURL)}
+    {const picture = $derived(posterAddress(item.imageURL))}
     <li class={['org-poster', item.type === 'music' && 'org-poster-music']}>
       <button type="button" title="{item.title} {subtitleOf(item)}" onclick={() => show(item)}>
         {#if item.type === 'music'}

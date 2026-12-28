@@ -48,10 +48,10 @@
 </script>
 
 {#if !combined || historyPart}
-  <div class="org-downloader-head" class:org-combined-head={combined}>
+  <div class={['org-downloader-head', { 'org-combined-head': combined }]}>
     {#if !combined}
       <h2 class="org-downloader-title">
-        <img src={about.picture} alt="" class:org-downloader-paused={paused === true} />
+        <img src={about.picture} alt="" class={{ 'org-downloader-paused': paused === true }} />
         <span class="sr-only">Downloads of {about.name}: {count}</span>
       </h2>
     {/if}

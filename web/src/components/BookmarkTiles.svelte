@@ -46,7 +46,7 @@
         ]}
       >
         {#each category.tabs as tile (tile.name)}
-          {@const link = bookmarkLinkOf(tile)}
+          {const link = $derived(bookmarkLinkOf(tile))}
           <li>
             <a
               class="flex items-center gap-2 rounded border p-2 no-underline hover:brightness-110"

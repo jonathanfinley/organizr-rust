@@ -84,7 +84,7 @@
           </thead>
           <tbody>
             {#each sessions as session (session.id)}
-              <tr class:org-current-token={session.current}>
+              <tr class={{ 'org-current-token': session.current }}>
                 <th scope="row">{session.id}</th>
                 <td>{session.current ? 'This session' : '…'}</td>
                 <td>{when(session.created)}</td>

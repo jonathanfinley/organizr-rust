@@ -562,10 +562,10 @@
 {/snippet}
 
 {#snippet button(section: Section, entry: ButtonEntry, index: number)}
-  {@const key = `${section.id}:${index}`}
-  {@const result = answers[key]}
-  {@const hint = entry.help ? `button-${key}-help` : undefined}
-  {@const isTest = entry.action.kind === 'test'}
+  {const key = $derived(`${section.id}:${index}`)}
+  {const result = $derived(answers[key])}
+  {const hint = $derived(entry.help ? `button-${key}-help` : undefined)}
+  {const isTest = $derived(entry.action.kind === 'test')}
   <span class="org-form-label">
     {entry.label}{#if entry.help}<i
         class="oi-themify ti-help-alt org-form-help"
@@ -643,9 +643,13 @@
     <span class="org-form-label">{entry.text}</span>
   {:else if entry.kind === 'notice'}
     <div
-      class="org-notice"
-      class:org-notice-warning={entry.tone === 'warning'}
-      class:org-notice-danger={entry.tone === 'danger'}
+      class={[
+        'org-notice',
+        {
+          'org-notice-warning': entry.tone === 'warning',
+          'org-notice-danger': entry.tone === 'danger',
+        },
+      ]}
     >
       {#if entry.title}<h3>{entry.title}</h3>{/if}
       <p>{entry.body}</p>
@@ -683,7 +687,7 @@
   <div class="org-form-grid">
     {#each cells as cell, position (position)}
       {#if cell.kind === 'folds'}
-        {@const boxes = shownBoxes(cell.boxes)}
+        {const boxes = $derived(shownBoxes(cell.boxes))}
         {#if boxes.length > 0}
           <div class="org-form-group org-form-wide">
             {#if cell.heading}<span class="org-form-label">{cell.heading}</span>{/if}
@@ -700,7 +704,7 @@
           </div>
         {/if}
       {:else if entryShown(cell.entry)}
-        <div class="org-form-group" class:org-form-wide={isWide(cell.entry)}>
+        <div class={['org-form-group', { 'org-form-wide': isWide(cell.entry) }]}>
           {@render other(section, cell.entry, cell.index)}
         </div>
       {/if}
@@ -714,8 +718,7 @@
       <h2 id="settings-form-title">{page.title}</h2>
       <button
         type="button"
-        class="btn btn-info btn-sm"
-        class:org-save-ready={hasChanges && !busy}
+        class={['btn btn-info btn-sm', { 'org-save-ready': hasChanges && !busy }]}
         disabled={!hasChanges || busy}
         onclick={save}
         bind:this={saveButton}
@@ -739,7 +742,7 @@
             type="button"
             role="tab"
             aria-selected={section.id === chosen?.id}
-            class:org-current={section.id === chosen?.id}
+            class={{ 'org-current': section.id === chosen?.id }}
             onclick={() => (current = section.id)}
           >
             {section.title}

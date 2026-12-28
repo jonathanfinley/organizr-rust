@@ -94,7 +94,7 @@
   {#if lists}
     <form onsubmit={save} class="max-w-2xl">
       {#each FIELDS as field (field.key)}
-        {@const list = lists[field.key]}
+        {const list = $derived(lists[field.key])}
         <div class="org-form-group my-3">
           <label class="org-control-label" for="trusted-{field.key}">{field.label}</label>
           <input

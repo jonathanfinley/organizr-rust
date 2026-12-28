@@ -57,7 +57,7 @@
   {#if !item.data.data.current}
     <p class="text-sm">Speedtest Tracker has no result yet.</p>
   {:else}
-    {@const current = item.data.data.current}
+    {const current = $derived(item.data.data.current)}
     <div class="grid gap-2.5 md:grid-cols-3">
       {#each CARDS as card (card.field)}
         <section class="org-tile bg-[#2d2c2c] p-5 text-white shadow-sm" aria-label={card.title}>

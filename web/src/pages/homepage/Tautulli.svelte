@@ -169,8 +169,8 @@
       </section>
     {/each}
     {#each statistics as statistic (statistic.stat_id)}
-      {@const poster = posterOf(statistic)}
-      {@const known = KNOWN[statistic.stat_id]}
+      {const poster = $derived(posterOf(statistic))}
+      {const known = $derived(KNOWN[statistic.stat_id])}
       <section class="org-stat" aria-label={known?.title}>
         <div class="org-stat-picture">
           {#if poster}

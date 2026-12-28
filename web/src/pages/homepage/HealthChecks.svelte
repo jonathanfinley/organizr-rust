@@ -55,8 +55,8 @@
     </h2>
     <ul translate="no" class="org-cards" aria-label="Health checks">
       {#each checks as check, index (index)}
-        {@const status = STATUS[check.status] ?? { ...OTHER, word: check.status }}
-        {@const picture = pictureOf(check)}
+        {const status = $derived(STATUS[check.status] ?? { ...OTHER, word: check.status })}
+        {const picture = $derived(pictureOf(check))}
         <li class="org-card org-tone-{status.tone}">
           <!-- A click shows the times of the check, as in PHP Organizr. -->
           <details>

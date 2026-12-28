@@ -215,8 +215,7 @@
 {:else if field.kind === 'code' || field.kind === 'textbox'}
   <textarea
     {id}
-    class="org-form-control org-form-code"
-    class:font-mono={field.kind === 'code'}
+    class={['org-form-control org-form-code', { 'font-mono': field.kind === 'code' }]}
     rows={field.kind === 'code' ? 10 : 5}
     spellcheck="false"
     value={text}
@@ -259,7 +258,7 @@
     oninput={(event) => onchange(event.currentTarget.value)}
   />
   {#if field.kind === 'cron' || field.kind === 'folder'}
-    {@const kind = field.kind}
+    {const kind = $derived(field.kind)}
     <div class="mt-2 flex flex-wrap items-center gap-3">
       <button
         type="button"

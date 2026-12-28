@@ -97,9 +97,9 @@
       {:else}
         <ul class="org-cards" aria-label="Now Playing on {name}">
           {#each streams.items as stream, index (index)}
-            {@const method = methodText(stream)}
-            {@const device = deviceText(stream)}
-            {@const rate = bitrateText(stream.bitrateKbps)}
+            {const method = $derived(methodText(stream))}
+            {const device = $derived(deviceText(stream))}
+            {const rate = $derived(bitrateText(stream.bitrateKbps))}
             <li class="org-stream">
               <div class="flex items-center gap-2.5 p-2.5">
                 <span class="org-stream-kind" aria-hidden="true">

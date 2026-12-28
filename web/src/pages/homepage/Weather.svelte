@@ -143,8 +143,8 @@
   {/if}
   <div class="grid gap-2.5 {tileColumns}">
     {#if weather}
-      {@const now = describe(weather.now.code, weather.now.isDay)}
-      {@const units = weather.units}
+      {const now = $derived(describe(weather.now.code, weather.now.isDay))}
+      {const units = $derived(weather.units)}
       <section class="org-weather-tile" aria-label="Weather now">
         <h3 class="org-weather-heading">Now</h3>
         <p class="flex items-center gap-3">
@@ -212,7 +212,7 @@
                 <span class="opacity-70">{capitalize(kind.kind)}</span>
                 <span>
                   {#if kind.value !== null && kind.value !== undefined}
-                    {@const level = pollenLevel(kind.value)}
+                    {const level = $derived(pollenLevel(kind.value))}
                     {decimal(kind.value)} grains/m³ ·
                     <span class="org-weather-pollen-{level.toLowerCase()}">{level}</span>
                   {/if}
@@ -225,13 +225,13 @@
     {/if}
   </div>
   {#if weather}
-    {@const units = weather.units}
+    {const units = $derived(weather.units)}
     <div class="mt-2.5 grid gap-2.5 xl:grid-cols-2">
       <section class="org-weather-tile min-w-0" aria-label="Next hours">
         <h3 class="org-weather-heading">Next hours</h3>
         <ul class="org-weather-row" aria-label="Next hours">
           {#each weather.hours as hour, index (index)}
-            {@const sky = describe(hour.code, hour.isDay)}
+            {const sky = $derived(describe(hour.code, hour.isDay))}
             <li class="org-weather-cell">
               <div class="text-sm opacity-70">{hour.time}</div>
               <span
@@ -240,9 +240,13 @@
               ></span>
               <div class="font-semibold">{whole(hour.temperature, units.temperature)}</div>
               <div
-                class="text-sm"
-                class:org-weather-wet={isWet(hour.precipitation)}
-                class:opacity-70={!isWet(hour.precipitation)}
+                class={[
+                  'text-sm',
+                  {
+                    'org-weather-wet': isWet(hour.precipitation),
+                    'opacity-70': !isWet(hour.precipitation),
+                  },
+                ]}
               >
                 {percent(hour.precipitation)}
               </div>
@@ -254,7 +258,7 @@
         <h3 class="org-weather-heading">Days</h3>
         <ul class="org-weather-row" aria-label="Days">
           {#each weather.days as day, index (index)}
-            {@const sky = describe(day.code, true)}
+            {const sky = $derived(describe(day.code, true))}
             <li class="org-weather-cell">
               <div class="text-sm opacity-70">{index === 0 ? 'Today' : dayName(day.date)}</div>
               <span

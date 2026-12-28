@@ -54,7 +54,7 @@
 </script>
 
 {#snippet name(text: string, service: Service, classes: string)}
-  {@const link = safeLink(service.link)}
+  {const link = $derived(safeLink(service.link))}
   {#if link}
     <a class={classes} href={link} target="_blank" rel="noopener noreferrer">{text}</a>
   {:else}
@@ -77,8 +77,8 @@
     {:else if options?.compact}
       <ul translate="no" class="org-cards" aria-label={options.title || 'Monitorr'}>
         {#each services as [text, service] (text)}
-          {@const state = stateOf(service)}
-          {@const picture = pictureOf(service)}
+          {const state = $derived(stateOf(service))}
+          {const picture = $derived(pictureOf(service))}
           <li class="org-card org-tone-{state.tone}">
             <div class="org-card-row">
               {#if picture}
@@ -98,8 +98,8 @@
         aria-label={options?.title || 'Monitorr'}
       >
         {#each services as [text, service] (text)}
-          {@const state = stateOf(service)}
-          {@const picture = pictureOf(service)}
+          {const state = $derived(stateOf(service))}
+          {const picture = $derived(pictureOf(service))}
           <li
             class="org-tile flex flex-col items-center gap-3 bg-[#2d2c2c] p-4 text-center text-white"
           >

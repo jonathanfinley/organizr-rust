@@ -172,7 +172,7 @@
   {/if}
   <PosterRow title={item.data.title || 'Recommendations'} label="Radarr recommendations">
     {#each shown as movie (movie.tmdbId)}
-      {@const picture = posterOf(movie)}
+      {const picture = $derived(posterOf(movie))}
       <li class="org-poster org-recommendation">
         <button type="button" title={movie.title} onclick={() => show(movie)}>
           {#if picture}
@@ -209,7 +209,7 @@
 {/if}
 
 {#if open}
-  {@const movie = open}
+  {const movie = $derived(open)}
   <Dialog title={movie.title} onclose={close}>
     <p class="my-2 flex flex-wrap gap-1">
       {#if movie.year > 0}
