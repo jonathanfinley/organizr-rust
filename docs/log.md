@@ -28,7 +28,7 @@ services:
 
 `ORGANIZR_LOG` takes a level such as `debug`, or a list of filters such as `organizr_api=debug,info`. There's no option for JSON on the standard output.
 
-The standard output has color only when it is a terminal, for example with `docker run -it`. `docker logs` and log collectors such as Loki or Dozzle get plain text, so a search for `engine="PostgreSQL"` finds the line. To turn color off on a terminal too, set `NO_COLOR` to any value, for example `NO_COLOR: "1"` in the `environment:` of your Compose file ([no-color.org](https://no-color.org/)).
+The standard output has color only when it is a terminal, for example with `docker run -it`. `docker logs` and log collectors such as Loki or Dozzle get plain text, so a search for `engine="PostgreSQL"` finds the line. To turn color off on a terminal too, set `NO_COLOR` to any value that is not empty, for example `NO_COLOR: "1"` in the `environment:` of your Compose file ([no-color.org](https://no-color.org/)).
 
 ## 👀 Read the log in the web page
 
