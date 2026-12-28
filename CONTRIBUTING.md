@@ -178,8 +178,8 @@ In `web/`, `npm run format` fixes the formatting; the other checks are in the ta
 The Dockerfile and the workflows have linters too:
 
 ```bash
-docker run --rm -i -v "$PWD/docker/.hadolint.yaml:/.config/hadolint.yaml:ro" hadolint/hadolint:v2.15.1 < docker/Dockerfile
-docker run --rm -i -v "$PWD/docker/.hadolint.yaml:/.config/hadolint.yaml:ro" hadolint/hadolint:v2.15.1 < parity/oracle/Dockerfile
+docker run --rm -i -v "$PWD/docker/.hadolint.yaml:/.config/hadolint.yaml:ro" hadolint/hadolint:v2.17.0 < docker/Dockerfile
+docker run --rm -i -v "$PWD/docker/.hadolint.yaml:/.config/hadolint.yaml:ro" hadolint/hadolint:v2.17.0 < parity/oracle/Dockerfile
 docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
 ```
 
