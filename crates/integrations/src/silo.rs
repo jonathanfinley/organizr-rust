@@ -16,6 +16,7 @@
 //! password, for the login back end `silo` (D-230) and its single sign-on (D-231).
 //! [`Server::users`] lists the accounts, for the user import (D-232).
 
+use std::net::IpAddr;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
@@ -63,13 +64,16 @@ pub struct Device<'a> {
     pub id: &'a str,
     /// The name of the device (`X-Silo-Device-Name`).
     pub name: &'a str,
+    /// The address of the browser that logs in, when it is known. Silo limits the
+    /// sign-ins of each address, and reads this one from `X-Forwarded-For` when it trusts
+    /// the address of Organizr. It would otherwise count the logins of all users of
+    /// Organizr together.
+    pub address: Option<IpAddr>,
 }
 
-/// The device of the login check of the back end `silo`, whose session ends at once.
-pub const CHECK_DEVICE: Device<'static> = Device {
-    id: "organizr-auth",
-    name: "Organizr Auth",
-};
+/// The id and the name of the device of the login check of the back end `silo`, whose
+/// session ends at once.
+const CHECK_DEVICE: (&str, &str) = ("organizr-auth", "Organizr Auth");
 
 /// The name of the device of a session of single sign-on, which the browser keeps.
 pub const SSO_DEVICE_NAME: &str = "Organizr SSO";
@@ -502,12 +506,16 @@ pub async fn sign_in(
     device: Device<'_>,
 ) -> Result<Option<Session>, SiloError> {
     let address = format!("{url}/api/v2/auth/login");
-    let response = http
+    let mut request = http
         .keyed_client_for(&address)
         .post(&address)
         .timeout(SIGN_IN_TIME)
         .header("X-Silo-Device-Id", device.id)
-        .header("X-Silo-Device-Name", device.name)
+        .header("X-Silo-Device-Name", device.name);
+    if let Some(address) = device.address {
+        request = request.header("X-Forwarded-For", address.to_string());
+    }
+    let response = request
         .json(&json!({"username": username, "password": password}))
         .send()
         .await
@@ -649,8 +657,11 @@ pub async fn check_password(
     url: &str,
     username: &str,
     password: &str,
+    address: Option<IpAddr>,
 ) -> Result<LoginVerdict, SiloError> {
-    let Some(session) = sign_in(http, url, (username, password), CHECK_DEVICE).await? else {
+    let (id, name) = CHECK_DEVICE;
+    let device = Device { id, name, address };
+    let Some(session) = sign_in(http, url, (username, password), device).await? else {
         return Ok(LoginVerdict::Refused);
     };
     if !sign_out(http, url, &session.access_token).await? {
