@@ -36,12 +36,8 @@ const SESSION_LIMIT: &str = "200";
 /// The most pages of sessions that are read: 1,000 streams.
 const MOST_SESSION_PAGES: usize = 5;
 
-/// The window of "recently added", in days. Silo takes 14 without one; the homepage
-/// shows the last items whenever they came, as for the other servers.
-const RECENT_DAYS: &str = "3650";
-
 /// The most items of the list of what was added. Silo allows at most 50.
-const RECENT_LIMIT: u32 = 50;
+const RECENT_LIMIT: usize = 50;
 
 /// The two pictures of an item that the homepage shows: the poster, and the wide picture.
 pub const PICTURE_TYPES: [&str; 2] = ["Primary", "Backdrop"];
@@ -200,12 +196,24 @@ impl Server<'_> {
         profile: Option<&str>,
     ) -> Result<Option<Value>, SiloError> {
         let url = self.address(path);
-        // The key goes in a header, so it is in no address and in no log. The keyed
-        // client follows no redirect to another host, so the key goes nowhere else.
-        let mut request = http
+        let request = http
             .keyed_client(&url, self.never_check_certificate)
             .get(&url)
-            .query(query)
+            .query(query);
+        self.answer(request, path, profile).await
+    }
+
+    /// The JSON that the server answers to a request of the keyed client, as for
+    /// [`Server::json`]. `path` is for the log.
+    async fn answer(
+        &self,
+        request: reqwest::RequestBuilder,
+        path: &str,
+        profile: Option<&str>,
+    ) -> Result<Option<Value>, SiloError> {
+        // The key goes in a header, so it is in no address and in no log. The keyed
+        // client follows no redirect to another host, so the key goes nowhere else.
+        let mut request = request
             .timeout(self.timeout.unwrap_or(TIME_LIMIT))
             .bearer_auth(self.token);
         if let Some(profile) = profile {
@@ -290,8 +298,18 @@ impl Server<'_> {
             .filter(|id| is_id(id)))
     }
 
-    /// The items that were added last, as the profile sees them: the `items` of the
-    /// answer.
+    /// The films, series and episodes that were added last, as the profile sees them, in
+    /// Silo's order: one new episode of a series is an episode, several that came together are
+    /// the series.
+    ///
+    /// They are the row "Recently Added" of Silo's home page, which an administrator may
+    /// preview with any settings. Silo's other list (`/recommendations/recently-added`)
+    /// leaves out what the profile has watched or marked as not interesting, which would
+    /// hide a title from everybody once the owner of the key saw it.
+    ///
+    /// The profile must go along: without one, the preview also shows what is hidden from
+    /// the profile. So must the libraries that it may see: a Silo from before December 2026
+    /// can otherwise list films of a library that the account may not see.
     pub async fn recently_added(
         &self,
         http: &Outbound,
@@ -301,16 +319,114 @@ impl Server<'_> {
         if !is_id(profile) {
             return Ok(None);
         }
-        let limit = limit.clamp(1, RECENT_LIMIT).to_string();
+        let Some(libraries) = self.libraries(http, profile).await? else {
+            return Ok(None);
+        };
+        // Silo takes an empty list for all libraries.
+        if libraries.is_empty() {
+            return Ok(Some(json!([])));
+        }
+        let path = "/api/v2/admin/sections/preview";
+        let url = self.address(path);
+        let request = http
+            .keyed_client(&url, self.never_check_certificate)
+            .post(&url)
+            .json(&json!({
+                "section_type": "recently_added",
+                "config": {"media_scope": "video"},
+                "library_ids": libraries,
+                // All that Silo gives, because some are left out below.
+                "item_limit": RECENT_LIMIT,
+            }));
+        let Some(mut row) = self.answer(request, path, Some(profile)).await? else {
+            return Ok(None);
+        };
+        let Some(Value::Array(mut items)) = row.get_mut("items").map(Value::take) else {
+            return Err(SiloError::Unreachable(
+                "the server sent no list of what was added".to_owned(),
+            ));
+        };
+        // A file that Silo could not identify has only the name of the file as its title.
+        items.retain(|item| item.get("status").and_then(Value::as_str) == Some("matched"));
+        let limit = usize::try_from(limit).unwrap_or(RECENT_LIMIT);
+        items.truncate(limit.clamp(1, RECENT_LIMIT));
+        self.name_episodes(http, &mut items).await;
+        Ok(Some(Value::Array(items)))
+    }
+
+    /// The ids of the libraries that the profile sees. Nothing when the server refused the
+    /// request.
+    async fn libraries(
+        &self,
+        http: &Outbound,
+        profile: &str,
+    ) -> Result<Option<Vec<String>>, SiloError> {
+        let Some(answer) = self
+            .json(http, "/api/v2/user/libraries", &[], Some(profile))
+            .await?
+        else {
+            return Ok(None);
+        };
+        let libraries = answer
+            .get("items")
+            .and_then(Value::as_array)
+            .ok_or_else(|| {
+                SiloError::Unreachable("the server sent no list of libraries".to_owned())
+            })?;
+        Ok(Some(
+            libraries
+                .iter()
+                .map(|library| text(library.get("id")))
+                .filter(|id| !id.is_empty())
+                .collect(),
+        ))
+    }
+
+    /// Adds the name of the series and the numbers to the episodes of a list, which the
+    /// preview of a row leaves out. An episode that Silo does not name keeps its own title.
+    async fn name_episodes(&self, http: &Outbound, items: &mut [Value]) {
+        let ids: Vec<String> = items
+            .iter()
+            .filter(|item| item.get("type").and_then(Value::as_str) == Some("episode"))
+            .map(|item| text(item.get("content_id")))
+            .filter(|id| is_id(id))
+            .collect();
+        if ids.is_empty() {
+            return;
+        }
+        let limit = ids.len().to_string();
+        let mut query: Vec<(&str, &str)> = ids.iter().map(|id| ("content_ids", &**id)).collect();
+        query.push(("limit", &limit));
         let answer = self
-            .json(
-                http,
-                "/api/v2/recommendations/recently-added",
-                &[("limit", limit.as_str()), ("days", RECENT_DAYS)],
-                Some(profile),
-            )
-            .await?;
-        Ok(answer.map(|answer| answer.get("items").cloned().unwrap_or(json!([]))))
+            .json(http, "/api/v2/admin/catalog/items", &query, None)
+            .await;
+        let named = match answer {
+            Ok(answer) => answer.unwrap_or_default(),
+            Err(error) => {
+                tracing::warn!(%error, "the series of the new episodes could not be read");
+                return;
+            }
+        };
+        let named = named.get("items").and_then(Value::as_array);
+        for item in items {
+            let id = item.get("content_id");
+            let Some(episode) = named
+                .into_iter()
+                .flatten()
+                .find(|episode| id.is_some() && episode.get("content_id") == id)
+            else {
+                continue;
+            };
+            let fields = ["series_title", "season_number", "episode_number"]
+                .map(|field| (field, episode.get(field).cloned()));
+            if let Some(item) = item.as_object_mut() {
+                for (field, value) in fields {
+                    if let Some(value) = value {
+                        item.insert(field.to_owned(), value);
+                    }
+                }
+            }
+        }
     }
 
     /// One item of the catalog, as the profile sees it, with pictures of about the
