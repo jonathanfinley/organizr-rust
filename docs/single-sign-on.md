@@ -187,7 +187,7 @@ The script contains no `$` on purpose: nginx reads `$` as the start of a variabl
 1. copies the cookie into Silo's storage **only when Silo has no login yet**, so it never replaces a login that is in use;
 2. deletes the cookie right away, also when it can't be read.
 
-Copying only once matters for Silo. Silo gives a new refresh token each time its app uses one, so copying the old token back on a later page load would log the person out.
+Copying only once matters for Silo. Silo still takes a refresh token that its app has used before, until the token expires or its session ends. A cookie that stays behind could log the browser in again later, after the person has logged out of another Silo login.
 
 ### 💡 Good to know about Silo
 
